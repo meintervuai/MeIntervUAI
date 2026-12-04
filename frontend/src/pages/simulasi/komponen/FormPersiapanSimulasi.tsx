@@ -4,7 +4,6 @@
 
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Kartu } from '../../../components/ui/Kartu';
 import { useBahasa } from '../../../i18n';
 import { ModeSimulasiTipe } from './types';
 import { 
@@ -109,7 +108,7 @@ export const FormPersiapanSimulasi: React.FC<PropertiFormPersiapan> = ({
         </div>
       ) : !kelayakan.bisa_simulasi ? (
         /* KONDISI 2: CV BELUM MEMENUHI SYARAT (TERKUNCI) */
-        <Kartu className="max-w-xl mx-auto p-6 sm:p-8 space-y-6 bg-white border border-stone-200/90 shadow-sm text-center rounded-3xl">
+        <div className="max-w-xl mx-auto py-8 sm:py-12 px-4 space-y-6 text-center">
           <div className="flex justify-center">
             <Lock className="w-8 h-8 text-orange-700" />
           </div>
@@ -122,7 +121,7 @@ export const FormPersiapanSimulasi: React.FC<PropertiFormPersiapan> = ({
             </p>
           </div>
 
-          <div className="max-w-sm mx-auto pt-4 border-t border-stone-200 text-left space-y-2.5 text-xs">
+          <div className="max-w-sm mx-auto pt-2 text-left space-y-2.5 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-stone-600">Informasi Kontak (Nama & Email):</span>
               <span className={`font-semibold ${kelayakan.kontak_terisi ? 'text-emerald-700' : 'text-rose-700'}`}>
@@ -145,7 +144,7 @@ export const FormPersiapanSimulasi: React.FC<PropertiFormPersiapan> = ({
               <span>Lengkapi Data CV Sekarang</span>
             </Link>
           </div>
-        </Kartu>
+        </div>
       ) : (
         /* KONDISI 3: 2-COLUMN GRID DESKTOP (ABOVE THE FOLD - MINIMAL SCROLL) */
         <div className="bg-white rounded-3xl border border-stone-200/90 shadow-sm overflow-hidden">

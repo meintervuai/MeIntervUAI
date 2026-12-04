@@ -1,6 +1,5 @@
 // HistoriSimulasiList.tsx - Daftar Riwayat Sesi Simulasi & Laporan Evaluasi
 import React from 'react';
-import { Kartu } from '../../../components/ui/Kartu';
 import { useBahasa } from '../../../i18n';
 import { Clock, FileText, ChevronRight, Award } from 'lucide-react';
 
@@ -54,9 +53,9 @@ export const HistoriSimulasiList: React.FC<PropertiHistoriSimulasi> = ({
 
   if (daftarHistori.length === 0) {
     return (
-      <Kartu className="p-8 sm:p-12 text-center bg-white border border-stone-200/90 rounded-3xl space-y-5 shadow-xs">
-        <div className="w-16 h-16 rounded-2xl bg-orange-50 border border-orange-200 text-orange-700 flex items-center justify-center mx-auto shadow-xs">
-          <FileText className="w-7 h-7" />
+      <div className="py-10 sm:py-14 px-4 text-center space-y-5">
+        <div className="flex justify-center text-orange-700">
+          <FileText className="w-8 h-8" />
         </div>
         <div className="space-y-2 max-w-md mx-auto">
           <h3 className="text-base sm:text-lg font-bold text-stone-900 tracking-tight">
@@ -75,7 +74,7 @@ export const HistoriSimulasiList: React.FC<PropertiHistoriSimulasi> = ({
             {t.simulasiWawancara.tabPersiapan}
           </button>
         </div>
-      </Kartu>
+      </div>
     );
   }
 
