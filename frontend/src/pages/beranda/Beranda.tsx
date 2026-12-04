@@ -16,7 +16,6 @@ import {
   MessageSquareText, 
   Briefcase, 
   Lock, 
-  Coins, 
   ArrowRight, 
   CheckCircle2, 
   AlertCircle,
@@ -50,7 +49,6 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
 
   // Status CV & Saldo Token
   const [cvTersedia, setCvTersedia] = useState(false);
-  const [saldoToken, setSaldoToken] = useState(100);
   const [dataCvPengguna, setDataCvPengguna] = useState<any>(null);
   const [skorAts, setSkorAts] = useState<number | null>(null);
   const [rekomendasiAi, setRekomendasiAi] = useState<any>(null);
@@ -82,7 +80,6 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
       if (cached) {
         const d = JSON.parse(cached);
         if (d) {
-          if (d.saldo_token !== undefined) setSaldoToken(d.saldo_token);
           if (d.cv_tersedia !== undefined) setCvTersedia(d.cv_tersedia);
           if (d.skor_ats !== undefined) setSkorAts(d.skor_ats);
           if (d.rekomendasi_ai) setRekomendasiAi(d.rekomendasi_ai);
@@ -110,7 +107,6 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
           updateCache.cv_tersedia = cvAda;
 
           if (resProfil.saldo_token) {
-            setSaldoToken(resProfil.saldo_token.jumlah_saldo);
             updateCache.saldo_token = resProfil.saldo_token.jumlah_saldo;
             // Sinkronkan ke objek pengguna Navbar
             if (onPerbaruiPengguna && pengguna) {
@@ -195,8 +191,8 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
         setSkorAts(res.skor_ats);
         setRekomendasiAi(res.rekomendasi_ai);
         setCvTersedia(true);
-        if (res.sisa_saldo_token !== undefined) {
-          setSaldoToken(res.sisa_saldo_token);
+        if (res.sisa_saldo_token !== undefined && onPerbaruiPengguna && pengguna) {
+          onPerbaruiPengguna({ ...pengguna, saldo_token: res.sisa_saldo_token });
         }
       } else {
         alert(res.pesan || 'Gagal memproses analisis CV.');
@@ -277,25 +273,15 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
           </p>
         </div>
 
-        {/* Status Strip: Token & CV */}
+        {/* Status Strip: Status CV (Saldo token global sudah tampil di Navbar) */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-stone-900 text-white text-xs font-medium shadow-sm min-h-[44px]">
-            <Coins className="w-4 h-4 text-amber-400 shrink-0" />
-            <span>
-              <span className="text-stone-400 hidden sm:inline">{t.beranda.kreditTersedia} </span>
-              <strong className="text-amber-300 font-bold">{saldoToken}</strong> Token
-            </span>
-          </div>
-
-          <div className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border min-h-[44px] ${
-            cvTersedia 
-              ? 'bg-emerald-50 text-emerald-900 border-emerald-200' 
-              : 'bg-amber-50 text-amber-900 border-amber-200'
+          <div className={`flex items-center gap-2 py-2 text-xs font-semibold min-h-[44px] ${
+            cvTersedia ? 'text-emerald-800' : 'text-amber-800'
           }`}>
             {cvTersedia ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
             )}
             <span>{cvTersedia ? t.beranda.cvTerverifikasi : t.beranda.cvBelumLengkap}</span>
           </div>
@@ -317,7 +303,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                   Tahap 3: Simulasi Terpandu STAR AI
                 </p>
               </div>
-              <span className="text-[11px] font-mono text-orange-800 bg-orange-100 px-2.5 py-1 rounded-md font-bold shrink-0">
+              <span className="text-xs font-mono text-orange-800 font-bold shrink-0">
                 {biayaMode[modeSimulasi]} {t.beranda.tokenPerSesi}
               </span>
             </div>
@@ -444,7 +430,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                     <Lock className="w-4 h-4 text-stone-400" />
                     <span>{t.beranda.simulasiTerkunci}</span>
                   </button>
-                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
+                  <div className="pt-1 text-xs text-stone-700 flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                     <p className="leading-relaxed">
                       {t.beranda.simulasiTerkunciDesc}
@@ -468,7 +454,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                       {t.beranda.atsTahap1Desc}
                     </p>
                   </div>
-                  <span className="text-[11px] font-mono text-stone-600 bg-stone-100 px-2 py-0.5 rounded shrink-0">
+                  <span className="text-xs font-mono text-stone-500 font-semibold shrink-0">
                     Tahap 1
                   </span>
                 </div>
@@ -494,9 +480,9 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                     <span className="block text-stone-500 text-[10px]">Bagian 5</span>
                     <strong className="text-stone-800 text-[11px]">Daftar Keahlian</strong>
                   </div>
-                  <div className="p-2 rounded-lg bg-orange-50 border border-orange-200 text-xs flex flex-col justify-center">
-                    <span className="text-orange-800 font-bold text-[10px]">Standar 1 Kolom</span>
-                    <span className="text-orange-950 font-bold text-[11px]">Ekspor PDF / Cetak</span>
+                  <div className="p-2 rounded-lg bg-white border border-stone-200 text-xs flex flex-col justify-center">
+                    <span className="text-orange-800 font-bold text-xs">Standar 1 Kolom</span>
+                    <span className="text-stone-900 font-bold text-xs">Ekspor PDF / Cetak</span>
                   </div>
                 </div>
 
@@ -514,9 +500,9 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                   <button
                     disabled={!dataCvPengguna || sedangAnalisis}
                     onClick={tanganiJalankanAnalisisAts}
-                    className="px-4 py-2 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-900 border border-orange-200 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-[44px] flex items-center justify-center gap-1.5 shadow-2xs cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-white hover:border-orange-700 text-orange-800 border border-orange-300 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-[44px] flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Zap className="w-3.5 h-3.5 text-orange-600 fill-orange-600" />
+                    <Zap className="w-3.5 h-3.5 text-orange-700" />
                     <span>{sedangAnalisis ? t.beranda.analisisSedangMemproses : t.beranda.analisisUlangTombol}</span>
                   </button>
                 </div>
@@ -537,19 +523,17 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
               {/* Header Card dengan Circular Progress Semantik */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-stone-100">
                 <div className="flex items-start gap-3">
-                  <div className="p-2.5 rounded-xl bg-orange-50 border border-orange-100 text-orange-700 shrink-0">
-                    <UserCheck className="w-5 h-5" />
-                  </div>
+                  <UserCheck className="w-5 h-5 text-orange-700 shrink-0 mt-0.5" />
                   <div>
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-2.5 flex-wrap">
                       <h3 className="text-sm sm:text-base font-extrabold text-stone-900 tracking-tight">
                         {t.beranda.analisisCardJudul}
                       </h3>
-                      <span className="text-[10px] font-mono font-bold text-amber-900 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                      <span className="text-xs font-mono font-bold text-orange-800">
                         {t.beranda.analisisBiayaBadge}
                       </span>
                     </div>
-                    <p className="text-xs text-stone-500 mt-0.5 leading-relaxed">
+                    <p className="text-xs text-stone-600 mt-0.5 leading-relaxed">
                       {rekomendasiAi?.ringkasan_status || t.beranda.analisisCardDesc}
                     </p>
                   </div>
@@ -676,26 +660,26 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                     <div className="space-y-4 text-xs">
                       {/* Grid 2 Kolom: Kekuatan vs Area Perbaikan */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                        {/* Kolom 1: Poin Kekuatan Dokumen (Hijau) */}
-                        <div className="p-3.5 sm:p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2">
-                          <strong className="text-emerald-900 block text-xs font-bold flex items-center gap-1.5">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        {/* Kolom 1: Poin Kekuatan Dokumen */}
+                        <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-stone-200 space-y-2">
+                          <strong className="text-emerald-800 block text-xs font-bold flex items-center gap-1.5">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
                             <span>{t.beranda.poinKelebihan}</span>
                           </strong>
-                          <ul className="space-y-1.5 text-emerald-950 pl-5 list-disc leading-relaxed text-[11px] sm:text-xs">
+                          <ul className="space-y-1.5 text-stone-700 pl-5 list-disc leading-relaxed text-xs">
                             {rekomendasiAi.poin_positif?.map((p: string, idx: number) => (
                               <li key={idx}>{p}</li>
                             ))}
                           </ul>
                         </div>
 
-                        {/* Kolom 2: Area Perbaikan / Red Flags (Kuning Amber) */}
-                        <div className="p-3.5 sm:p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2">
-                          <strong className="text-amber-900 block text-xs font-bold flex items-center gap-1.5">
-                            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                        {/* Kolom 2: Area Perbaikan / Red Flags */}
+                        <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-stone-200 space-y-2">
+                          <strong className="text-amber-800 block text-xs font-bold flex items-center gap-1.5">
+                            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
                             <span>{t.beranda.areaPerbaikanLabel}</span>
                           </strong>
-                          <ul className="space-y-1.5 text-amber-950 pl-5 list-disc leading-relaxed text-[11px] sm:text-xs">
+                          <ul className="space-y-1.5 text-stone-700 pl-5 list-disc leading-relaxed text-xs">
                             {rekomendasiAi.poin_perbaikan?.map((p: string, idx: number) => (
                               <li key={idx}>{p}</li>
                             ))}
@@ -704,7 +688,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                       </div>
 
                       {/* Analisis Gap Kata Kunci Industri (Terdeteksi vs Hilang + Salin) */}
-                      <div className="p-3.5 sm:p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
+                      <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-stone-200 space-y-3">
                         <strong className="text-stone-900 block text-xs font-bold flex items-center gap-1.5">
                           <Tag className="w-3.5 h-3.5 text-orange-700" />
                           <span>{t.beranda.analisisKataKunciJudul}</span>
@@ -713,16 +697,16 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           {/* Kata Kunci Terdeteksi */}
                           <div>
-                            <span className="text-[11px] text-stone-500 font-semibold block mb-1.5">
+                            <span className="text-xs text-stone-600 font-semibold block mb-1.5">
                               {t.beranda.kataKunciTerdeteksiLabel}
                             </span>
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-wrap gap-2">
                               {rekomendasiAi.analisis_kata_kunci?.terdeteksi?.map((kw: string, idx: number) => (
                                 <span
                                   key={idx}
-                                  className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-medium flex items-center gap-1"
+                                  className="text-emerald-800 text-xs font-medium inline-flex items-center gap-1"
                                 >
-                                  <Check className="w-3 h-3 text-emerald-600" />
+                                  <Check className="w-3.5 h-3.5 text-emerald-700" />
                                   <span>{kw}</span>
                                 </span>
                               ))}
@@ -731,7 +715,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
 
                           {/* Kata Kunci Hilang (+ Tombol Salin) */}
                           <div>
-                            <span className="text-[11px] text-stone-500 font-semibold block mb-1.5">
+                            <span className="text-xs text-stone-600 font-semibold block mb-1.5">
                               {t.beranda.kataKunciHilangLabel}
                             </span>
                             <div className="flex flex-wrap gap-1.5">
@@ -740,7 +724,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                                   key={idx}
                                   type="button"
                                   onClick={() => tanganiSalinKataKunci(kw)}
-                                  className="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-dashed border-amber-300 text-amber-900 text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer group"
+                                  className="px-2.5 py-1 rounded-lg bg-white hover:border-orange-700 border border-dashed border-stone-300 text-stone-800 text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer group"
                                   title="Salin kata kunci ini ke clipboard"
                                 >
                                   {kataKunciTersalin === kw ? (
@@ -777,7 +761,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                             {t.beranda.radarKriteria.skimmability}
                           </span>
                           <div className="flex items-center gap-2.5">
-                            <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800">
+                            <span className="font-mono font-bold text-xs text-emerald-800">
                               {rekomendasiAi.kriteria_jev?.skimmability?.skor || 85}%
                             </span>
                             <ChevronDown className={`w-4 h-4 text-stone-400 transition-transform ${accordionJevBuka === 'skimmability' ? 'rotate-180' : ''}`} />
@@ -801,29 +785,29 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                             {t.beranda.radarKriteria.formulaXYZ}
                           </span>
                           <div className="flex items-center gap-2.5">
-                            <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-800">
+                            <span className="font-mono font-bold text-xs text-amber-800">
                               {rekomendasiAi.kriteria_jev?.formula_xyz?.skor || 75}%
                             </span>
                             <ChevronDown className={`w-4 h-4 text-stone-400 transition-transform ${accordionJevBuka === 'formula_xyz' ? 'rotate-180' : ''}`} />
                           </div>
                         </button>
                         {accordionJevBuka === 'formula_xyz' && (
-                          <div className="p-3 pt-2 text-[11px] text-stone-600 border-t border-stone-100 bg-stone-50/50 space-y-2.5">
+                          <div className="p-3 pt-2 text-xs text-stone-600 border-t border-stone-100 bg-white space-y-2.5">
                             <p className="leading-relaxed">
                               {rekomendasiAi.kriteria_jev?.formula_xyz?.keterangan}
                             </p>
                             {/* Kotak Before vs After AI Rewrite */}
                             <div className="p-3 rounded-lg bg-white border border-stone-200 space-y-2">
-                              <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider block">
+                              <span className="text-xs font-bold text-stone-500 uppercase tracking-wider block">
                                 AI Rewrite (Saran Perbaikan Langsung)
                               </span>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                <div className="p-2 rounded bg-rose-50 border border-rose-100 text-rose-950 text-[11px]">
-                                  <strong className="block text-rose-800 text-[10px] mb-0.5">{t.beranda.sebelumLabel}:</strong>
+                                <div className="p-2.5 rounded border border-stone-200 bg-white text-stone-800 text-xs">
+                                  <strong className="block text-rose-700 text-xs mb-0.5">{t.beranda.sebelumLabel}:</strong>
                                   <p>{rekomendasiAi.audit_persona?.vina_muliana?.ai_rewrite?.sebelum}</p>
                                 </div>
-                                <div className="p-2 rounded bg-emerald-50 border border-emerald-100 text-emerald-950 text-[11px] relative">
-                                  <strong className="block text-emerald-800 text-[10px] mb-0.5">{t.beranda.sesudahLabel}:</strong>
+                                <div className="p-2.5 rounded border border-stone-200 bg-white text-stone-800 text-xs relative">
+                                  <strong className="block text-emerald-700 text-xs mb-0.5">{t.beranda.sesudahLabel}:</strong>
                                   <p className="pr-16">{rekomendasiAi.audit_persona?.vina_muliana?.ai_rewrite?.sesudah}</p>
                                   <button
                                     type="button"
@@ -831,7 +815,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                                       navigator.clipboard?.writeText(rekomendasiAi.audit_persona?.vina_muliana?.ai_rewrite?.sesudah || '');
                                       alert('Rekomendasi kalimat berhasil disalin ke clipboard! Silakan terapkan di halaman CV Builder.');
                                     }}
-                                    className="absolute bottom-2 right-2 px-2 py-1 rounded bg-orange-700 hover:bg-orange-800 text-white font-bold text-[10px] shadow-2xs"
+                                    className="absolute bottom-2 right-2 px-2 py-1 rounded bg-orange-700 hover:bg-orange-800 text-white font-bold text-xs shadow-2xs"
                                   >
                                     {t.beranda.terapkanKeCv}
                                   </button>
@@ -853,7 +837,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                             {t.beranda.radarKriteria.antiSlop}
                           </span>
                           <div className="flex items-center gap-2.5">
-                            <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800">
+                            <span className="font-mono font-bold text-xs text-emerald-800">
                               {rekomendasiAi.kriteria_jev?.anti_slop?.skor || 90}%
                             </span>
                             <ChevronDown className={`w-4 h-4 text-stone-400 transition-transform ${accordionJevBuka === 'anti_slop' ? 'rotate-180' : ''}`} />
@@ -877,7 +861,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                             {t.beranda.radarKriteria.relevansiRole}
                           </span>
                           <div className="flex items-center gap-2.5">
-                            <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800">
+                            <span className="font-mono font-bold text-xs text-emerald-800">
                               {rekomendasiAi.kriteria_jev?.relevansi_role?.skor || 85}%
                             </span>
                             <ChevronDown className={`w-4 h-4 text-stone-400 transition-transform ${accordionJevBuka === 'relevansi_role' ? 'rotate-180' : ''}`} />
@@ -901,7 +885,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                             {t.beranda.radarKriteria.validasiInterview}
                           </span>
                           <div className="flex items-center gap-2.5">
-                            <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-800">
+                            <span className="font-mono font-bold text-xs text-emerald-800">
                               {rekomendasiAi.kriteria_jev?.validasi_interview?.skor || 85}%
                             </span>
                             <ChevronDown className={`w-4 h-4 text-stone-400 transition-transform ${accordionJevBuka === 'validasi_interview' ? 'rotate-180' : ''}`} />
@@ -925,13 +909,13 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                           <strong className="text-orange-900 font-bold text-xs">
                             {t.beranda.tipsVinaLabel}
                           </strong>
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                            rekomendasiAi.audit_persona?.vina_muliana?.status === 'Lulus Standar' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                          <span className={`text-xs font-bold ${
+                            rekomendasiAi.audit_persona?.vina_muliana?.status === 'Lulus Standar' ? 'text-emerald-800' : 'text-amber-800'
                           }`}>
                             {rekomendasiAi.audit_persona?.vina_muliana?.status || t.beranda.statusPerluRevisi}
                           </span>
                         </div>
-                        <p className="text-stone-600 text-[11px] leading-relaxed">
+                        <p className="text-stone-600 text-xs leading-relaxed">
                           {rekomendasiAi.audit_persona?.vina_muliana?.catatan}
                         </p>
                       </div>
@@ -942,20 +926,20 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                           <strong className="text-stone-900 font-bold text-xs">
                             {t.beranda.tipsEzaLabel}
                           </strong>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                          <span className="text-xs font-bold text-emerald-800">
                             {t.beranda.statusLulusStandar}
                           </span>
                         </div>
-                        <p className="text-stone-600 text-[11px] leading-relaxed">
+                        <p className="text-stone-600 text-xs leading-relaxed">
                           {rekomendasiAi.audit_persona?.eza_hazami?.catatan}
                         </p>
-                        <div className="flex items-center gap-2 pt-1">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
-                            <Check className="w-3 h-3 text-emerald-600" />
+                        <div className="flex items-center gap-3 pt-1">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800">
+                            <Check className="w-3.5 h-3.5 text-emerald-700" />
                             <span>{t.beranda.labelKontakLengkap}</span>
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded">
-                            <Check className="w-3 h-3 text-emerald-600" />
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800">
+                            <Check className="w-3.5 h-3.5 text-emerald-700" />
                             <span>{t.beranda.labelPortofolioAktif}</span>
                           </span>
                         </div>
@@ -966,17 +950,17 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                         <strong className="text-stone-900 font-bold text-xs block">
                           {t.beranda.tipsYovaRidhaLabel}
                         </strong>
-                        <p className="text-stone-600 text-[11px] leading-relaxed">
+                        <p className="text-stone-600 text-xs leading-relaxed">
                           {rekomendasiAi.audit_persona?.yova_ridha?.catatan}
                         </p>
                         <div className="flex items-center justify-between gap-2 pt-1">
-                          <span className="px-2 py-0.5 rounded bg-stone-100 font-mono text-stone-800 text-[11px]">
+                          <span className="font-mono font-semibold text-stone-800 text-xs">
                             {rekomendasiAi.audit_persona?.yova_ridha?.keahlian_diuji || 'Core Skills'}
                           </span>
                           <button
                             type="button"
                             onClick={tanganiMulaiSimulasi}
-                            className="px-3 py-1 rounded-lg bg-orange-700 hover:bg-orange-800 text-white font-bold text-[10px] flex items-center gap-1 shadow-2xs"
+                            className="px-3 py-1 rounded-lg bg-orange-700 hover:bg-orange-800 text-white font-bold text-xs flex items-center gap-1 shadow-2xs"
                           >
                             <span>{t.beranda.ujiKlaimDiSimulasi}</span>
                             <ArrowRight className="w-3 h-3" />
@@ -990,11 +974,11 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                           <strong className="text-stone-900 font-bold text-xs">
                             {t.beranda.tipsApriLabel}
                           </strong>
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                          <span className="text-xs font-bold text-emerald-800">
                             {rekomendasiAi.audit_persona?.apri_rokhyadi?.status || t.beranda.statusOptimal}
                           </span>
                         </div>
-                        <p className="text-stone-600 text-[11px] leading-relaxed">
+                        <p className="text-stone-600 text-xs leading-relaxed">
                           {rekomendasiAi.audit_persona?.apri_rokhyadi?.catatan}
                         </p>
                       </div>
@@ -1003,9 +987,9 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
 
                   {/* Banner Quick Win: Prediksi Pertanyaan Jebakan dari CV Anda */}
                   {rekomendasiAi.pertanyaan_jebakan && (
-                    <div className="p-3.5 sm:p-4 rounded-xl bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-stone-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                       <div className="space-y-1">
-                        <span className="text-[11px] font-bold text-orange-900 flex items-center gap-1.5">
+                        <span className="text-xs font-bold text-orange-900 flex items-center gap-1.5">
                           <Target className="w-3.5 h-3.5 text-orange-700 shrink-0" />
                           <span>{t.beranda.prediksiPertanyaanJudul}</span>
                         </span>
@@ -1151,7 +1135,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
           {/* Quick Support Link */}
           <Link
             to="/csm"
-            className="p-3.5 sm:p-4 rounded-xl bg-stone-100 border border-stone-200/90 flex items-center justify-between text-xs text-stone-800 min-h-[44px] hover:bg-stone-200/70 transition-colors"
+            className="p-3.5 sm:p-4 rounded-xl bg-white border border-stone-200/90 flex items-center justify-between text-xs text-stone-800 min-h-[44px] hover:border-stone-400 transition-colors"
           >
             <div className="flex items-center gap-2">
               <HelpCircle className="w-4 h-4 text-orange-700 shrink-0" />

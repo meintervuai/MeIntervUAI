@@ -97,8 +97,8 @@ export const PratinjauKertasATS: React.FC<PropertiPratinjauKertasATS> = ({
   const bilahKontrolZoom = (
     <div className="flex items-center justify-between gap-2 p-2 mb-3 bg-stone-100/90 rounded-xl border border-stone-200/90 print:hidden select-none">
       <div className="flex items-center gap-2">
-        <span className="text-xs text-stone-600 font-bold px-1">{t.cvBuilder.tabPratinjau}</span>
-        <span className="text-xs font-mono font-bold text-orange-800 bg-orange-100/80 px-2 py-0.5 rounded-md border border-orange-200 shadow-2xs">
+        <span className="text-xs text-stone-700 font-bold px-1">{t.cvBuilder.tabPratinjau}</span>
+        <span className="text-xs font-mono font-bold text-orange-800">
           {Math.round(zoomScale * 100)}%
         </span>
       </div>
@@ -128,10 +128,10 @@ export const PratinjauKertasATS: React.FC<PropertiPratinjauKertasATS> = ({
           type="button"
           onClick={resetKompak}
           title={t.cvBuilder.zoomFitLabel}
-          className={`px-2 py-1 text-[11px] font-bold rounded-lg border transition-colors cursor-pointer flex items-center gap-1 shadow-2xs ${
+          className={`px-2 py-1 text-xs font-bold rounded-lg border transition-colors cursor-pointer flex items-center gap-1 ${
             zoomScale === 0.50
-              ? 'bg-orange-50 border-orange-300 text-orange-900'
-              : 'border-stone-200 bg-white hover:bg-stone-50 text-stone-700'
+              ? 'bg-white border-orange-700 text-orange-800'
+              : 'border-stone-200 bg-white hover:border-stone-400 text-stone-700'
           }`}
         >
           <Maximize2 className="w-3 h-3" />
@@ -142,10 +142,10 @@ export const PratinjauKertasATS: React.FC<PropertiPratinjauKertasATS> = ({
           type="button"
           onClick={resetNormal}
           title={t.cvBuilder.zoomResetLabel}
-          className={`px-2 py-1 text-[11px] font-bold rounded-lg border transition-colors cursor-pointer flex items-center gap-1 shadow-2xs ${
+          className={`px-2 py-1 text-xs font-bold rounded-lg border transition-colors cursor-pointer flex items-center gap-1 ${
             zoomScale === 1.0
-              ? 'bg-orange-50 border-orange-300 text-orange-900'
-              : 'border-stone-200 bg-white hover:bg-stone-50 text-stone-700'
+              ? 'bg-white border-orange-700 text-orange-800'
+              : 'border-stone-200 bg-white hover:border-stone-400 text-stone-700'
           }`}
         >
           <RotateCcw className="w-3 h-3" />

@@ -513,12 +513,12 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
                 {t.cvBuilder.judulHalaman}
               </h1>
               {skorAts > 0 && (
-                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">
+                <span className="text-xs font-mono font-bold text-orange-800">
                   ATS: {skorAts}/100
                 </span>
               )}
               {statusTerverifikasi && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 flex items-center gap-1">
+                <span className="text-xs font-bold text-emerald-800 flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                   <span>Terverifikasi</span>
                 </span>

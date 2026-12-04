@@ -153,7 +153,7 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
               <button
                 type="button"
                 onClick={tanganiHapusFoto}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:text-rose-900 border border-rose-300 bg-white transition-colors cursor-pointer"
               >
                 <span>{t.cvBuilder.pasfotoHapus}</span>
               </button>
@@ -166,9 +166,9 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
 
 
 
-          {/* Notif Status Resmi Template */}
-          <div className="p-2.5 rounded-xl border text-[11px] flex items-center gap-2 bg-amber-50/70 border-amber-200/80 text-amber-900">
-            <Info className="w-3.5 h-3.5 shrink-0 text-amber-700" />
+          {/* Notif Status Resmi Template (Bersih tanpa box berwarna) */}
+          <div className="pt-2 border-t border-stone-100 text-xs flex items-center gap-2 text-stone-700">
+            <Info className="w-4 h-4 shrink-0 text-orange-700" />
             <span>{t.cvBuilder.pasfotoStatusOtomatisAktif}</span>
           </div>
         </Kartu>
@@ -254,12 +254,12 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
 
           {/* Kolom Khusus: Tempat, Tanggal Lahir (KTP) - Wajib Standar Nasional BUMN */}
           {konfigurasiVisual.templateId === 'bumn_nasional' && setTempatTanggalLahir && (
-            <div className="sm:col-span-2 p-3 rounded-xl bg-orange-50/60 border border-orange-200/80 space-y-1">
-              <label className="block text-xs font-bold text-orange-950 flex items-center gap-1.5">
+            <div className="sm:col-span-2 p-3 rounded-xl bg-white border border-stone-200 space-y-1">
+              <label className="block text-xs font-bold text-stone-900 flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5 text-orange-700" />
                 <span>{t.cvBuilder.tempatTanggalLahir}</span>
-                <span className="text-rose-500">*</span>
-                <span className="text-[10px] font-normal text-orange-800 ml-auto">Standar Seleksi BKN / BUMN</span>
+                <span className="text-rose-600">*</span>
+                <span className="text-xs font-normal text-orange-800 ml-auto">Standar Seleksi BKN / BUMN</span>
               </label>
               <input
                 type="text"
