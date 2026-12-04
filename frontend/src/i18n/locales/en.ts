@@ -469,7 +469,7 @@ export const kontenEn: PusatBantuanKonten = {
     // Audit Kurasi Rekruter Nyata & Metode Jev
     auditTabDual: {
       tabRingkasan: 'Recruiter Review',
-      tabDetailJev: '5 Atomic Criteria (Jev)',
+      tabDetailJev: "Bina's 5 Atomic Criteria",
       tabTipsPraktisi: 'HR Expert Notes',
     },
     skorHumanAppealLabel: 'Recruiter Appeal (Human)',
@@ -481,11 +481,11 @@ export const kontenEn: PusatBantuanKonten = {
       relevansiRole: 'Target Role Alignment',
       validasiInterview: 'Interview Verification Readiness',
     },
-    tipsPraktisiJudul: 'Actionable Advice from HR Experts:',
-    tipsVinaLabel: 'Vina Muliana (CAR Method & La-Pis-An)',
-    tipsEzaLabel: 'Eza Hazami (6-9s Skim & Portfolio Hygiene)',
-    tipsYovaRidhaLabel: 'Yova & Ridha (Anti-Overclaiming in Interviews)',
-    tipsApriLabel: 'Apri Rokhyadi (Substance Over Templates)',
+    tipsPraktisiJudul: 'Direct Recommendations from Bina:',
+    tipsVinaLabel: 'Bina (CAR Method & La-Pis-An)',
+    tipsEzaLabel: 'Bina (6-9s Skim & Portfolio Hygiene)',
+    tipsYovaRidhaLabel: 'Bina (Anti-Overclaiming in Interviews)',
+    tipsApriLabel: 'Bina (Substance Over Templates)',
     // Elemen Redesain Baru
     areaPerbaikanLabel: 'Areas for Improvement (Action Required)',
     analisisKataKunciJudul: 'Industry Keyword Analysis',
