@@ -2,7 +2,7 @@
 // Mematuhi FE-01..FE-07, UX-11 (320px-1920px), Zero Colored Text Box, Zero Em-Dash,
 // dan terintegrasi langsung dengan DataAwal, NotifikasiToast, serta AuditKualitasCVCard.
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DataAwal } from './DataAwal';
 import { AuditKualitasCVCard } from './AuditKualitasCVCard';
@@ -29,6 +29,26 @@ interface PropertiBeranda {
 export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPengguna }) => {
   const { t } = useBahasa();
   const navigate = useNavigate();
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const jedaSlideshowHinggaRef = useRef<number>(0);
+
+  useEffect(() => {
+    let slideIndex = 0;
+    const timer = setInterval(() => {
+      const el = carouselRef.current;
+      if (!el || window.innerWidth >= 1024) return;
+      if (Date.now() < jedaSlideshowHinggaRef.current) return;
+      const slides = el.children;
+      if (slides.length < 2) return;
+      slideIndex = (slideIndex + 1) % slides.length;
+      const targetSlide = slides[slideIndex] as HTMLElement;
+      el.scrollTo({
+        left: Math.max(0, targetSlide.offsetLeft - 16),
+        behavior: 'smooth',
+      });
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
 
   // State Onboarding Modal
   const [modalOnboarding, setModalOnboarding] = useState(false);
@@ -225,19 +245,17 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
 
       {/* ASYMMETRIC BENTO GRID 12 KOLOM (Desktop) & 1 CAROUSEL 3-SLIDE (Mobile) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
-        {/* Indikator geser khusus mobile untuk 3 slide utama */}
-        <div className="flex items-center justify-between px-1 lg:hidden -mb-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
-            Ringkasan &amp; Progres
-          </span>
-          <span className="text-xs font-medium text-stone-500 inline-flex items-center gap-1">
-            <span>Geser</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </span>
-        </div>
-
         {/* 1 CAROUSEL MOBILE (Slide 1: Selamat Datang, Slide 2: Target Karir, Slide 3: Alur Progres) -> lg:contents di Desktop */}
-        <div className="flex lg:contents gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 no-scrollbar">
+        <div
+          ref={carouselRef}
+          onTouchStart={() => {
+            jedaSlideshowHinggaRef.current = Date.now() + 8000;
+          }}
+          onPointerDown={() => {
+            jedaSlideshowHinggaRef.current = Date.now() + 8000;
+          }}
+          className="flex lg:contents gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 no-scrollbar"
+        >
           {/* SLIDE 1: HERO CARD ORANYE (Desktop: Baris 1 Kiri, 7 Kolom) */}
           <section className="min-w-[85%] sm:min-w-[75%] lg:min-w-0 lg:col-span-7 lg:order-1 snap-center rounded-2xl lg:rounded-3xl bg-gradient-to-br from-[#DF531E] to-[#C23F11] p-4 lg:p-8 text-white shadow-md shadow-orange-900/10 flex flex-col justify-between">
             <div>

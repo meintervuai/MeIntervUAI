@@ -86,7 +86,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
     return () => document.removeEventListener('mousedown', tanganiKlikLuar);
   }, []);
   const [halamanAktif, setHalamanAktif] = useState(1);
-  const ITEM_PER_HALAMAN = 8;
+  const [itemPerHalaman, setItemPerHalaman] = useState<number>(25);
   const [sedangMemuat, setSedangMemuat] = useState(() => daftarLowongan.length === 0);
   const [notif, setNotif] = useState<{ teks: string; tipe: 'sukses' | 'gagal' | 'info' } | null>(null);
 
@@ -186,17 +186,17 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
     return list;
   }, [hanyaBookmark, daftarLowongan, bookmarkIds, kataKunci, filterSumber, filterTipeKerja]);
 
-  // Reset ke halaman 1 setiap kali filter atau kata kunci berubah
+  // Reset ke halaman 1 setiap kali filter, kata kunci, atau jumlah per halaman berubah
   useEffect(() => {
     setHalamanAktif(1);
-  }, [hanyaBookmark, kataKunci, filterSumber, filterTipeKerja]);
+  }, [hanyaBookmark, kataKunci, filterSumber, filterTipeKerja, itemPerHalaman]);
 
   // Perhitungan Pagination
-  const totalHalaman = Math.max(1, Math.ceil(daftarTampil.length / ITEM_PER_HALAMAN));
-  const indeksAwal = (halamanAktif - 1) * ITEM_PER_HALAMAN;
+  const totalHalaman = Math.max(1, Math.ceil(daftarTampil.length / itemPerHalaman));
+  const indeksAwal = (halamanAktif - 1) * itemPerHalaman;
   const daftarTampilHalaman = useMemo(() => {
-    return daftarTampil.slice(indeksAwal, indeksAwal + ITEM_PER_HALAMAN);
-  }, [daftarTampil, indeksAwal]);
+    return daftarTampil.slice(indeksAwal, indeksAwal + itemPerHalaman);
+  }, [daftarTampil, indeksAwal, itemPerHalaman]);
 
   // Warna Teks Portal Sumber (Indonesia & Global Terpercaya)
   const dapatkanWarnaSumber = (sumber: string) => {
@@ -572,10 +572,10 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
             })}
           </div>
 
-          {/* Bar Kontrol Pagination (UX-16: Ergonomis & Responsif) */}
-          {totalHalaman > 1 && (
-            <div className="pt-4 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-              <p className="text-stone-500 font-medium order-2 sm:order-1">
+          {/* Bar Kontrol Pagination & Pilihan Jumlah Tampil (25, 50, 100) */}
+          <div className="pt-4 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div className="flex items-center flex-wrap justify-center sm:justify-start gap-3 order-2 sm:order-1">
+              <p className="text-stone-500 font-medium">
                 {t.lowongan.menampilkanHalaman
                   .replace('{current}', String(halamanAktif))
                   .replace('{total}', String(totalHalaman))}
@@ -584,6 +584,26 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                 </span>
               </p>
 
+              <div className="flex items-center gap-1.5">
+                <span className="text-stone-500 font-medium">Tampilkan:</span>
+                {[25, 50, 100].map((jumlah) => (
+                  <button
+                    key={jumlah}
+                    type="button"
+                    onClick={() => setItemPerHalaman(jumlah)}
+                    className={`px-2.5 py-1 rounded-lg border text-xs font-bold transition-colors min-h-[32px] cursor-pointer ${
+                      itemPerHalaman === jumlah
+                        ? 'bg-stone-900 text-white border-stone-900'
+                        : 'bg-white text-stone-600 border-stone-200 hover:border-stone-400'
+                    }`}
+                  >
+                    {jumlah}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {totalHalaman > 1 && (
               <div className="flex items-center gap-1.5 order-1 sm:order-2">
                 <button
                   type="button"
@@ -660,8 +680,8 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
     </div>
