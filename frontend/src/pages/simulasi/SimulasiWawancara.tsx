@@ -657,44 +657,37 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
       )}
 
       {/* Header Halaman Simulasi */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-200">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-200">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="p-2 rounded-xl border border-stone-300 text-stone-600 hover:bg-stone-100 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
+            className="p-2 rounded-xl border border-stone-300 text-stone-700 hover:border-stone-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer shrink-0 bg-white"
             title="Kembali ke Beranda"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-xl font-extrabold text-stone-900 tracking-tight truncate">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-base sm:text-xl font-extrabold text-stone-900 tracking-tight leading-snug">
               {t.simulasiWawancara.judulHalaman}
             </h1>
-            <p className="text-[11px] sm:text-xs text-stone-500 truncate">
+            <p className="text-xs text-stone-600 leading-snug mt-0.5">
               {sesiAktif ? `Sesi Wawancara Aktif: ${targetRole}` : t.simulasiWawancara.subjudulHalaman}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
-          {/* Badge Token Pengguna Aktif (Responsif: Tampil di Seluler & Desktop) */}
-          {saldoTokenState !== undefined && (
-            <div className="flex items-center px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-xs font-bold shadow-2xs">
-              <span>{saldoTokenState} {t.simulasiWawancara.biayaTokenUnit}</span>
-            </div>
-          )}
-
-          {sesiAktif && (
+        {sesiAktif && (
+          <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={tanganiAkhiriSesi}
-              className="px-3.5 py-1.5 sm:py-2 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-extrabold transition-colors min-h-[44px] flex items-center justify-center cursor-pointer shadow-2xs"
+              className="px-3.5 py-2 rounded-xl border border-rose-300 bg-white hover:border-rose-400 text-rose-700 text-xs font-extrabold transition-colors min-h-[44px] flex items-center justify-center cursor-pointer"
             >
               <span>{t.simulasiWawancara.akhiriSesi}</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* TAMPILAN BERDASARKAN STATUS SESI & FORMAT */}

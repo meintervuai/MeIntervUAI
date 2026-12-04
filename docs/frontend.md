@@ -45,10 +45,12 @@ Pada modul persiapan wawancara (`src/pages/simulasi/komponen/FormPersiapanSimula
   1. *Teks Interaktif* (10 Token): Percakapan teks dinamis dengan umpan balik cepat.
   2. *Suara / Audio AI* (15 Token): Interaksi vokal binaural berbasis TTS Fish Audio / Edge-TTS.
   3. *Video & Postur* (25 Token): Simulasi tatap muka lengkap dengan evaluasi bahasa tubuh MediaPipe real-time.
-- **Validasi Saldo Pra-Sesi (Pre-Flight Balance Check)**:
+- **Validasi Saldo Pra-Sesi (Pre-Flight Balance Check) & Anti-Redundansi**:
   - Komponen menerima prop saldo aktif pengguna (`saldoTokenPengguna`).
   - Menghitung kecukupan saldo: `saldoCukup = saldoTersedia >= biayaToken`.
-  - Apabila saldo tidak mencukupi, tombol tindakan utama (*Primary CTA*) dinonaktifkan secara disable, dan peringatan visual `{t.simulasiWawancara.saldoKurangPeringatan}` ditampilkan di atas tombol.
+  - Apabila saldo tidak mencukupi, tombol tindakan utama (*Primary CTA*) dinonaktifkan secara disable, dan peringatan teks bersih `{t.simulasiWawancara.saldoKurangPeringatan}` (tanpa kotak latar berwarna) ditampilkan di atas tombol.
+  - Saldo token global cukup ditampilkan di `Navbar` melalui `IndikatorToken`; header halaman Simulasi dan footer form tidak mengulang pill saldo token agar bebas duplikasi.
+  - Seluruh badge biaya token (`10`/`15`/`25 Token`), status analisis CV, dan jabatan Bina (`Head of Talent Acquisition`) dirender langsung di atas permukaan putih (`#FFFFFF`) tanpa pill/box berlatar warna pastel dan tanpa pemotongan `truncate`.
 - **Ergonomi Sentuh & Aksesibilitas**:
   - Seluruh kartu mode, chip rekomendasi posisi, dan tombol tindakan memiliki target sentuh minimum 44px (`min-h-[44px]`).
 - **Sentralisasi Bahasa Dwibahasa Simetris (FE-04)**:
