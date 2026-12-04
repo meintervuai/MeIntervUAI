@@ -84,6 +84,7 @@ export const AuditKualitasCVCard: React.FC<AuditKualitasCVCardProps> = ({
   const { t } = useBahasa();
   const [isAuditExpanded, setIsAuditExpanded] = useState(false);
   const [activeAuditTab, setActiveAuditTab] = useState<'ulasan' | 'jev' | 'hr'>('ulasan');
+  const [konfirmasiAnalisisTerbuka, setKonfirmasiAnalisisTerbuka] = useState(false);
   const [kataKunciTersalin, setKataKunciTersalin] = useState<string | null>(null);
 
   const handleSalinKw = (kw: string) => {
@@ -162,21 +163,21 @@ export const AuditKualitasCVCard: React.FC<AuditKualitasCVCardProps> = ({
           </p>
         </div>
 
-        {/* 2 Radial Gauge + Tombol Aksi */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between lg:justify-end gap-4">
-          <div className="flex items-center gap-5 px-4 py-2.5 rounded-2xl border border-[#E5DDD5] bg-white">
+        {/* 2 Radial Gauge + Tombol Aksi (Tinggi sejajar) */}
+        <div className="flex flex-col sm:flex-row sm:items-stretch justify-between lg:justify-end gap-3">
+          <div className="flex items-center justify-around sm:justify-start gap-5 px-4 py-2 rounded-2xl border border-[#E5DDD5] bg-white sm:h-[60px]">
             <RadialGauge score={skorAts} label={t.beranda.skorAtsLabel} />
-            <div className="w-px h-10 bg-[#E5DDD5]" />
+            <div className="w-px h-9 bg-[#E5DDD5]" />
             <RadialGauge score={skorHuman} label={t.beranda.skorHumanAppealLabel} />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:h-[60px]">
             <button
               type="button"
-              disabled={!dataCvPengguna || sedangAnalisis}
-              onClick={onJalankanAnalisis}
+              disabled={sedangAnalisis}
+              onClick={() => setKonfirmasiAnalisisTerbuka(true)}
               title={t.beranda.analisisUlangTombol}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#DDD4CA] hover:border-stone-400 text-stone-800 text-xs font-bold transition min-h-[44px] cursor-pointer disabled:opacity-40"
+              className="flex-1 sm:flex-none h-[44px] sm:h-full inline-flex items-center justify-center gap-1.5 px-4 rounded-2xl bg-white border border-[#DDD4CA] hover:border-stone-400 text-stone-800 text-xs font-bold transition cursor-pointer disabled:opacity-40"
             >
               <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${sedangAnalisis ? 'animate-spin' : ''}`} />
               <span>{sedangAnalisis ? t.beranda.analisisSedangMemproses : 'Analisis Ulang'}</span>
@@ -186,13 +187,57 @@ export const AuditKualitasCVCard: React.FC<AuditKualitasCVCardProps> = ({
               onClick={() => setIsAuditExpanded(!isAuditExpanded)}
               aria-label={isAuditExpanded ? 'Tutup Detail Audit' : 'Lihat Detail Audit'}
               title={isAuditExpanded ? 'Tutup Detail Audit' : 'Lihat Detail Audit'}
-              className="p-2.5 rounded-xl bg-[#DC501B] hover:bg-[#C24112] text-white transition min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
+              className="h-[44px] sm:h-full px-2.5 text-stone-600 hover:text-stone-900 transition flex items-center justify-center cursor-pointer shrink-0"
             >
-              {isAuditExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              {isAuditExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
             </button>
           </div>
         </div>
       </div>
+
+      {/* Modal Konfirmasi Analisis Ulang (Ya / Tidak) */}
+      {konfirmasiAnalisisTerbuka && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setKonfirmasiAnalisisTerbuka(false)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-stone-200 max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-[#DC501B] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-stone-900">
+                  Analisis Ulang CV ATS?
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  Proses ini akan mengevaluasi ulang CV Anda dan memotong <strong>10 Token</strong> dari saldo Anda.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setKonfirmasiAnalisisTerbuka(false)}
+                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold min-h-[40px] cursor-pointer transition"
+              >
+                Tidak
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setKonfirmasiAnalisisTerbuka(false);
+                  onJalankanAnalisis();
+                }}
+                className="px-4 py-2 rounded-xl bg-[#DC501B] hover:bg-[#C24112] text-white text-xs font-bold min-h-[40px] cursor-pointer transition"
+              >
+                Ya, Analisis Ulang
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Konten Detail (Expandable 3 Tab) */}
       {isAuditExpanded && (

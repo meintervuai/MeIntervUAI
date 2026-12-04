@@ -15,6 +15,7 @@ import {
   MessageSquareText,
   Search,
   CheckCircle2,
+  Circle,
   AlertCircle,
   ArrowRight,
   Lock,
@@ -61,6 +62,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
           if (d.cv_tersedia !== undefined) setCvTersedia(d.cv_tersedia);
           if (d.skor_ats !== undefined) setSkorAts(d.skor_ats);
           if (d.rekomendasi_ai) setRekomendasiAi(d.rekomendasi_ai);
+          if (d.data_cv) setDataCvPengguna(d.data_cv);
           if (d.umur) setUmur(d.umur);
           if (d.status_pekerjaan) setStatusPekerjaan(d.status_pekerjaan);
           if (d.jenis_kelamin) setJenisKelamin(d.jenis_kelamin);
@@ -113,6 +115,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
           const ats = resCv.cv.skor_ats !== undefined ? resCv.cv.skor_ats : null;
           setSkorAts(ats);
           setRekomendasiAi(resCv.cv.rekomendasi_ai || null);
+          updateCache.data_cv = resCv.cv;
           updateCache.skor_ats = ats;
           updateCache.rekomendasi_ai = resCv.cv.rekomendasi_ai;
           if (resCv.cv.status_terverifikasi) {
@@ -347,9 +350,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                     {item.done ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-700" />
                     ) : (
-                      <span className={`text-sm font-extrabold font-mono ${item.active ? 'text-[#DC501B]' : 'text-stone-500'}`}>
-                        {item.step}
-                      </span>
+                      <Circle className={`w-5 h-5 ${item.active ? 'text-[#DC501B]' : 'text-stone-300'}`} />
                     )}
                   </span>
                   <div className="min-w-0">
