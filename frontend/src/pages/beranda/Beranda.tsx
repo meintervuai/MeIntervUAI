@@ -10,7 +10,6 @@ import { NotifikasiToast, TipeToast } from '../../components/ui/NotifikasiToast'
 import { api } from '../../services/api';
 import { useBahasa } from '../../i18n';
 import {
-  Briefcase,
   Video,
   Mic,
   MessageSquareText,
@@ -289,12 +288,12 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
         </section>
 
         {/* BARIS 1 KANAN: PELUNCUR SIMULASI (5 Kolom) */}
-        <section className="lg:col-span-5 rounded-2xl lg:rounded-3xl bg-white border border-[#E5DDD5] p-5 lg:p-6 flex flex-col justify-between gap-4 shadow-xs">
+        <section className="lg:col-span-5 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base lg:text-lg font-bold leading-snug text-stone-900">
+            <h2 className="text-base lg:text-xl font-bold leading-snug text-stone-900">
               {t.beranda.peluncurJudul}
             </h2>
-            <span className="text-xs font-mono font-bold text-[#C84B1D] shrink-0 pt-0.5">
+            <span className="text-xs font-mono font-bold text-[#C84B1D] shrink-0 pt-1">
               {biayaMode[modeSimulasi]} {t.beranda.tokenPerSesi}
             </span>
           </div>
@@ -304,44 +303,44 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
             <button
               type="button"
               onClick={() => setModeSimulasi('teks')}
-              className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs font-semibold transition min-h-[44px] cursor-pointer ${
+              className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-lg text-xs font-semibold transition min-h-[54px] cursor-pointer ${
                 modeSimulasi === 'teks'
                   ? 'bg-[#DC501B] text-white shadow-xs'
                   : 'text-stone-700 hover:bg-white'
               }`}
             >
-              <MessageSquareText className="w-3.5 h-3.5 shrink-0" />
               <span>Teks STAR</span>
+              <MessageSquareText className="w-4 h-4 shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => setModeSimulasi('suara')}
-              className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs font-semibold transition min-h-[44px] cursor-pointer ${
+              className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-lg text-xs font-semibold transition min-h-[54px] cursor-pointer ${
                 modeSimulasi === 'suara'
                   ? 'bg-[#DC501B] text-white shadow-xs'
                   : 'text-stone-700 hover:bg-white'
               }`}
             >
-              <Mic className="w-3.5 h-3.5 shrink-0" />
               <span>Suara Alami</span>
+              <Mic className="w-4 h-4 shrink-0" />
             </button>
 
             <button
               type="button"
               onClick={() => setModeSimulasi('video')}
-              className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs font-semibold transition min-h-[44px] cursor-pointer ${
+              className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-lg text-xs font-semibold transition min-h-[54px] cursor-pointer ${
                 modeSimulasi === 'video'
                   ? 'bg-[#DC501B] text-white shadow-xs'
                   : 'text-stone-700 hover:bg-white'
               }`}
             >
-              <Video className="w-3.5 h-3.5 shrink-0" />
               <span>Avatar 3D</span>
+              <Video className="w-4 h-4 shrink-0" />
             </button>
           </div>
 
-          <p className="text-xs lg:text-sm text-stone-600 leading-relaxed">
+          <p className="text-xs lg:text-sm text-stone-700 leading-relaxed">
             {modeDeskripsiMap[modeSimulasi]}
           </p>
 
@@ -358,7 +357,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
             <button
               type="button"
               disabled
-              className="w-full py-2.5 px-4 rounded-xl bg-white border border-stone-200 text-stone-400 font-bold text-xs min-h-[44px] inline-flex items-center justify-center gap-2 cursor-not-allowed"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#FAF8F5] border border-[#DDD4CA] text-stone-500 font-bold text-xs min-h-[44px] inline-flex items-center justify-center gap-2 cursor-not-allowed"
             >
               <Lock className="w-4 h-4" />
               <span>{t.beranda.simulasiTerkunci}</span>
@@ -367,13 +366,13 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
         </section>
 
         {/* BARIS 2 KIRI: TARGET KARIR ANDA (5 Kolom) */}
-        <section className="lg:col-span-5 rounded-2xl lg:rounded-3xl bg-white border border-[#E5DDD5] p-5 lg:p-6 flex items-center justify-between gap-4 shadow-xs">
-          <div className="space-y-3 flex-1 min-w-0">
+        <section className="lg:col-span-5 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex items-center justify-between gap-4">
+          <div className="space-y-3.5 flex-1 min-w-0">
             <div>
               <h2 className="text-base lg:text-lg font-bold text-stone-900">
                 {t.beranda.targetKarirJudul}
               </h2>
-              <p className="text-xs lg:text-sm text-stone-600 mt-1 leading-snug">
+              <p className="text-xs lg:text-sm text-stone-700 mt-1.5 leading-snug">
                 {t.beranda.posisiImpian}{' '}
                 <span className="font-semibold text-stone-900">
                   {roleImpian || t.beranda.posisiBelum}
@@ -385,7 +384,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
               <button
                 type="button"
                 onClick={() => setModalOnboarding(true)}
-                className="px-3.5 py-2 rounded-lg bg-white border border-[#DDD4CA] hover:border-stone-400 text-xs font-semibold text-stone-800 transition min-h-[44px] cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[#FAF8F5] border border-[#DDD4CA] hover:bg-white text-xs font-semibold text-stone-800 transition min-h-[44px] cursor-pointer"
               >
                 {t.beranda.ubahProfil}
               </button>
@@ -394,29 +393,32 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
                 onClick={() => navigate('/job')}
                 aria-label={t.beranda.cariLowongan}
                 title={t.beranda.cariLowongan}
-                className="p-2.5 rounded-lg bg-white border border-[#DDD4CA] hover:border-stone-400 text-stone-700 transition min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer"
+                className="p-2.5 rounded-lg bg-[#FAF8F5] border border-[#DDD4CA] hover:bg-white text-stone-700 transition min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer"
               >
                 <Search className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Slot Ikon Karir */}
-          <div className="w-20 h-20 lg:w-24 lg:h-24 rounded-2xl bg-[#FAF8F5] border border-[#E5DDD5] flex flex-col items-center justify-center text-[#DC501B] shrink-0">
-            <Briefcase className="w-7 h-7 lg:w-8 lg:h-8 mb-1" />
-            <span className="text-xs font-semibold text-stone-600">Karir</span>
+          {/* Ilustrasi Karir SVG Resmi */}
+          <div className="w-24 h-24 lg:w-28 lg:h-28 shrink-0 flex items-center justify-center">
+            <img
+              src="/illustrations/interview.svg"
+              alt="Ilustrasi Target Karir"
+              className="w-full h-full object-contain"
+            />
           </div>
         </section>
 
         {/* BARIS 2 KANAN: ALUR PROGRES KESIAPAN KARIR (7 Kolom) */}
-        <section className="lg:col-span-7 rounded-2xl lg:rounded-3xl bg-white border border-[#E5DDD5] p-5 lg:p-6 flex flex-col justify-between gap-4 shadow-xs">
+        <section className="lg:col-span-7 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex flex-col justify-between gap-4">
           <h2 className="text-base lg:text-lg font-bold text-stone-900">
             {t.beranda.roadmapJudul}
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 lg:gap-x-8 gap-y-4">
-            {/* Step 1 */}
-            <div className="flex items-start gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 relative">
+            {/* Step 1 -> Step 2 (Garis konektor vertikal putus-putus di kolom kiri) */}
+            <div className="flex items-start gap-3 relative sm:after:content-[''] sm:after:hidden lg:after:block lg:after:absolute lg:after:left-2.5 lg:after:top-7 lg:after:h-5 lg:after:border-l-2 lg:after:border-dotted lg:after:border-[#C84B1D]/40">
               <span className="pt-0.5 shrink-0">
                 {cvTersedia ? (
                   <CheckCircle2 className="w-5 h-5 text-emerald-700" />
@@ -434,13 +436,28 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
               </div>
             </div>
 
+            {/* Step 3 -> Step 4 (Garis konektor vertikal putus-putus di kolom kanan) */}
+            <div className="flex items-start gap-3 relative sm:order-2 lg:after:content-[''] lg:after:absolute lg:after:left-2.5 lg:after:top-7 lg:after:h-5 lg:after:border-l-2 lg:after:border-dotted lg:after:border-stone-400/50">
+              <span className={`pt-0.5 text-sm font-extrabold font-mono shrink-0 ${cvTersedia ? 'text-[#DC501B]' : 'text-stone-500'}`}>
+                03
+              </span>
+              <div>
+                <p className="text-xs lg:text-sm font-semibold text-stone-900 leading-snug">
+                  Simulasi Wawancara Adaptif
+                </p>
+                <p className="text-xs text-stone-600 mt-0.5">
+                  Latihan pada 3 mode interaktif
+                </p>
+              </div>
+            </div>
+
             {/* Step 2 */}
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 sm:order-3">
               <span className="pt-0.5 shrink-0">
                 {skorAts !== null ? (
                   <CheckCircle2 className="w-5 h-5 text-emerald-700" />
                 ) : (
-                  <span className={`text-sm font-extrabold font-mono ${cvTersedia ? 'text-[#DC501B]' : 'text-stone-400'}`}>
+                  <span className={`text-sm font-extrabold font-mono ${cvTersedia ? 'text-[#DC501B]' : 'text-stone-500'}`}>
                     02
                   </span>
                 )}
@@ -455,23 +472,8 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
               </div>
             </div>
 
-            {/* Step 3 */}
-            <div className="flex items-start gap-3">
-              <span className={`pt-0.5 text-sm font-extrabold font-mono shrink-0 ${cvTersedia ? 'text-[#DC501B]' : 'text-stone-400'}`}>
-                03
-              </span>
-              <div>
-                <p className="text-xs lg:text-sm font-semibold text-stone-900 leading-snug">
-                  Simulasi Wawancara Adaptif
-                </p>
-                <p className="text-xs text-stone-600 mt-0.5">
-                  Latihan pada 3 mode interaktif
-                </p>
-              </div>
-            </div>
-
             {/* Step 4 */}
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-3 sm:order-4">
               <span className="pt-0.5 text-sm font-extrabold font-mono text-stone-500 shrink-0">
                 04
               </span>

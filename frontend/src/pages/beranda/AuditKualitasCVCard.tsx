@@ -95,7 +95,7 @@ export const AuditKualitasCVCard: React.FC<AuditKualitasCVCardProps> = ({
   // State 1: CV Lengkap, Belum Diaudit
   if (!rekomendasiAi || skorAts === null) {
     return (
-      <section className="lg:col-span-12 rounded-2xl lg:rounded-3xl bg-white border border-[#E5DDD5] p-5 lg:p-6 shadow-xs">
+      <section className="lg:col-span-12 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
             <UserCheck className="w-6 h-6 text-[#DC501B] shrink-0 mt-0.5" />
@@ -144,7 +144,7 @@ export const AuditKualitasCVCard: React.FC<AuditKualitasCVCardProps> = ({
 
   // State 2: Sudah Diaudit (Ringkas + Expandable 3 Tab)
   return (
-    <section className="lg:col-span-12 rounded-2xl lg:rounded-3xl bg-white border border-[#E5DDD5] p-5 lg:p-6 shadow-xs transition-all">
+    <section className="lg:col-span-12 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 transition-all">
       {/* Header Ringkas */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
         <div className="space-y-1.5">
