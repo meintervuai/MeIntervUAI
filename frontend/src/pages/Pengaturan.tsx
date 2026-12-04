@@ -29,7 +29,8 @@ import {
   ArrowLeft,
   LogOut,
   Edit3,
-  CheckCircle2
+  CheckCircle2,
+  X
 } from 'lucide-react';
 
 interface PropertiPengaturan {
@@ -821,16 +822,16 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
               </span>
               <p className="text-xs text-stone-500 leading-relaxed">{t.pengaturan.keamanan.subjudulReset}</p>
 
-              <div className={isDesktop ? 'flex justify-start' : ''}>
+              <div className={isDesktop ? 'flex justify-end' : ''}>
                 <Tombol
                   type="button"
-                  varian="sekunder"
+                  varian="primer"
                   disabled={sudahResetSandiHariIni}
                   onClick={tanganiKlikResetPassword}
                   sedangMemuat={sedangResetPassword}
-                  className={`${isDesktop ? 'px-6' : 'w-full'} min-h-[46px] rounded-xl font-bold text-sm border-stone-300`}
+                  className={`${isDesktop ? 'px-6' : 'w-full'} bg-orange-700 hover:bg-orange-800 text-white font-bold min-h-[46px] rounded-xl text-sm`}
                 >
-                  <Lock className="w-4 h-4 mr-2 text-stone-600" />
+                  <Lock className="w-4 h-4 mr-2 text-white" />
                   <span>{sudahResetSandiHariIni ? 'Sudah Dikirim Hari Ini (Maks. 1x/Hari)' : t.pengaturan.keamanan.tombolKirimReset}</span>
                 </Tombol>
               </div>
@@ -846,16 +847,16 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
               <p className="text-xs text-stone-600 leading-relaxed">
                 Menghapus akun akan menghapus seluruh data profil, CV ATS, saldo token, dan riwayat simulasi Anda secara permanen dari database.
               </p>
-              <div className={isDesktop ? 'flex justify-start' : ''}>
+              <div className={isDesktop ? 'flex justify-end' : ''}>
                 <button
                   type="button"
                   onClick={() => {
                     setKonfirmasiHapusTeks('');
                     setDialogKonfirmasiKeamanan('hapus');
                   }}
-                  className={`${isDesktop ? 'px-6' : 'w-full'} min-h-[46px] rounded-xl font-bold text-sm border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer`}
+                  className={`${isDesktop ? 'px-6' : 'w-full'} bg-rose-700 hover:bg-rose-800 text-white font-bold min-h-[46px] rounded-xl text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer`}
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-4 h-4 text-white" />
                   <span>Hapus Akun Permanen</span>
                 </button>
               </div>
@@ -1120,24 +1121,35 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
           onClick={() => setDialogKonfirmasiKeamanan(null)}
         >
           <div
-            className="bg-white rounded-2xl border border-stone-200 max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4"
+            className="bg-white rounded-2xl border border-stone-200 max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4 relative"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="space-y-1.5">
-              <h3 className="text-base font-bold text-stone-900">
-                {dialogKonfirmasiKeamanan === 'email'
-                  ? 'Ajukan Perubahan Email?'
-                  : dialogKonfirmasiKeamanan === 'reset'
-                  ? 'Kirim Tautan Reset Kata Sandi?'
-                  : 'Hapus Akun Secara Permanen?'}
-              </h3>
-              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-                {dialogKonfirmasiKeamanan === 'email'
-                  ? `Tautan konfirmasi perubahan akan dikirim ke ${emailBaru}. Pengajuan dibatasi 1 kali per hari.`
-                  : dialogKonfirmasiKeamanan === 'reset'
-                  ? `Tautan pemulihan kata sandi akan dikirim ke ${pengguna?.email}. Pengajuan dibatasi 1 kali per hari.`
-                  : 'Tindakan ini tidak dapat dibatalkan. Semua data Anda akan terhapus permanen dari database.'}
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1.5">
+                <h3 className="text-base font-bold text-stone-900">
+                  {dialogKonfirmasiKeamanan === 'email'
+                    ? 'Ajukan Perubahan Email?'
+                    : dialogKonfirmasiKeamanan === 'reset'
+                    ? 'Kirim Tautan Reset Kata Sandi?'
+                    : 'Hapus Akun Secara Permanen?'}
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                  {dialogKonfirmasiKeamanan === 'email'
+                    ? `Tautan konfirmasi perubahan akan dikirim ke ${emailBaru}. Pengajuan dibatasi 1 kali per hari.`
+                    : dialogKonfirmasiKeamanan === 'reset'
+                    ? `Tautan pemulihan kata sandi akan dikirim ke ${pengguna?.email}. Pengajuan dibatasi 1 kali per hari.`
+                    : 'Tindakan ini tidak dapat dibatalkan. Semua data Anda akan terhapus permanen dari database.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={sedangHapusAkun}
+                onClick={() => setDialogKonfirmasiKeamanan(null)}
+                aria-label="Tutup dialog"
+                className="p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer shrink-0 -mt-1 -mr-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
             {dialogKonfirmasiKeamanan === 'hapus' && (
@@ -1149,21 +1161,12 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   type="text"
                   value={konfirmasiHapusTeks}
                   onChange={(e) => setKonfirmasiHapusTeks(e.target.value)}
-                  placeholder={targetKonfirmasiHapus}
                   className="w-full px-3.5 py-2.5 text-sm text-stone-900 bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-600"
                 />
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                disabled={sedangHapusAkun}
-                onClick={() => setDialogKonfirmasiKeamanan(null)}
-                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold min-h-[40px] cursor-pointer transition"
-              >
-                Tidak
-              </button>
+            <div className="flex items-center justify-end pt-2">
               <button
                 type="button"
                 disabled={
@@ -1179,7 +1182,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                     ? eksekusiResetPassword()
                     : eksekusiHapusAkun()
                 }
-                className={`px-4 py-2 rounded-xl text-white text-xs font-bold min-h-[40px] cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed ${
+                className={`w-full sm:w-auto px-5 py-2.5 rounded-xl text-white text-xs font-bold min-h-[42px] cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed ${
                   dialogKonfirmasiKeamanan === 'hapus'
                     ? 'bg-rose-700 hover:bg-rose-800'
                     : 'bg-orange-700 hover:bg-orange-800'
