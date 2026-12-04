@@ -186,17 +186,17 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
     return daftarTampil.slice(indeksAwal, indeksAwal + ITEM_PER_HALAMAN);
   }, [daftarTampil, indeksAwal]);
 
-  // Badge Warna Portal Sumber (LinkedIn, Indeed, Kalibrr)
-  const dapatkanBadgeSumber = (sumber: string) => {
+  // Warna Teks Portal Sumber (LinkedIn, Indeed, Kalibrr)
+  const dapatkanWarnaSumber = (sumber: string) => {
     switch (sumber) {
       case 'LinkedIn':
-        return 'bg-sky-50 text-sky-800 border-sky-200/90';
+        return 'text-sky-700';
       case 'Indeed':
-        return 'bg-indigo-50 text-indigo-800 border-indigo-200/90';
+        return 'text-indigo-700';
       case 'Kalibrr':
-        return 'bg-emerald-50 text-emerald-800 border-emerald-200/90';
+        return 'text-emerald-700';
       default:
-        return 'bg-stone-50 text-stone-800 border-stone-200/90';
+        return 'text-stone-700';
     }
   };
 
@@ -225,8 +225,8 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
             }`}
           >
             <span>{t.lowongan.filterSemua}</span>
-            <span className="px-1.5 py-0.2 rounded-md bg-stone-200/40 text-[10px]">
-              {daftarLowongan.length}
+            <span className="text-[11px] font-semibold opacity-80">
+              ({daftarLowongan.length})
             </span>
           </button>
 
@@ -242,8 +242,8 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
             <FileText className="w-3.5 h-3.5" />
             <span>{t.lowongan.filterCv}</span>
             {rekomendasiCv.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded-md bg-orange-100 text-orange-900 text-[10px] font-bold">
-                {rekomendasiCv.length}
+              <span className="text-[11px] font-semibold opacity-80">
+                ({rekomendasiCv.length})
               </span>
             )}
           </button>
@@ -257,11 +257,11 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                 : 'bg-white text-stone-600 hover:text-orange-700 border-stone-200/80'
             }`}
           >
-            <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
+            <TrendingUp className="w-3.5 h-3.5" />
             <span>{t.lowongan.filterSimulasi}</span>
             {rekomendasiSimulasi.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded-md bg-orange-100 text-orange-900 text-[10px] font-bold">
-                {rekomendasiSimulasi.length}
+              <span className="text-[11px] font-semibold opacity-80">
+                ({rekomendasiSimulasi.length})
               </span>
             )}
           </button>
@@ -277,8 +277,8 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
           >
             <Bookmark className="w-3.5 h-3.5" />
             <span>{t.lowongan.filterBookmark}</span>
-            <span className="px-1.5 py-0.2 rounded-md bg-stone-200/40 text-[10px]">
-              {bookmarkIds.length}
+            <span className="text-[11px] font-semibold opacity-80">
+              ({bookmarkIds.length})
             </span>
           </button>
         </div>
@@ -372,7 +372,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
       ) : daftarTampil.length === 0 ? (
         /* Empty State */
         <Kartu className="p-10 sm:p-14 text-center bg-white border border-stone-200/90 rounded-3xl space-y-4 shadow-xs">
-          <div className="w-16 h-16 rounded-2xl bg-orange-50 border border-orange-200 text-orange-700 flex items-center justify-center mx-auto shadow-xs">
+          <div className="w-16 h-16 rounded-2xl bg-white border border-stone-200 text-stone-700 flex items-center justify-center mx-auto shadow-xs">
             <Briefcase className="w-7 h-7" />
           </div>
           <div className="space-y-1.5 max-w-md mx-auto">
@@ -392,7 +392,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                 setFilterTipeKerja('semua');
                 setTabFilter('semua');
               }}
-              className="px-5 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition-all min-h-[44px] cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-xs font-bold transition-all min-h-[44px] cursor-pointer"
             >
               Reset Filter Pencarian
             </button>
@@ -414,10 +414,11 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                     {/* Top Bar Card: Badge Sumber, Tipe Kerja & Tombol Bookmark */}
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase tracking-wider ${dapatkanBadgeSumber(loker.sumber)}`}>
+                        <span className={`text-[10px] font-bold uppercase tracking-wider ${dapatkanWarnaSumber(loker.sumber)}`}>
                           {loker.sumber}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-stone-100 text-stone-600 border border-stone-200">
+                        <span className="text-stone-300 text-[10px]" aria-hidden="true">•</span>
+                        <span className="text-[10px] font-semibold text-stone-600">
                           {loker.tipe_kerja}
                         </span>
                       </div>
@@ -427,8 +428,8 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                         onClick={() => tanganiToggleBookmark(loker)}
                         className={`p-1.5 rounded-lg border transition-all cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0 ${
                           isBookmarked
-                            ? 'bg-amber-50 border-amber-300 text-amber-800'
-                            : 'bg-stone-50 hover:bg-stone-100 border-stone-200/80 text-stone-400 hover:text-stone-700'
+                            ? 'bg-white border-amber-400 text-amber-700'
+                            : 'bg-white hover:bg-stone-50 border-stone-200/80 text-stone-400 hover:text-stone-700'
                         }`}
                         title={isBookmarked ? 'Hapus bookmark' : 'Simpan lowongan'}
                       >
@@ -456,14 +457,14 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                             const parent = target.parentElement;
                             if (parent && !parent.querySelector('.fallback-building-icon')) {
                               const fallback = document.createElement('div');
-                              fallback.className = 'w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 flex items-center justify-center shrink-0 fallback-building-icon';
+                              fallback.className = 'w-10 h-10 rounded-xl bg-white border border-stone-200 text-stone-600 flex items-center justify-center shrink-0 fallback-building-icon';
                               fallback.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>`;
                               parent.insertBefore(fallback, target);
                             }
                           }}
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-white border border-stone-200 text-stone-600 flex items-center justify-center shrink-0">
                           <Building2 className="w-5 h-5" />
                         </div>
                       )}
@@ -497,10 +498,10 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                       {loker.deskripsi_singkat}
                     </p>
 
-                    {/* Badge Rekomendasi Kecocokan AI jika ada */}
+                    {/* Skor Kecocokan AI jika ada */}
                     {loker.skor_kecocokan && (
-                      <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-orange-50/90 border border-orange-200/70 text-[10px] text-orange-950 font-bold">
-                        <CheckCircle2 className="w-3 h-3 text-orange-600 shrink-0" />
+                      <div className="flex items-center gap-1.5 py-1 text-[11px] text-orange-700 font-semibold">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-orange-600 shrink-0" />
                         <span className="truncate">
                           Match {loker.skor_kecocokan}%: {loker.alasan_rekomendasi}
                         </span>
@@ -508,11 +509,11 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                     )}
 
                     {/* Tag Keahlian Ringkas */}
-                    <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                    <div className="flex items-center gap-2 flex-wrap pt-0.5">
                       {loker.kata_kunci.slice(0, 3).map((tag, idx) => (
                         <span
                           key={idx}
-                          className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-stone-100 text-stone-600 border border-stone-200/60 truncate max-w-[120px]"
+                          className="text-[10px] font-medium text-stone-500 truncate max-w-[120px]"
                         >
                           #{tag}
                         </span>
