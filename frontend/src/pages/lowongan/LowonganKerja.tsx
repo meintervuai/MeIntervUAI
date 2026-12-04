@@ -31,7 +31,7 @@ export interface LowonganItem {
   perusahaan: string;
   lokasi: string;
   tipe_kerja: 'Remote' | 'Hybrid' | 'Onsite';
-  sumber: 'JobStreet' | 'Glints' | 'LinkedIn';
+  sumber: string;
   logo_perusahaan?: string;
   gaji_tampil?: string;
   url_asli: string;
@@ -201,7 +201,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
     return daftarTampil.slice(indeksAwal, indeksAwal + ITEM_PER_HALAMAN);
   }, [daftarTampil, indeksAwal]);
 
-  // Warna Teks Portal Sumber (LinkedIn, Indeed, Kalibrr)
+  // Warna Teks Portal Sumber (Indonesia & Global Terpercaya)
   const dapatkanWarnaSumber = (sumber: string) => {
     switch (sumber) {
       case 'LinkedIn':
@@ -210,6 +210,15 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
         return 'text-indigo-700';
       case 'Kalibrr':
         return 'text-emerald-700';
+      case 'JobStreet':
+        return 'text-blue-700';
+      case 'Glassdoor':
+        return 'text-teal-700';
+      case 'Remotive':
+      case 'RemoteOK':
+      case 'Himalayas':
+      case 'Arbeitnow':
+        return 'text-orange-700';
       default:
         return 'text-stone-700';
     }
@@ -381,6 +390,12 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
               { id: 'linkedin', label: 'LinkedIn' },
               { id: 'indeed', label: 'Indeed' },
               { id: 'kalibrr', label: 'Kalibrr' },
+              { id: 'jobstreet', label: 'JobStreet' },
+              { id: 'glassdoor', label: 'Glassdoor' },
+              { id: 'remotive', label: 'Remotive' },
+              { id: 'remoteok', label: 'RemoteOK' },
+              { id: 'himalayas', label: 'Himalayas' },
+              { id: 'arbeitnow', label: 'Arbeitnow' },
             ].map((portal) => {
               const aktif = filterSumber === portal.id;
               return (
