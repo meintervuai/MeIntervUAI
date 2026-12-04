@@ -414,7 +414,7 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
 
   if (sedangMemuat) {
     return (
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5 pb-28 md:pb-12 safe-padding-x font-sans animate-pulse">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 pb-28 md:pb-10 safe-padding-x font-sans animate-pulse">
         {/* Skeleton Top Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200">
           <div className="flex items-center gap-3">
@@ -495,7 +495,7 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
   }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5 pb-28 md:pb-12 safe-padding-x print:p-0 print:m-0 font-sans">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 pb-28 md:pb-10 safe-padding-x print:p-0 print:m-0 font-sans">
       {/* Top Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200 print:hidden">
         <div className="flex items-center gap-3">
@@ -507,26 +507,18 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-2xl font-extrabold text-stone-900 tracking-tight">
-                {t.cvBuilder.judulHalaman}
-              </h1>
-              {skorAts > 0 && (
-                <span className="text-xs font-mono font-bold text-orange-800">
-                  ATS: {skorAts}/100
-                </span>
-              )}
-              {statusTerverifikasi && (
-                <span className="text-xs font-bold text-emerald-800 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Terverifikasi</span>
-                </span>
-              )}
-            </div>
-            <p className="text-xs sm:text-sm text-stone-500 hidden sm:block">
-              {t.cvBuilder.subjudulHalaman}
-            </p>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {skorAts > 0 && (
+              <span className="text-xs font-mono font-bold text-orange-800">
+                ATS: {skorAts}/100
+              </span>
+            )}
+            {statusTerverifikasi && (
+              <span className="text-xs font-bold text-emerald-800 flex items-center gap-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Terverifikasi</span>
+              </span>
+            )}
           </div>
         </div>
 
