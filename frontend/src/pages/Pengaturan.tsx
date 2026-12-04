@@ -73,6 +73,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
   // Notification & Loading
   const [sedangMemuatData, setSedangMemuatData] = useState(true);
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+  const [sedangResetPassword, setSedangResetPassword] = useState(false);
   const [notifikasi, setNotifikasi] = useState<{ tipe: 'sukses' | 'gagal'; teks: string } | null>(null);
 
   const kunciCacheProfil = pengguna?.pengguna_id ? `profil_cache_${pengguna.pengguna_id}` : null;
@@ -354,7 +355,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
 
   const tanganiMintaResetPassword = async () => {
     if (!pengguna.email) return;
-    setSedangMenyimpan(true);
+    setSedangResetPassword(true);
     setNotifikasi(null);
 
     try {
@@ -368,12 +369,16 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
         teks: 'Tautan pemulihan kata sandi telah dikirimkan ke email terdaftar Anda.',
       });
     } catch (err: any) {
+      const pesanAsli = String(err?.message || '');
+      const pesanRamah = pesanAsli.toLowerCase().includes('error sending recovery email')
+        ? 'Layanan email Supabase gagal mengirim tautan pemulihan (kuota SMTP gratis habis atau SMTP kustom belum dikonfigurasi di Supabase).'
+        : pesanAsli || 'Gagal mengirimkan email pemulihan kata sandi.';
       setNotifikasi({
         tipe: 'gagal',
-        teks: err.message || 'Gagal mengirimkan email pemulihan kata sandi.',
+        teks: pesanRamah,
       });
     } finally {
-      setSedangMenyimpan(false);
+      setSedangResetPassword(false);
     }
   };
 
@@ -693,7 +698,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   type="button"
                   varian="sekunder"
                   onClick={tanganiMintaResetPassword}
-                  sedangMemuat={sedangMenyimpan}
+                  sedangMemuat={sedangResetPassword}
                   className={`${isDesktop ? 'px-6' : 'w-full'} min-h-[46px] rounded-xl font-bold text-sm border-stone-300`}
                 >
                   <Lock className="w-4 h-4 mr-2 text-stone-600" />
