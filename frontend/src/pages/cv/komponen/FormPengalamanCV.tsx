@@ -1,7 +1,6 @@
 // Komponen Tab: Riwayat Pengalaman Kerja (pages/cv/komponen/FormPengalamanCV.tsx)
-import React from 'react';
+import React, { useState } from 'react';
 import { Kartu } from '../../../components/ui/Kartu';
-import { KotakInput } from '../../../components/ui/KotakInput';
 import { Tombol } from '../../../components/ui/Tombol';
 import { useBahasa } from '../../../i18n';
 import { Briefcase, Trash2, Plus } from 'lucide-react';
@@ -23,11 +22,12 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
   setDaftarPengalaman,
 }) => {
   const { t } = useBahasa();
+  const [indeksAkanDihapus, setIndeksAkanDihapus] = useState<number | null>(null);
 
   const tambahPengalaman = () => {
     setDaftarPengalaman([
-      ...daftarPengalaman,
       { perusahaan: '', posisi: '', periode: '', deskripsi: '' },
+      ...daftarPengalaman,
     ]);
   };
 
@@ -40,6 +40,10 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
     baru[idx][field] = val;
     setDaftarPengalaman(baru);
   };
+
+  const inputCls =
+    'w-full px-3.5 py-2.5 text-sm text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600';
+  const labelCls = 'block text-xs font-semibold text-stone-700 mb-1.5';
 
   return (
     <div className="space-y-4 animate-fadeIn">
@@ -66,58 +70,103 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
           </div>
         ) : (
           daftarPengalaman.map((exp, idx) => (
-            <div key={idx} className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-3 relative">
-              <button
-                type="button"
-                onClick={() => hapusPengalaman(idx)}
-                className="absolute top-2.5 right-2.5 p-2 rounded-lg text-stone-400 hover:text-red-600 hover:bg-rose-50 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer"
-                title={t.cvBuilder.hapusItem}
-                aria-label={t.cvBuilder.hapusItem}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pr-8">
+            <div key={idx} className="p-3.5 sm:p-4 rounded-xl bg-white border border-stone-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-stone-500 font-mono">#{idx + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => setIndeksAkanDihapus(idx)}
+                  className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 transition-colors min-h-[36px] min-w-[36px] flex items-center justify-center cursor-pointer"
+                  title={t.cvBuilder.hapusItem}
+                  aria-label={t.cvBuilder.hapusItem}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <KotakInput
-                    label={t.cvBuilder.namaPerusahaan}
+                  <label className={labelCls}>{t.cvBuilder.namaPerusahaan}</label>
+                  <input
+                    type="text"
                     value={exp.perusahaan}
                     onChange={(e) => updatePengalaman(idx, 'perusahaan', e.target.value)}
                     placeholder="Contoh: PT Teknologi Bangsa"
+                    className={inputCls}
                   />
                 </div>
                 <div>
-                  <KotakInput
-                    label={t.cvBuilder.posisiJabatan}
+                  <label className={labelCls}>{t.cvBuilder.posisiJabatan}</label>
+                  <input
+                    type="text"
                     value={exp.posisi}
                     onChange={(e) => updatePengalaman(idx, 'posisi', e.target.value)}
                     placeholder="Contoh: Frontend Engineer"
+                    className={inputCls}
                   />
                 </div>
               </div>
               <div>
-                <KotakInput
-                  label={t.cvBuilder.periodeWaktu}
+                <label className={labelCls}>{t.cvBuilder.periodeWaktu}</label>
+                <input
+                  type="text"
                   value={exp.periode}
                   onChange={(e) => updatePengalaman(idx, 'periode', e.target.value)}
                   placeholder="Januari 2024 - Sekarang"
+                  className={inputCls}
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-stone-800 uppercase tracking-wider mb-1.5">
-                  {t.cvBuilder.deskripsiPekerjaan}
-                </label>
+                <label className={labelCls}>{t.cvBuilder.deskripsiPekerjaan}</label>
                 <textarea
                   rows={3}
                   value={exp.deskripsi}
                   onChange={(e) => updatePengalaman(idx, 'deskripsi', e.target.value)}
                   placeholder={t.cvBuilder.deskripsiPlaceholder}
-                  className="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-stone-300 bg-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-600"
+                  className="w-full px-3.5 py-2.5 text-sm text-stone-900 rounded-xl border border-stone-300 bg-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-600"
                 />
               </div>
             </div>
           ))
         )}
       </Kartu>
+
+      {indeksAkanDihapus !== null && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setIndeksAkanDihapus(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-stone-200 max-w-sm w-full p-5 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-stone-900">Hapus Pengalaman Ini?</h3>
+              <p className="text-xs sm:text-sm text-stone-600">
+                Data pengalaman kerja yang dihapus tidak dapat dikembalikan.
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIndeksAkanDihapus(null)}
+                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold min-h-[40px] cursor-pointer"
+              >
+                Tidak
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  hapusPengalaman(indeksAkanDihapus);
+                  setIndeksAkanDihapus(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold min-h-[40px] cursor-pointer"
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

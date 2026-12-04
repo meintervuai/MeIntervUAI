@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Kartu } from '../../../components/ui/Kartu';
 import { Tombol } from '../../../components/ui/Tombol';
 import { useBahasa } from '../../../i18n';
-import { Wrench, Plus, X } from 'lucide-react';
+import { Wrench, Plus, X, Pencil, Check } from 'lucide-react';
 
 interface PropertiFormKeahlianCV {
   daftarKeahlian: string[];
@@ -51,8 +51,10 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
 
   const grupKategori = dapatkanGrupKategori();
 
-  // State input per kategori
+  // State input per kategori & inline edit / konfirmasi hapus
   const [inputState, setInputState] = useState<Record<string, string>>({});
+  const [itemSedangEdit, setItemSedangEdit] = useState<{ grupId: string; indeks: number; nilai: string } | null>(null);
+  const [itemAkanDihapus, setItemAkanDihapus] = useState<{ grupId: string; nilai: string } | null>(null);
 
   // Helper parsing item keahlian: apakah format 'Kategori: Nilai' atau teks polos
   const parsingKeahlian = () => {
@@ -140,31 +142,42 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
     simpanPerubahan(salinan);
   };
 
+  const simpanEditItem = () => {
+    if (!itemSedangEdit) return;
+    const nilaiBaru = itemSedangEdit.nilai.trim();
+    if (!nilaiBaru) {
+      setItemSedangEdit(null);
+      return;
+    }
+    const salinan = { ...keahlianTerkelompok };
+    const listGrup = [...(salinan[itemSedangEdit.grupId] || [])];
+    if (itemSedangEdit.indeks >= 0 && itemSedangEdit.indeks < listGrup.length) {
+      listGrup[itemSedangEdit.indeks] = nilaiBaru;
+      salinan[itemSedangEdit.grupId] = listGrup;
+      simpanPerubahan(salinan);
+    }
+    setItemSedangEdit(null);
+  };
+
+  const teksTip =
+    templateId === 'tech_silicon'
+      ? t.cvBuilder.tipTechSilicon
+      : templateId === 'bumn_nasional'
+      ? t.cvBuilder.tipBumnNasional
+      : templateId === 'europass_slate'
+      ? t.cvBuilder.tipEuropassSlate
+      : templateId === 'executive_din'
+      ? t.cvBuilder.tipExecutiveDin
+      : t.cvBuilder.keahlianTip;
+
   return (
     <div className="space-y-4 animate-fadeIn">
       <Kartu className="p-4 sm:p-6 space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-stone-200">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-orange-50 text-orange-700 flex items-center justify-center shrink-0">
-              <Wrench className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-stone-900">
-                {t.cvBuilder.bagianKeahlian}
-              </h3>
-              <p className="text-xs text-stone-500 mt-0.5">
-                {templateId === 'tech_silicon'
-                  ? t.cvBuilder.tipTechSilicon
-                  : templateId === 'bumn_nasional'
-                  ? t.cvBuilder.tipBumnNasional
-                  : templateId === 'europass_slate'
-                  ? t.cvBuilder.tipEuropassSlate
-                  : templateId === 'executive_din'
-                  ? t.cvBuilder.tipExecutiveDin
-                  : t.cvBuilder.keahlianTip}
-              </p>
-            </div>
-          </div>
+          <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+            <Wrench className="w-4 h-4 text-orange-700 shrink-0" />
+            <span>{t.cvBuilder.bagianKeahlian}</span>
+          </h3>
         </div>
 
         {/* Daftar Grup Input Dinamis Sesuai Template Resmi */}
@@ -174,10 +187,10 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
             return (
               <div
                 key={grup.id}
-                className="p-3.5 sm:p-4 rounded-xl border border-stone-200 bg-stone-50/50 space-y-3"
+                className="p-3.5 sm:p-4 rounded-xl border border-stone-200 bg-white space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold text-stone-800">
+                  <label className="block text-xs font-semibold text-stone-700">
                     {grup.label}
                   </label>
                   <span className="text-[11px] font-mono text-stone-500">
@@ -199,7 +212,7 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
                       }
                     }}
                     placeholder={grup.placeholder}
-                    className="flex-1 px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+                    className="flex-1 px-3.5 py-2.5 text-sm text-stone-900 rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
                   />
                   <Tombol
                     varian="sekunder"
@@ -212,36 +225,131 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
                   </Tombol>
                 </div>
 
-                {/* Tag Pills Terdaftar */}
+                {/* Tag Pills Terdaftar (Klik untuk edit, X untuk konfirmasi hapus) */}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {daftar.length === 0 ? (
-                    <span className="text-[11px] text-stone-400 italic">
+                    <span className="text-xs text-stone-400 italic">
                       {t.cvBuilder.keahlianKosong}
                     </span>
                   ) : (
-                    daftar.map((item, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white text-stone-800 text-xs font-medium border border-stone-200 shadow-2xs hover:border-stone-300 transition-colors"
-                      >
-                        <span>{item}</span>
-                        <button
-                          type="button"
-                          onClick={() => hapusItemKategori(grup.id, item)}
-                          className="text-stone-400 hover:text-red-600 transition-colors ml-0.5"
-                          title={t.cvBuilder.hapusItem}
+                    daftar.map((item, idx) => {
+                      const sedangDiedit =
+                        itemSedangEdit?.grupId === grup.id && itemSedangEdit?.indeks === idx;
+                      if (sedangDiedit) {
+                        return (
+                          <div key={idx} className="inline-flex items-center gap-1 w-full sm:w-auto">
+                            <input
+                              type="text"
+                              autoFocus
+                              value={itemSedangEdit.nilai}
+                              onChange={(e) =>
+                                setItemSedangEdit((prev) => (prev ? { ...prev, nilai: e.target.value } : null))
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  simpanEditItem();
+                                } else if (e.key === 'Escape') {
+                                  setItemSedangEdit(null);
+                                }
+                              }}
+                              className="flex-1 sm:w-72 px-2.5 py-1 text-xs sm:text-sm text-stone-900 bg-white border border-orange-600 rounded-lg focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              onClick={simpanEditItem}
+                              className="p-1.5 rounded-lg bg-orange-700 text-white hover:bg-orange-800 cursor-pointer"
+                              title="Simpan"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setItemSedangEdit(null)}
+                              className="p-1.5 rounded-lg border border-stone-300 bg-white text-stone-600 hover:text-stone-900 cursor-pointer"
+                              title="Batal"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        );
+                      }
+                      return (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white text-stone-800 text-xs font-medium border border-stone-200 hover:border-stone-400 transition-colors"
                         >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </span>
-                    ))
+                          <button
+                            type="button"
+                            onClick={() => setItemSedangEdit({ grupId: grup.id, indeks: idx, nilai: item })}
+                            className="inline-flex items-center gap-1 text-left cursor-pointer hover:text-orange-700 transition-colors"
+                            title="Klik untuk mengedit"
+                          >
+                            <span>{item}</span>
+                            <Pencil className="w-3 h-3 text-stone-400 shrink-0" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setItemAkanDihapus({ grupId: grup.id, nilai: item })}
+                            className="text-stone-400 hover:text-red-600 transition-colors ml-0.5 cursor-pointer"
+                            title={t.cvBuilder.hapusItem}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </span>
+                      );
+                    })
                   )}
                 </div>
               </div>
             );
           })}
         </div>
+
+        {/* Tips selalu di bagian bawah */}
+        <p className="text-xs text-stone-500 pt-2 border-t border-stone-100 leading-relaxed">
+          {teksTip}
+        </p>
       </Kartu>
+
+      {/* Dialog Konfirmasi Hapus Keahlian */}
+      {itemAkanDihapus && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setItemAkanDihapus(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-stone-200 max-w-sm w-full p-5 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-stone-900">Hapus Keahlian?</h3>
+              <p className="text-xs sm:text-sm text-stone-600">
+                Yakin ingin menghapus <strong className="text-stone-900">{itemAkanDihapus.nilai}</strong> dari daftar keahlian?
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setItemAkanDihapus(null)}
+                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold min-h-[40px] cursor-pointer"
+              >
+                Tidak
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  hapusItemKategori(itemAkanDihapus.grupId, itemAkanDihapus.nilai);
+                  setItemAkanDihapus(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold min-h-[40px] cursor-pointer"
+              >
+                Ya, Hapus
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
