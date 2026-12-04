@@ -74,7 +74,9 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
   const [sedangMemuatData, setSedangMemuatData] = useState(true);
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
   const [sedangResetPassword, setSedangResetPassword] = useState(false);
-  const [dialogKonfirmasiKeamanan, setDialogKonfirmasiKeamanan] = useState<'email' | 'reset' | null>(null);
+  const [sedangHapusAkun, setSedangHapusAkun] = useState(false);
+  const [dialogKonfirmasiKeamanan, setDialogKonfirmasiKeamanan] = useState<'email' | 'reset' | 'hapus' | null>(null);
+  const [konfirmasiHapusTeks, setKonfirmasiHapusTeks] = useState('');
   const [notifikasi, setNotifikasi] = useState<{ tipe: 'sukses' | 'gagal'; teks: string } | null>(null);
 
   const kunciCacheProfil = pengguna?.pengguna_id ? `profil_cache_${pengguna.pengguna_id}` : null;
@@ -467,6 +469,35 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
     }
   };
 
+  const targetKonfirmasiHapus = (pengguna?.email || namaLengkap || pengguna?.nama_pengguna || '').trim();
+
+  const eksekusiHapusAkun = async () => {
+    if (!pengguna?.pengguna_id) return;
+    setSedangHapusAkun(true);
+    setNotifikasi(null);
+    try {
+      const res = await api.hapusAkun({
+        pengguna_id: pengguna.pengguna_id,
+        konfirmasi: konfirmasiHapusTeks.trim(),
+      });
+      if (res.status === 'sukses') {
+        setDialogKonfirmasiKeamanan(null);
+        if (kunciCacheProfil) localStorage.removeItem(kunciCacheProfil);
+        if (kunciCacheUlasan) localStorage.removeItem(kunciCacheUlasan);
+        localStorage.removeItem(`intervu_histori_simulasi_${pengguna.pengguna_id}`);
+        if (onKeluar) {
+          onKeluar();
+        }
+      } else {
+        setNotifikasi({ tipe: 'gagal', teks: res.pesan || 'Gagal menghapus akun.' });
+      }
+    } catch (err: any) {
+      setNotifikasi({ tipe: 'gagal', teks: err.message || 'Gagal menghapus akun.' });
+    } finally {
+      setSedangHapusAkun(false);
+    }
+  };
+
   const kirimUlasan = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isiUlasan.trim()) return;
@@ -804,6 +835,31 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                 </Tombol>
               </div>
             </div>
+
+            <hr className="border-stone-200" />
+
+            {/* Hapus Akun Permanen */}
+            <div className="space-y-3">
+              <span className="text-xs font-bold uppercase tracking-wider text-rose-700 block">
+                Hapus Akun Permanen
+              </span>
+              <p className="text-xs text-stone-600 leading-relaxed">
+                Menghapus akun akan menghapus seluruh data profil, CV ATS, saldo token, dan riwayat simulasi Anda secara permanen dari database.
+              </p>
+              <div className={isDesktop ? 'flex justify-start' : ''}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setKonfirmasiHapusTeks('');
+                    setDialogKonfirmasiKeamanan('hapus');
+                  }}
+                  className={`${isDesktop ? 'px-6' : 'w-full'} min-h-[46px] rounded-xl font-bold text-sm border border-rose-300 bg-white hover:bg-rose-50 text-rose-700 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer`}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span>Hapus Akun Permanen</span>
+                </button>
+              </div>
+            </div>
           </div>
         );
 
@@ -1071,17 +1127,38 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
               <h3 className="text-base font-bold text-stone-900">
                 {dialogKonfirmasiKeamanan === 'email'
                   ? 'Ajukan Perubahan Email?'
-                  : 'Kirim Tautan Reset Kata Sandi?'}
+                  : dialogKonfirmasiKeamanan === 'reset'
+                  ? 'Kirim Tautan Reset Kata Sandi?'
+                  : 'Hapus Akun Secara Permanen?'}
               </h3>
               <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
                 {dialogKonfirmasiKeamanan === 'email'
                   ? `Tautan konfirmasi perubahan akan dikirim ke ${emailBaru}. Pengajuan dibatasi 1 kali per hari.`
-                  : `Tautan pemulihan kata sandi akan dikirim ke ${pengguna?.email}. Pengajuan dibatasi 1 kali per hari.`}
+                  : dialogKonfirmasiKeamanan === 'reset'
+                  ? `Tautan pemulihan kata sandi akan dikirim ke ${pengguna?.email}. Pengajuan dibatasi 1 kali per hari.`
+                  : 'Tindakan ini tidak dapat dibatalkan. Semua data Anda akan terhapus permanen dari database.'}
               </p>
             </div>
+
+            {dialogKonfirmasiKeamanan === 'hapus' && (
+              <div className="space-y-2 pt-1">
+                <label className="block text-xs font-semibold text-stone-700">
+                  Ketik <span className="font-mono font-bold text-rose-700 select-all">{targetKonfirmasiHapus}</span> untuk konfirmasi:
+                </label>
+                <input
+                  type="text"
+                  value={konfirmasiHapusTeks}
+                  onChange={(e) => setKonfirmasiHapusTeks(e.target.value)}
+                  placeholder={targetKonfirmasiHapus}
+                  className="w-full px-3.5 py-2.5 text-sm text-stone-900 bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-600"
+                />
+              </div>
+            )}
+
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
+                disabled={sedangHapusAkun}
                 onClick={() => setDialogKonfirmasiKeamanan(null)}
                 className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold min-h-[40px] cursor-pointer transition"
               >
@@ -1089,14 +1166,30 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
               </button>
               <button
                 type="button"
+                disabled={
+                  sedangHapusAkun ||
+                  (dialogKonfirmasiKeamanan === 'hapus' &&
+                    (!targetKonfirmasiHapus ||
+                      konfirmasiHapusTeks.trim().toLowerCase() !== targetKonfirmasiHapus.toLowerCase()))
+                }
                 onClick={() =>
                   dialogKonfirmasiKeamanan === 'email'
                     ? eksekusiGantiEmail()
-                    : eksekusiResetPassword()
+                    : dialogKonfirmasiKeamanan === 'reset'
+                    ? eksekusiResetPassword()
+                    : eksekusiHapusAkun()
                 }
-                className="px-4 py-2 rounded-xl bg-orange-700 hover:bg-orange-800 text-white text-xs font-bold min-h-[40px] cursor-pointer transition"
+                className={`px-4 py-2 rounded-xl text-white text-xs font-bold min-h-[40px] cursor-pointer transition disabled:opacity-40 disabled:cursor-not-allowed ${
+                  dialogKonfirmasiKeamanan === 'hapus'
+                    ? 'bg-rose-700 hover:bg-rose-800'
+                    : 'bg-orange-700 hover:bg-orange-800'
+                }`}
               >
-                Ya, Lanjutkan
+                {dialogKonfirmasiKeamanan === 'hapus'
+                  ? sedangHapusAkun
+                    ? 'Menghapus...'
+                    : 'Ya, Hapus Akun'
+                  : 'Ya, Lanjutkan'}
               </button>
             </div>
           </div>

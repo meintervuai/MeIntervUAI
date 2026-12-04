@@ -146,6 +146,22 @@ export const api = {
     return res.json();
   },
 
+  async hapusAkun(data: { pengguna_id: string; konfirmasi: string }): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/pengaturan/hapus-akun`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      return {
+        status: 'galat',
+        pesan: json.detail || json.message || json.pesan || 'Gagal menghapus akun.'
+      };
+    }
+    return json;
+  },
+
   async ambilUlasanPengguna(pengguna_id: string): Promise<ResponApi> {
     const res = await fetch(`${BASE_URL}/pengaturan/ulasan/${pengguna_id}`);
     return res.json();

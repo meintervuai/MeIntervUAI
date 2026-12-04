@@ -7,6 +7,7 @@ import time
 import os
 import json
 import re
+from pathlib import Path
 from typing import Optional, Dict, Any, List
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, status
 from pydantic import BaseModel
@@ -516,8 +517,30 @@ async def sintesis_teks_ke_suara(data: PermintaanTTS):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Gagal sintesis teks ke suara: {str(e)}")
 
-# Memory store fallback untuk riwayat sesi & evaluasi per pengguna (BE-01 / DB-01 / UX-17)
-penyimpanan_histori_memori: Dict[str, List[Dict[str, Any]]] = {}
+# Store persisten lokal untuk riwayat sesi & evaluasi per pengguna (tahan terhadap restart uvicorn)
+HISTORI_SIMULASI_FILE = Path(__file__).resolve().parents[2] / "data" / "histori_simulasi.json"
+
+
+def _muat_histori_file() -> Dict[str, List[Dict[str, Any]]]:
+    try:
+        if HISTORI_SIMULASI_FILE.exists():
+            data = json.loads(HISTORI_SIMULASI_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+    except Exception:
+        pass
+    return {}
+
+
+def _simpan_histori_file(store: Dict[str, List[Dict[str, Any]]]) -> None:
+    try:
+        HISTORI_SIMULASI_FILE.parent.mkdir(parents=True, exist_ok=True)
+        HISTORI_SIMULASI_FILE.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
+    except Exception as e:
+        print("[Simulasi] Info: gagal menulis histori_simulasi.json:", e)
+
+
+penyimpanan_histori_memori: Dict[str, List[Dict[str, Any]]] = _muat_histori_file()
 
 class SimpanEvaluasiRequest(BaseModel):
     pengguna_id: str
@@ -581,11 +604,12 @@ async def simpan_evaluasi_simulasi(payload: SimpanEvaluasiRequest):
         # Fallback senyap jika tabel publik belum dimigrasi
         pass
 
-    # Simpan di memori backend per pengguna
+    # Simpan di memori & file JSON persisten per pengguna
     pid = payload.pengguna_id
     if pid not in penyimpanan_histori_memori:
         penyimpanan_histori_memori[pid] = []
     penyimpanan_histori_memori[pid].insert(0, item_histori)
+    _simpan_histori_file(penyimpanan_histori_memori)
 
     return {
         "status": "sukses",
@@ -611,8 +635,11 @@ async def ambil_histori_simulasi(pengguna_id: str):
     except Exception:
         pass
 
-    # Fallback ke memori
+    # Fallback ke store persisten lokal
     daftar_memori = penyimpanan_histori_memori.get(pengguna_id, [])
+    if not daftar_memori:
+        penyimpanan_histori_memori.update(_muat_histori_file())
+        daftar_memori = penyimpanan_histori_memori.get(pengguna_id, [])
     return {
         "status": "sukses",
         "histori": daftar_memori

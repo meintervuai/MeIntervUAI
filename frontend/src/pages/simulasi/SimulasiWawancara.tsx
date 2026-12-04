@@ -520,8 +520,10 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
       }
       const res = await api.ambilHistoriSimulasi(pengguna.pengguna_id);
       if (res.status === 'sukses' && Array.isArray(res.histori)) {
-        setDaftarHistori(res.histori);
-        localStorage.setItem(HISTORI_KEY, JSON.stringify(res.histori));
+        if (res.histori.length > 0 || daftarHistori.length === 0) {
+          setDaftarHistori(res.histori);
+          localStorage.setItem(HISTORI_KEY, JSON.stringify(res.histori));
+        }
       }
     } catch (err) {
       console.warn('Gagal memuat histori dari server, memakai cache lokal:', err);

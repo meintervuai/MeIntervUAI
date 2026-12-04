@@ -4,7 +4,6 @@
 // Bebas data dummy hardcoded: data murni tersinkronisasi ke Supabase via backend FastAPI.
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Tombol } from '../../components/ui/Tombol';
 import { NotifikasiToast, TipeToast } from '../../components/ui/NotifikasiToast';
 import { api } from '../../services/api';
@@ -18,7 +17,6 @@ import { FormPengaturanCV } from './komponen/FormPengaturanCV';
 import { PratinjauKertasATS } from './komponen/PratinjauKertasATS';
 import { KonfigurasiVisualCV, DEFAULT_KONFIGURASI_VISUAL } from './tipePengaturanCV';
 import {
-  ArrowLeft,
   Save,
   Download,
   CheckCircle2,
@@ -40,7 +38,6 @@ type TabEditor = 'pengaturan' | 'kontak' | 'edukasi' | 'pengalaman' | 'proyek' |
 
 export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
   const { t } = useBahasa();
-  const navigate = useNavigate();
 
   // Mode View (Khusus mobile toggle antara Form Editor & ATS Paper Preview)
   const [tabTampilanMobile, setTabTampilanMobile] = useState<'editor' | 'pratinjau'>('editor');
@@ -498,28 +495,18 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 pb-28 md:pb-10 safe-padding-x print:p-0 print:m-0 font-sans">
       {/* Top Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200 print:hidden">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate('/')}
-            className="p-2 rounded-xl text-stone-600 hover:text-stone-900 hover:bg-stone-100 min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
-            title={t.cvBuilder.kembaliKeBeranda}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div className="flex items-center gap-2.5 flex-wrap">
-            {skorAts > 0 && (
-              <span className="text-xs font-mono font-bold text-orange-800">
-                ATS: {skorAts}/100
-              </span>
-            )}
-            {statusTerverifikasi && (
-              <span className="text-xs font-bold text-emerald-800 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Terverifikasi</span>
-              </span>
-            )}
-          </div>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {skorAts > 0 && (
+            <span className="text-xs font-mono font-bold text-orange-800">
+              ATS: {skorAts}/100
+            </span>
+          )}
+          {statusTerverifikasi && (
+            <span className="text-xs font-bold text-emerald-800 flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Terverifikasi</span>
+            </span>
+          )}
         </div>
 
         {/* Action Controls */}

@@ -226,6 +226,66 @@ async def ajukan_reset_password(data: PermintaanLupaPassword):
             detail=f"Gagal memproses pemulihan kata sandi: {str(e)}"
         )
 
+class PermintaanHapusAkun(BaseModel):
+    pengguna_id: str
+    konfirmasi: str
+
+
+@router.post("/hapus-akun")
+async def hapus_akun_permanen(data: PermintaanHapusAkun):
+    """
+    Menghapus akun pengguna dan seluruh data terkait secara permanen dari database.
+    Memerlukan konfirmasi teks email (atau nama pengguna jika tidak ada email).
+    """
+    pid = data.pengguna_id.strip()
+    sb = get_supabase_client()
+    try:
+        res_user = sb.table("pengguna").select("pengguna_id, email, nama_pengguna").eq("pengguna_id", pid).limit(1).execute()
+        if not res_user.data:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Akun pengguna tidak ditemukan."
+            )
+
+        user_row = res_user.data[0]
+        target_konfirmasi = (user_row.get("email") or user_row.get("nama_pengguna") or "").strip()
+        if not target_konfirmasi or data.konfirmasi.strip().lower() != target_konfirmasi.lower():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Teks konfirmasi tidak sesuai dengan email atau nama akun Anda."
+            )
+
+        # Hapus data relasi anak terlebih dahulu sebelum tabel induk pengguna
+        for tabel in ["saldo_token", "profil_pengguna", "cv_pengguna", "ulasan_aplikasi", "evaluasi_wawancara"]:
+            try:
+                sb.table(tabel).delete().eq("pengguna_id", pid).execute()
+            except Exception:
+                pass
+
+        sb.table("pengguna").delete().eq("pengguna_id", pid).execute()
+
+        # Hapus cache histori lokal jika ada
+        try:
+            from app.routers.simulasi import penyimpanan_histori_memori, _simpan_histori_file
+            if pid in penyimpanan_histori_memori:
+                del penyimpanan_histori_memori[pid]
+                _simpan_histori_file(penyimpanan_histori_memori)
+        except Exception:
+            pass
+
+        return {
+            "status": "sukses",
+            "pesan": "Akun dan seluruh data Anda telah dihapus permanen dari sistem."
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Gagal menghapus akun: {str(e)}"
+        )
+
+
 @router.get("/ulasan/{pengguna_id}")
 async def ambil_ulasan_terakhir(pengguna_id: str):
     """Mengambil ulasan aplikasi terakhir milik pengguna agar tetap tampil setelah refresh."""
