@@ -16,6 +16,7 @@ import {
   TrendingUp,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   X
 } from 'lucide-react';
 import { Kartu } from '../../components/ui/Kartu';
@@ -337,30 +338,24 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
 
             <span className="hidden sm:block w-px h-5 bg-stone-200 shrink-0" aria-hidden="true" />
 
-            {/* Tipe Kerja (Chips) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
-              {[
-                { id: 'semua', label: t.lowongan.filterTipeKerja },
-                { id: 'remote', label: t.lowongan.tipeRemote },
-                { id: 'hybrid', label: t.lowongan.tipeHybrid },
-                { id: 'onsite', label: t.lowongan.tipeOnsite },
-              ].map((tipe) => {
-                const aktif = filterTipeKerja === tipe.id;
-                return (
-                  <button
-                    key={tipe.id}
-                    type="button"
-                    onClick={() => setFilterTipeKerja(tipe.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-[36px] shrink-0 cursor-pointer ${
-                      aktif
-                        ? 'bg-orange-700 text-white border-orange-700'
-                        : 'bg-white text-stone-700 border-stone-300 hover:border-orange-300 hover:text-orange-700'
-                    }`}
-                  >
-                    {tipe.label}
-                  </button>
-                );
-              })}
+            {/* Tipe Kerja (1 Chip Ringkas) */}
+            <div className="relative inline-flex items-center shrink-0 self-start sm:self-auto">
+              <select
+                value={filterTipeKerja}
+                onChange={(e) => setFilterTipeKerja(e.target.value)}
+                aria-label={t.lowongan.filterTipeKerja}
+                className={`appearance-none pl-3.5 pr-8 py-1.5 rounded-full border text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[36px] cursor-pointer transition-colors ${
+                  filterTipeKerja !== 'semua'
+                    ? 'border-orange-600 text-orange-700'
+                    : 'border-stone-300 text-stone-700 hover:border-stone-400'
+                }`}
+              >
+                <option value="semua">{t.lowongan.filterTipeKerja}</option>
+                <option value="remote">{t.lowongan.tipeRemote}</option>
+                <option value="hybrid">{t.lowongan.tipeHybrid}</option>
+                <option value="onsite">{t.lowongan.tipeOnsite}</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
         </div>
