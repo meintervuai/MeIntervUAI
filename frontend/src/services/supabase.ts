@@ -152,10 +152,23 @@ export const authSupabase = {
     return data;
   },
 
-  // Keluar Sesi Asli
+  // Keluar Sesi Asli (jamin sesi lokal ikut terhapus meski request global gagal)
   async keluar() {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      // Abaikan error lokal
+    }
+    try {
+      Object.keys(localStorage).forEach((k) => {
+        if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch {
+      // Abaikan error storage
+    }
+    await supabase.auth.signOut({ scope: 'global' }).catch(() => {});
   },
 
   // Ambil Sesi Aktif

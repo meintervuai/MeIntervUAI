@@ -1,5 +1,5 @@
 // Komponen App utama: mengelola sesi Supabase Auth asli, pemisahan CSM Publik vs Suite Navigasi (Home, CV, Job, Simulasi, Pengaturan).
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Navbar } from './components/tata_letak/Navbar';
 import { Beranda } from './pages/beranda/Beranda';
@@ -74,6 +74,23 @@ export const App: React.FC = () => {
     }
     return null;
   });
+  const sedangKeluarRef = useRef(false);
+
+  const bersihkanSesiLokal = () => {
+    setPengguna(null);
+    localStorage.removeItem('intervu_pengguna');
+    localStorage.removeItem('intervu_waktu_login');
+    localStorage.removeItem('intervu_ingatkan_saya');
+    try {
+      Object.keys(localStorage).forEach((k) => {
+        if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
+          localStorage.removeItem(k);
+        }
+      });
+    } catch {
+      // Abaikan error storage
+    }
+  };
 
   useEffect(() => {
     const validasiSesiDatabase = async () => {
@@ -133,6 +150,7 @@ export const App: React.FC = () => {
         };
 
         // Akun sah & terverifikasi
+        if (sedangKeluarRef.current) return;
         setPengguna(userLengkap);
         localStorage.setItem('intervu_pengguna', JSON.stringify(userLengkap));
         if (!localStorage.getItem('intervu_waktu_login')) {
@@ -164,6 +182,7 @@ export const App: React.FC = () => {
             .limit(1)
             .maybeSingle();
 
+          if (sedangKeluarRef.current) return;
           const userLengkap = {
             ...dbUser,
             saldo_token: saldoData?.jumlah_saldo !== undefined ? saldoData.jumlah_saldo : (dbUser.saldo_token || 100)
@@ -192,6 +211,7 @@ export const App: React.FC = () => {
   }, []);
 
   const tanganiLoginSukses = (dataPengguna: any, ingatkanSaya: boolean = true) => {
+    sedangKeluarRef.current = false;
     setPengguna(dataPengguna);
     localStorage.setItem('intervu_pengguna', JSON.stringify(dataPengguna));
     localStorage.setItem('intervu_waktu_login', Date.now().toString());
@@ -199,15 +219,13 @@ export const App: React.FC = () => {
   };
 
   const tanganiKeluar = async () => {
+    sedangKeluarRef.current = true;
+    bersihkanSesiLokal();
     try {
       await authSupabase.keluar();
-    } catch (e) {
+    } catch {
       // Abaikan jika sudah keluar
     }
-    setPengguna(null);
-    localStorage.removeItem('intervu_pengguna');
-    localStorage.removeItem('intervu_waktu_login');
-    localStorage.removeItem('intervu_ingatkan_saya');
   };
 
   const perbaruiPengguna = (dataPengguna: any) => {
