@@ -419,7 +419,7 @@ export const kontenId: PusatBantuanKonten = {
     kreditTersedia: 'Kredit Tersedia:',
     cvTerverifikasi: 'CV Terverifikasi',
     cvBelumLengkap: 'CV Belum Lengkap',
-    peluncurJudul: 'Peluncur Sesi Simulasi Wawancara',
+    peluncurJudul: 'Simulasi Wawancara',
     peluncurDesc: 'Pilih jenis latihan yang sesuai dengan target persiapan wawancara kerja Anda hari ini.',
     cvStudioJudul: 'Analisis & Optimasi CV ATS',
     cvStudioDesc: 'Pastikan dokumen resume Anda lulus seleksi otomatis robot ATS sebelum dikirim ke HRD.',

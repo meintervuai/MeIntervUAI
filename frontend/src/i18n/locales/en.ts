@@ -419,7 +419,7 @@ export const kontenEn: PusatBantuanKonten = {
     kreditTersedia: 'Available Balance:',
     cvTerverifikasi: 'Verified CV',
     cvBelumLengkap: 'Incomplete CV',
-    peluncurJudul: 'Interview Simulation Launcher',
+    peluncurJudul: 'Interview Simulation',
     peluncurDesc: 'Select the practice format tailored to your target interview preparation today.',
     cvStudioJudul: 'ATS CV Analysis & Optimization',
     cvStudioDesc: 'Ensure your resume passes automated applicant screening before reaching recruiters.',

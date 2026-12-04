@@ -176,17 +176,18 @@ export const AuditKualitasCVCard: React.FC<AuditKualitasCVCardProps> = ({
               disabled={!dataCvPengguna || sedangAnalisis}
               onClick={onJalankanAnalisis}
               title={t.beranda.analisisUlangTombol}
-              aria-label={t.beranda.analisisUlangTombol}
-              className="p-2.5 rounded-xl bg-white border border-[#DDD4CA] hover:border-stone-400 text-stone-700 transition min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer disabled:opacity-40"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#DDD4CA] hover:border-stone-400 text-stone-800 text-xs font-bold transition min-h-[44px] cursor-pointer disabled:opacity-40"
             >
-              <RefreshCw className={`w-4 h-4 ${sedangAnalisis ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${sedangAnalisis ? 'animate-spin' : ''}`} />
+              <span>{sedangAnalisis ? t.beranda.analisisSedangMemproses : 'Analisis Ulang'}</span>
             </button>
             <button
               type="button"
               onClick={() => setIsAuditExpanded(!isAuditExpanded)}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#DC501B] hover:bg-[#C24112] text-white text-xs font-bold transition min-h-[44px] cursor-pointer"
+              aria-label={isAuditExpanded ? 'Tutup Detail Audit' : 'Lihat Detail Audit'}
+              title={isAuditExpanded ? 'Tutup Detail Audit' : 'Lihat Detail Audit'}
+              className="p-2.5 rounded-xl bg-[#DC501B] hover:bg-[#C24112] text-white transition min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer shrink-0"
             >
-              <span>{isAuditExpanded ? 'Tutup Detail' : 'Lihat Detail Audit'}</span>
               {isAuditExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </button>
           </div>
