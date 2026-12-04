@@ -101,7 +101,7 @@ Pada modul telemetri visi real-time (`src/pages/simulasi/hooks/usePostureAnalysi
 ### FE-11: Halaman Lab Pengetesan AI Bina (`/bina-lab`)
 Pada modul `src/pages/bina-lab/` (`BinaLab.tsx`, `BinaLabPersiapan.tsx`, `BinaLabRoom.tsx`):
 - **Akses Pengembangan Tanpa Login**: Rute `/bina-lab` dapat diakses langsung untuk menguji perilaku Bina dalam mode Video + Skor Simulasi menggunakan ulang `VideoRoomDedicated` dan `LaporanEvaluasiWawancara`.
-- **Panel Uji Cepat & Telemetri**: Menyediakan strip telemetri internal (fase, status relevan/OOT, tanya balik, guardrail, latensi ms), preset CV dummy, kotak `instruksi_tambahan`, tombol skenario uji cepat, panel **Ajari / Koreksi Respon Bina** langsung dari ruang uji, tab **Bank Pelatihan Bina (`BinaLabLatihan.tsx`)** + ekspor JSONL SFT/DPO, serta daftar log dari folder lokal `backend/bina_test_logs/`.
+- **Panel Uji Cepat & Telemetri**: Menyediakan strip telemetri internal (fase, status relevan/OOT, tanya balik, guardrail, latensi ms), preset CV dummy, kotak `instruksi_tambahan`, tombol skenario uji cepat, dan daftar log dari folder lokal `backend/bina_test_logs/`.
 
 ### FE-12: Standar Halaman Pengaturan, Navbar, & IndikatorToken (Zero Colored Text Box & Full i18n)
 Pada modul `src/pages/Pengaturan.tsx`, `src/components/tata_letak/Navbar.tsx`, dan `src/components/ui/IndikatorToken.tsx`:

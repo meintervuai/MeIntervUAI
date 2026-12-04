@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import starlette.formparsers
-from app.routers import auth, csm_publik, profil, pengaturan, cv, simulasi, lowongan, bina_lab
+from app.routers import auth, csm_publik, profil, pengaturan, cv, simulasi, lowongan
 from app.services.lowongan_scheduler_service import loop_penjadwal_lowongan
 
 # Naikkan batas aman multipart part size menjadi 10MB (mencegah error 'Part exceeded maximum size of 1024KB')
@@ -50,7 +50,6 @@ app.include_router(pengaturan.router)
 app.include_router(cv.router)
 app.include_router(simulasi.router)
 app.include_router(lowongan.router)
-app.include_router(bina_lab.router)
 
 @app.get("/")
 async def root():

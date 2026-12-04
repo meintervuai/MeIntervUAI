@@ -14,14 +14,11 @@ import json
 import re
 import urllib.request
 from typing import Dict, Any, List, Optional
-from app.services.bina_training_service import (
-    cari_contoh_golden_terkait,
-    format_few_shot_untuk_prompt,
-)
 from app.services.bina_trainer_service import (
     cari_contoh_relevan,
     format_few_shot_untuk_prompt,
 )
+from app.services.bina_colab_client import panggil_bina_colab
 
 def panggil_cohere_chat(messages_payload: List[Dict[str, Any]], system_prompt: str, max_tokens: int = 250) -> str:
     """
@@ -577,13 +574,6 @@ def hasilkan_respon_bina(
     fase_info = tentukan_fase_wawancara(riwayat_chat)
     state_ledger = bangun_state_ledger_bina(riwayat_chat, fase_info)
     system_prompt = bangun_system_prompt_bina(target_role, ringkasan_cv, fase_info, state_ledger)
-
-    # Dynamic Few-Shot Retrieval dari koreksi user di Golden Examples (0ms, tanpa DB)
-    contoh_golden = cari_contoh_golden_terkait(jawaban_kandidat, target_role, top_k=2)
-    blok_few_shot = format_few_shot_untuk_prompt(contoh_golden)
-    if blok_few_shot:
-        system_prompt += f"\n\n{blok_few_shot}"
-
     if instruksi_tambahan and instruksi_tambahan.strip():
         system_prompt += f"\n\nINSTRUKSI TAMBAHAN PENGUJIAN (DEV TUNING):\n{instruksi_tambahan.strip()}"
 
@@ -691,8 +681,12 @@ def hasilkan_respon_bina(
 
     teks_balasan = ""
 
-    # 1. Panggil Cohere Command-R7B (Kecepatan Tinggi ~1-2 detik)
-    teks_balasan = panggil_cohere_chat(messages_payload, system_prompt, max_tokens=180)
+    # 0. Prioritas Utama: Model Bina Fine-Tuned di Google Colab (jika BINA_COLAB_URL aktif)
+    teks_balasan = panggil_bina_colab(messages_payload, system_prompt, max_tokens=180)
+
+    # 1. Fallback Pertama: Cohere Command-R7B (Kecepatan Tinggi ~1-2 detik)
+    if not teks_balasan:
+        teks_balasan = panggil_cohere_chat(messages_payload, system_prompt, max_tokens=180)
 
     # 2. Jika Cohere terkendala -> Fallback ke Gemini 3.1 Flash Lite
     if not teks_balasan:

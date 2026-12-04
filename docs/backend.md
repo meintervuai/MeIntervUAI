@@ -111,7 +111,6 @@ Pada router `backend/app/routers/bina_lab.py`:
 - **Isolasi Pengembangan**: Endpoint `/api/bina-lab/mulai`, `/api/bina-lab/jawab`, `/api/bina-lab/suara/proses`, `/api/bina-lab/evaluasi/simpan`, dan `/api/bina-lab/logs` berjalan tanpa autentikasi, tanpa pemotongan saldo token, dan tanpa menulis ke database Supabase.
 - **Telemetri & Tuning Prompt**: Mengembalikan metadata internal (`fase`, `giliran`, `is_relevan`, `is_inquiry`, `kategori_guardrail`, `durasi_ms`) serta mendukung parameter opsional `instruksi_tambahan` pada `hasilkan_respon_bina`.
 - **Penyimpanan Folder Lokal**: Seluruh log hasil uji dan skor 4 pilar disimpan sebagai file JSON di `backend/bina_test_logs/` dengan validasi nama file anti path-traversal.
-- **Pelatihan Golden Examples & Dynamic Few-Shot (`bina_training_service.py`)**: Endpoint `/api/bina-lab/golden` (`GET`/`POST`/`DELETE`) dan `/api/bina-lab/golden/export?format=sft|dpo` menyimpan pasangan koreksi di `backend/bina_test_logs/golden_examples.json` dan menyuntikkan 2 contoh paling relevan secara otomatis ke `hasilkan_respon_bina`.
 
 ### BE-08: Penjadwalan Otomatis Katalog Lowongan (`03:00` & `10:00` WIB)
 Pada layanan `backend/app/services/lowongan_scheduler_service.py` dan router `backend/app/routers/lowongan.py`:
