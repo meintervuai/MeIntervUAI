@@ -14,6 +14,7 @@ Dokumen ini mencatat rancangan skema basis data relasional (PostgreSQL / Supabas
    - `cv_pengguna`: prefix `cvvv` (contoh: `cvvv202610107293`)
    - `sesi_wawancara`: prefix `sesi` (contoh: `sesi202610103820`)
    - `evaluasi_wawancara`: prefix `eval` (contoh: `eval202610104921`)
+   - `lowongan_kerja`: prefix `loke` (contoh: `loke202612040000`)
 
 ---
 
@@ -127,4 +128,28 @@ CREATE TABLE IF NOT EXISTS cv_pengguna (
 
 CREATE INDEX IF NOT EXISTS idx_cv_pengguna_id ON cv_pengguna(pengguna_id);
 CREATE INDEX IF NOT EXISTS idx_cv_skor_ats ON cv_pengguna(skor_ats);
+
+-- 8. Tabel Katalog Lowongan Kerja Terjadwal (Sinkronisasi 03:00 & 10:00 WIB)
+CREATE TABLE IF NOT EXISTS lowongan_kerja (
+    lowongan_id VARCHAR(32) PRIMARY KEY,
+    judul VARCHAR(255) NOT NULL,
+    perusahaan VARCHAR(255) NOT NULL,
+    lokasi VARCHAR(255) DEFAULT 'Indonesia',
+    tipe_kerja VARCHAR(30) DEFAULT 'Onsite', -- 'Remote', 'Hybrid', 'Onsite'
+    sumber VARCHAR(50) NOT NULL,            -- 'LinkedIn', 'Kalibrr', 'Indeed'
+    logo_perusahaan TEXT,
+    gaji_tampil VARCHAR(150),
+    url_asli TEXT NOT NULL UNIQUE,
+    kategori VARCHAR(100) DEFAULT 'General',
+    kata_kunci JSONB DEFAULT '[]'::jsonb,
+    deskripsi_singkat TEXT,
+    pengalaman_min_tahun INTEGER DEFAULT 1,
+    pendidikan_min VARCHAR(100),
+    tanggal_tayang VARCHAR(100),
+    diperbarui_pada TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_lowongan_sumber ON lowongan_kerja(sumber);
+CREATE INDEX IF NOT EXISTS idx_lowongan_tipe ON lowongan_kerja(tipe_kerja);
+CREATE INDEX IF NOT EXISTS idx_lowongan_diperbarui ON lowongan_kerja(diperbarui_pada DESC);
 ```

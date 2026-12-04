@@ -1,13 +1,17 @@
 # lowongan.py - Router Agregasi & Rekomendasi Lowongan Kerja (Job Board Aggregator)
-# Mengintegrasikan data lowongan 100% LIVE dari LinkedIn dan Indeed (tanpa data hardcode/mock)
-# Mendukung rekomendasi pintar berbasis data CV pengguna dan riwayat simulasi wawancara
+# Membaca instan dari katalog terjadwal (sinkronisasi otomatis setiap hari pukul 03:00 & 10:00 WIB)
+# dan mendukung rekomendasi pintar berbasis data CV pengguna serta riwayat simulasi wawancara.
 
-import time
+import asyncio
 from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter
 from pydantic import BaseModel
-from app.services.supabase_service import get_supabase_client, buat_id_terstruktur
-from app.services.job_scraper_service import aggregate_live_jobs
+from app.services.supabase_service import get_supabase_client
+from app.services.lowongan_scheduler_service import (
+    ambil_katalog_lowongan_tersimpan,
+    ambil_status_sinkronisasi,
+    sinkronkan_katalog_lowongan,
+)
 
 router = APIRouter(prefix="/api/lowongan", tags=["Lowongan Kerja"])
 
@@ -28,50 +32,98 @@ async def cari_lowongan(
     kategori: Optional[str] = None
 ):
     """
-    Endpoint pencarian dan penelusuran lowongan:
-    100% Live Fetch langsung dari portal eksternal (LinkedIn & Indeed) secara dinamis.
+    Endpoint pencarian dan penelusuran lowongan instan:
+    Membaca langsung dari katalog terjadwal (sinkronisasi otomatis 03:00 & 10:00 WIB).
     """
-    keyword_query = kata_kunci.strip() if kata_kunci and kata_kunci.strip() else "Accounting Finance"
-    location_query = lokasi.strip() if lokasi and lokasi.strip() and lokasi != "semua" else "Indonesia"
-    portal_query = sumber.strip().lower() if sumber and sumber.strip() else "semua"
-
-    # Scraping data riil secara real-time
-    hasil = aggregate_live_jobs(keyword=keyword_query, location=location_query, portal=portal_query, limit=20)
-
-    # Filter tipe kerja jika diminta
-    if tipe_kerja and tipe_kerja.strip() and tipe_kerja.lower() != "semua":
-        tk = tipe_kerja.strip().lower()
-        hasil = [item for item in hasil if item["tipe_kerja"].lower() == tk]
+    hasil = ambil_katalog_lowongan_tersimpan(
+        kata_kunci=kata_kunci,
+        lokasi=lokasi,
+        sumber=sumber,
+        tipe_kerja=tipe_kerja,
+    )
 
     return {
         "status": "sukses",
         "total": len(hasil),
-        "data": hasil
+        "data": hasil,
+        "meta_sinkronisasi": ambil_status_sinkronisasi(),
     }
+
+
+@router.get("/status-sinkronisasi")
+async def status_sinkronisasi_lowongan():
+    """Mengembalikan jadwal penarikan otomatis (03:00 & 10:00 WIB) dan status cache terbaru."""
+    return {
+        "status": "sukses",
+        **ambil_status_sinkronisasi(),
+    }
+
+
+@router.post("/sinkronkan")
+async def pemicu_sinkronisasi_manual():
+    """Memicu pembaruan katalog lowongan di luar jadwal otomatis."""
+    status_sekarang = ambil_status_sinkronisasi()
+    if status_sekarang.get("sedang_sinkron"):
+        return {
+            "status": "sedang_berjalan",
+            "pesan": "Sinkronisasi katalog lowongan sedang berjalan di latar belakang.",
+            **status_sekarang,
+        }
+
+    asyncio.create_task(sinkronkan_katalog_lowongan(alasan="manual_api"))
+    return {
+        "status": "sukses",
+        "pesan": "Pembaruan katalog lowongan dimulai di latar belakang.",
+        **ambil_status_sinkronisasi(),
+    }
+
+
+def _cocokkan_katalog_dengan_peran(katalog: List[Dict[str, Any]], peran: str, limit: int = 8) -> List[Dict[str, Any]]:
+    """Memeringkat lowongan dari katalog tersimpan berdasarkan kecocokan peran target."""
+    if not katalog:
+        return []
+    tokens = [t.strip().lower() for t in (peran or "").replace("/", " ").replace("&", " ").split() if len(t.strip()) >= 2]
+    if not tokens:
+        return katalog[:limit]
+
+    skor_item = []
+    for item in katalog:
+        teks = " ".join(
+            [
+                str(item.get("judul") or ""),
+                str(item.get("kategori") or ""),
+                str(item.get("deskripsi_singkat") or ""),
+                " ".join(item.get("kata_kunci") or []),
+            ]
+        ).lower()
+        cocok = sum(1 for tok in tokens if tok in teks)
+        skor_item.append((cocok, item))
+
+    skor_item.sort(key=lambda x: x[0], reverse=True)
+    cocok_list = [item for skor, item in skor_item if skor > 0]
+    if not cocok_list:
+        cocok_list = katalog
+    return cocok_list[:limit]
+
 
 @router.get("/rekomendasi/{pengguna_id}")
 async def ambil_rekomendasi_lowongan(pengguna_id: str):
     """
-    Menghasilkan rekomendasi lowongan 100% Live yang dipersonalisasi:
-    1. Berbasis analisis CV (target_role, pengalaman, keahlian).
+    Menghasilkan rekomendasi lowongan instan dari katalog terjadwal:
+    1. Berbasis analisis CV (target_role, keahlian).
     2. Berbasis hasil simulasi wawancara terakhir.
     """
     sb = get_supabase_client()
     target_role_cv = ""
-    keahlian_cv: List[str] = []
     peran_simulasi = ""
 
-    # 1. Cek data CV
     try:
-        cv_res = sb.table("cv_pengguna").select("target_role, konten_json").eq("pengguna_id", pengguna_id).limit(1).execute()
+        cv_res = sb.table("cv_pengguna").select("target_role").eq("pengguna_id", pengguna_id).limit(1).execute()
         if cv_res.data and len(cv_res.data) > 0:
             target_role_cv = cv_res.data[0].get("target_role") or ""
-            konten = cv_res.data[0].get("konten_json", {}) or {}
-            keahlian_cv = [k.get("nama", "").lower() for k in konten.get("keahlian", []) if isinstance(k, dict)]
     except Exception as e:
         print("[Lowongan] Info: Gagal membaca CV untuk rekomendasi:", e)
 
-    # 2. Cek data simulasi wawancara terakhir
     try:
         sim_res = sb.table("evaluasi_wawancara").select("target_role, skor_keseluruhan").eq("pengguna_id", pengguna_id).order("dibuat_pada", desc=True).limit(1).execute()
         if sim_res.data and len(sim_res.data) > 0:
@@ -79,26 +131,22 @@ async def ambil_rekomendasi_lowongan(pengguna_id: str):
     except Exception as e:
         print("[Lowongan] Info: Gagal membaca simulasi untuk rekomendasi:", e)
 
+    katalog = ambil_katalog_lowongan_tersimpan()
     kw_cv = target_role_cv if target_role_cv else "Accounting Finance"
     kw_sim = peran_simulasi if peran_simulasi else (target_role_cv or "Finance Auditor")
 
-    # Ambil live data untuk target CV
-    jobs_cv_live = aggregate_live_jobs(keyword=kw_cv, location="Indonesia", portal="semua", limit=10)
-    # Ambil live data untuk simulasi jika berbeda
-    if kw_sim.lower() != kw_cv.lower():
-        jobs_sim_live = aggregate_live_jobs(keyword=kw_sim, location="Indonesia", portal="semua", limit=10)
-    else:
-        jobs_sim_live = list(jobs_cv_live)
+    jobs_cv = _cocokkan_katalog_dengan_peran(katalog, kw_cv, limit=8)
+    jobs_sim = _cocokkan_katalog_dengan_peran(katalog, kw_sim, limit=8)
 
     rekomendasi_cv = []
-    for item in jobs_cv_live:
+    for item in jobs_cv:
         c = dict(item)
         c["skor_kecocokan"] = 92
         c["alasan_rekomendasi"] = f"Cocok dengan target karir CV Anda ({target_role_cv or 'Profil Karir'})"
         rekomendasi_cv.append(c)
 
     rekomendasi_simulasi = []
-    for item in jobs_sim_live:
+    for item in jobs_sim:
         s = dict(item)
         s["skor_kecocokan"] = 90
         s["alasan_rekomendasi"] = f"Sesuai peran yang Anda simulasikan ({peran_simulasi or 'Wawancara'})"
@@ -108,8 +156,8 @@ async def ambil_rekomendasi_lowongan(pengguna_id: str):
         "status": "sukses",
         "target_role_cv": target_role_cv,
         "peran_simulasi": peran_simulasi,
-        "rekomendasi_cv": rekomendasi_cv[:8],
-        "rekomendasi_simulasi": rekomendasi_simulasi[:8],
+        "rekomendasi_cv": rekomendasi_cv,
+        "rekomendasi_simulasi": rekomendasi_simulasi,
     }
 
 @router.get("/bookmark/{pengguna_id}")

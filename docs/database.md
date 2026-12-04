@@ -28,6 +28,7 @@ Contoh:
 - `transaksi_token`: `tran202610290000` (prefix `tran`)
 - `tiket_bantuan_csm`: `tikt202610110000` (prefix `tikt`)
 - `ulasan_aplikasi`: `ulas202612040000`, `ulas202612040001` (prefix `ulas`)
+- `lowongan_kerja`: `loke202612040000` (prefix `loke`)
 - Helper `buat_id_terstruktur` di `backend/app/services/supabase_service.py` memetakan prefix standar secara otomatis melalui `PETA_TABEL_PREFIX` agar tidak pernah jatuh ke akhiran statis `0000` pada penyisipan ke-2 di hari yang sama.
 - `ulasan_aplikasi`: `ulas202612040000`, `ulas202612040001` (prefix `ulas`)
 - **Pencegahan Duplikasi Primary Key (`23505`)**: Fungsi `buat_id_terstruktur` di `backend/app/services/supabase_service.py` wajib memetakan prefix entitas resmi ke pasangan `(table_name, id_column)` melalui `PETA_TABEL_PREFIX` untuk membaca nomor urut tertinggi hari ini secara aktual sebelum insert, ditambah mekanisme *optimistic retry* pada endpoint tulis seperti `/api/pengaturan/ulasan`.

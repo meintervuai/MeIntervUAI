@@ -113,5 +113,11 @@ Pada router `backend/app/routers/bina_lab.py`:
 - **Penyimpanan Folder Lokal**: Seluruh log hasil uji dan skor 4 pilar disimpan sebagai file JSON di `backend/bina_test_logs/` dengan validasi nama file anti path-traversal.
 - **Pelatihan Golden Examples & Dynamic Few-Shot (`bina_training_service.py`)**: Endpoint `/api/bina-lab/golden` (`GET`/`POST`/`DELETE`) dan `/api/bina-lab/golden/export?format=sft|dpo` menyimpan pasangan koreksi di `backend/bina_test_logs/golden_examples.json` dan menyuntikkan 2 contoh paling relevan secara otomatis ke `hasilkan_respon_bina`.
 
+### BE-08: Penjadwalan Otomatis Katalog Lowongan (`03:00` & `10:00` WIB)
+Pada layanan `backend/app/services/lowongan_scheduler_service.py` dan router `backend/app/routers/lowongan.py`:
+- **Jadwal Harian Tetap**: Background task FastAPI (`lifespan` di `app/main.py`) menjalankan sinkronisasi otomatis setiap hari pukul **03:00 WIB** dan **10:00 WIB** (`Asia/Jakarta`), disertai *initial backfill* otomatis saat startup bila katalog masih kosong.
+- **Pembacaan Instan**: Endpoint `/api/lowongan/cari` dan `/api/lowongan/rekomendasi/{pengguna_id}` membaca langsung dari tabel `lowongan_kerja` di Supabase atau fallback cache lokal `backend/data/lowongan_cache.json` tanpa memblokir request dengan *live scraping*.
+- **Kontrol Manual**: Endpoint `GET /api/lowongan/status-sinkronisasi` dan `POST /api/lowongan/sinkronkan` dilengkapi `asyncio.Lock` untuk mencegah eksekusi ganda secara bersamaan.
+
 
 

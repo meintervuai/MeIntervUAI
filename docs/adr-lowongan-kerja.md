@@ -11,11 +11,11 @@ Pengguna MeIntervUAI membutuhkan fitur penelusuran lowongan pekerjaan yang relev
 4. Mendukung fitur bookmark / simpan lowongan favorit ke akun pengguna.
 
 ## Keputusan Arsitektur
-1. **Live Scraping & Aggregator Engine (`backend/app/services/job_scraper_service.py` & `backend/app/routers/lowongan.py`)**:
-   - Seluruh data hardcode/mock telah **dihapus 100%**. Sistem kini murni mengagregasi data pekerjaan secara real-time dari portal terkemuka menggunakan engine scraper multi-sumber (LinkedIn Guest API & Indeed via python-jobspy).
-   - Menyediakan endpoint pencarian dinamis (`GET /api/lowongan/cari`) yang melakukan real-time query langsung ke LinkedIn dan Indeed berdasarkan kata kunci, lokasi, dan tipe kerja (Remote, Hybrid, Onsite).
-   - Menyediakan endpoint rekomendasi personal (`GET /api/lowongan/rekomendasi/{pengguna_id}`) yang membaca target role CV pengguna (`cv_pengguna`) dan riwayat evaluasi simulasi (`evaluasi_wawancara`), kemudian melakukan live fetch lowongan nyata yang cocok dengan profil pengguna.
-   - Menyediakan endpoint pengelolaan bookmark pengguna (`GET /api/lowongan/bookmark` dan `POST /api/lowongan/bookmark/toggle`).
+1. **Penjadwalan Otomatis Harian (03:00 & 10:00 WIB) & Katalog Cache (`backend/app/services/lowongan_scheduler_service.py` & `backend/app/routers/lowongan.py`)**:
+   - Penarikan lowongan eksternal (`LinkedIn`, `Kalibrr`, `Indeed`) dijalankan di latar belakang oleh *scheduler* FastAPI (`lifespan`) setiap hari pukul **03:00 WIB** dan **10:00 WIB** (`Asia/Jakarta`), disertai *initial backfill* otomatis saat startup jika katalog masih kosong.
+   - Hasil kurasi (maksimal 150 lowongan terbaru dengan deduplikasi URL & judul-perusahaan) disimpan ke tabel `lowongan_kerja` di Supabase (`lokeYYYYMMDD0000`) dan cache persisten lokal `backend/data/lowongan_cache.json`.
+   - Endpoint `GET /api/lowongan/cari` dan `GET /api/lowongan/rekomendasi/{pengguna_id}` membaca instan dari katalog tersimpan tanpa menunggu proses *scraping* eksternal. Tersedia juga `GET /api/lowongan/status-sinkronisasi` dan `POST /api/lowongan/sinkronkan` untuk pembaruan manual di luar jadwal.
+   - Pengelolaan bookmark pengguna tetap tersedia melalui `GET /api/lowongan/bookmark/{pengguna_id}` dan `POST /api/lowongan/bookmark/toggle`.
 2. **Frontend Halaman Lowongan (`frontend/src/pages/lowongan/LowonganKerja.tsx`)**:
    - Tata letak Bento Grid kompak dengan densitas tinggi (1 col mobile, 2 col tablet, 3-4 col desktop) yang memuat banyak lowongan secara ergonomis.
    - Filter tab/pill: "Semua Lowongan", "Rekomendasi CV", "Rekomendasi Hasil Simulasi", dan "Disimpan / Bookmark".

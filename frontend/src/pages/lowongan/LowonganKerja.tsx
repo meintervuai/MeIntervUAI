@@ -74,36 +74,35 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
   const [halamanAktif, setHalamanAktif] = useState(1);
   const ITEM_PER_HALAMAN = 8;
   const [sedangMemuat, setSedangMemuat] = useState(() => daftarLowongan.length === 0);
+  const [infoSinkron, setInfoSinkron] = useState<{ terakhir_sinkron?: string; jadwal_berikutnya_wib?: string } | null>(null);
   const [notif, setNotif] = useState<{ teks: string; tipe: 'sukses' | 'gagal' | 'info' } | null>(null);
 
-  // 1. Fetch Lowongan Utama & Rekomendasi (Stale-While-Revalidate: FE-07 / UX-17)
-  const muatDataLowongan = async (kataKunciPencarian?: string, portal?: string, tipeKerja?: string) => {
-    setSedangMemuat(true);
+  // 1. Fetch Lowongan Utama & Rekomendasi dari Katalog Terjadwal (Stale-While-Revalidate: FE-07 / UX-17)
+  const muatDataLowongan = async (tampilkanSkeleton: boolean = false) => {
+    if (tampilkanSkeleton) setSedangMemuat(true);
     try {
-      // Ambil katalog live
-      const resKatalog = await api.cariLowongan({ 
-        kata_kunci: kataKunciPencarian !== undefined ? kataKunciPencarian : kataKunci,
-        sumber: portal !== undefined ? portal : filterSumber,
-        tipe_kerja: tipeKerja !== undefined ? tipeKerja : filterTipeKerja
-      });
+      const [resKatalog, resRekom, resBm] = await Promise.all([
+        api.cariLowongan(),
+        PENGGUNA_ID !== 'guest' ? api.ambilRekomendasiLowongan(PENGGUNA_ID) : Promise.resolve(null),
+        PENGGUNA_ID !== 'guest' ? api.ambilBookmarkLowongan(PENGGUNA_ID) : Promise.resolve(null),
+      ]);
+
       if (resKatalog.status === 'sukses' && Array.isArray(resKatalog.data)) {
         setDaftarLowongan(resKatalog.data);
         localStorage.setItem(CACHE_KEY, JSON.stringify(resKatalog.data));
       }
+      if (resKatalog.meta_sinkronisasi) {
+        setInfoSinkron(resKatalog.meta_sinkronisasi);
+      }
 
-      // Ambil rekomendasi personal jika user login
-      if (PENGGUNA_ID !== 'guest') {
-        const resRekom = await api.ambilRekomendasiLowongan(PENGGUNA_ID);
-        if (resRekom.status === 'sukses') {
-          if (Array.isArray(resRekom.rekomendasi_cv)) setRekomendasiCv(resRekom.rekomendasi_cv);
-          if (Array.isArray(resRekom.rekomendasi_simulasi)) setRekomendasiSimulasi(resRekom.rekomendasi_simulasi);
-        }
+      if (resRekom && resRekom.status === 'sukses') {
+        if (Array.isArray(resRekom.rekomendasi_cv)) setRekomendasiCv(resRekom.rekomendasi_cv);
+        if (Array.isArray(resRekom.rekomendasi_simulasi)) setRekomendasiSimulasi(resRekom.rekomendasi_simulasi);
+      }
 
-        const resBm = await api.ambilBookmarkLowongan(PENGGUNA_ID);
-        if (resBm.status === 'sukses' && Array.isArray(resBm.bookmark_ids)) {
-          setBookmarkIds(resBm.bookmark_ids);
-          localStorage.setItem(BOOKMARK_KEY, JSON.stringify(resBm.bookmark_ids));
-        }
+      if (resBm && resBm.status === 'sukses' && Array.isArray(resBm.bookmark_ids)) {
+        setBookmarkIds(resBm.bookmark_ids);
+        localStorage.setItem(BOOKMARK_KEY, JSON.stringify(resBm.bookmark_ids));
       }
     } catch (err: any) {
       console.warn('Gagal sinkronisasi lowongan dari API:', err);
@@ -113,26 +112,8 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
   };
 
   useEffect(() => {
-    // Purge cache lama jika kosong atau rusak
-    try {
-      const cached = localStorage.getItem(CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (!Array.isArray(parsed) || parsed.length === 0 || cached.includes('loker_001')) {
-          localStorage.removeItem(CACHE_KEY);
-        }
-      }
-    } catch {}
-    muatDataLowongan();
+    muatDataLowongan(daftarLowongan.length === 0);
   }, [PENGGUNA_ID]);
-
-  // Debounced search live ke backend
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      muatDataLowongan(kataKunci.trim());
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [kataKunci]);
 
   // Toggle Bookmark
   const tanganiToggleBookmark = async (loker: LowonganItem) => {
@@ -236,22 +217,26 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
       )}
 
       {/* Header Halaman */}
-      <div className="space-y-1.5 pb-2 border-b border-stone-200/80">
-        <div className="flex items-center gap-2">
-          <div className="p-2 rounded-xl bg-orange-50 text-orange-700 border border-orange-200/70 shadow-2xs">
-            <Briefcase className="w-5 h-5" />
+      <div className="space-y-1.5 pb-3 border-b border-stone-200/80">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5">
+            <Briefcase className="w-5 h-5 text-orange-700 shrink-0" />
+            <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
+              {t.lowongan.judulHalaman}
+            </h1>
           </div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
-            {t.lowongan.judulHalaman}
-          </h1>
+          <span className="text-xs text-stone-600 font-medium">
+            Pembaruan otomatis: 03:00 &amp; 10:00 WIB
+            {infoSinkron?.jadwal_berikutnya_wib ? ` (Berikutnya: ${infoSinkron.jadwal_berikutnya_wib})` : ''}
+          </span>
         </div>
-        <p className="text-xs sm:text-sm text-stone-500 max-w-3xl leading-relaxed">
+        <p className="text-xs sm:text-sm text-stone-600 max-w-3xl leading-relaxed">
           {t.lowongan.subjudulHalaman}
         </p>
       </div>
 
-      {/* Notice Agregator Transparan */}
-      <div className="p-3.5 rounded-2xl bg-stone-100/80 border border-stone-200/70 text-stone-600 text-xs flex items-start gap-2.5 shadow-2xs">
+      {/* Notice Agregator Transparan (Bersih tanpa box berwarna) */}
+      <div className="text-stone-600 text-xs flex items-start gap-2">
         <Info className="w-4 h-4 text-stone-500 shrink-0 mt-0.5" />
         <p className="leading-relaxed">
           {t.lowongan.infoAgregator}

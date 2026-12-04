@@ -1,20 +1,36 @@
 # File aplikasi utama FastAPI untuk platform MeIntervUAI.
 # Mengonfigurasi middleware CORS, exception handlers, dan mendaftarkan router API.
 
+import asyncio
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import starlette.formparsers
 from app.routers import auth, csm_publik, profil, pengaturan, cv, simulasi, lowongan, bina_lab
+from app.services.lowongan_scheduler_service import loop_penjadwal_lowongan
 
 # Naikkan batas aman multipart part size menjadi 10MB (mencegah error 'Part exceeded maximum size of 1024KB')
 starlette.formparsers.MultiPartParser.max_part_size = 10 * 1024 * 1024
 starlette.formparsers.MultiPartParser.max_file_size = 15 * 1024 * 1024
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    tugas_penjadwal = asyncio.create_task(loop_penjadwal_lowongan())
+    try:
+        yield
+    finally:
+        tugas_penjadwal.cancel()
+        try:
+            await tugas_penjadwal
+        except asyncio.CancelledError:
+            pass
+
 app = FastAPI(
     title="MeIntervUAI Backend API",
     description="Layanan backend untuk simulasi wawancara kerja AI, CV ATS Builder, dan CSM Support.",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 # Konfigurasi CORS
