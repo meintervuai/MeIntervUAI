@@ -1223,13 +1223,66 @@ def analisis_cv_4pilar(konten_json: Dict[str, Any], target_role: str = "") -> Di
     - Apri Rokhyadi: Benang merah riwayat latar belakang ke posisi target.
     """
     dossier = ekstraksi_ringkasan_cv_untuk_bina(konten_json, target_role)
+
+    # Temuan faktual per lensa, dihitung dari isi CV yang sebenarnya agar
+    # hasil analisis selalu cocok dengan CV kandidat (bukan label statis).
+    konten = konten_json or {}
+    kontak = konten.get("data_kontak", {}) or {}
+    ringkasan = str(konten.get("ringkasan_eksekutif", "") or "").strip()
+    pengalaman = [p for p in (konten.get("pengalaman_kerja", []) or []) if isinstance(p, dict)]
+    proyek = [p for p in (konten.get("proyek_portofolio", []) or []) if isinstance(p, dict)]
+    daftar_nama_keahlian = []
+    for k in (konten.get("keahlian", []) or []):
+        nama_k = str(k.get("nama_keahlian", "")).strip() if isinstance(k, dict) else str(k).strip()
+        if nama_k:
+            daftar_nama_keahlian.append(nama_k)
+
+    daftar_deskripsi = [str(p.get("deskripsi", "")) for p in pengalaman] + [str(p.get("deskripsi", "")) for p in proyek]
+    total_poin = len(daftar_deskripsi)
+    poin_bermetrik = sum(1 for d in daftar_deskripsi if re.search(r"\d+%|\b\d+\b", d))
+    kontak_lengkap = bool(kontak.get("nama_lengkap") and (kontak.get("email") or kontak.get("telepon")))
+    ada_tautan = bool(kontak.get("linkedin") or kontak.get("github") or kontak.get("portofolio"))
+    teks_bukti = " ".join(daftar_deskripsi).lower() + " " + " ".join(str(p.get("tech_stack", "")) for p in proyek).lower()
+    keahlian_tanpa_bukti = [s for s in daftar_nama_keahlian if s.lower() not in teks_bukti]
+    posisi_terakhir = pengalaman[0].get("posisi", "") if pengalaman else ""
+    perusahaan_terakhir = pengalaman[0].get("perusahaan", "") if pengalaman else ""
+
     return {
         "target_role": target_role,
         "dossier_teks": dossier,
         "lensa_vina": "Audit metode CAR & kuantifikasi hasil kerja.",
         "lensa_eza": "Uji skimming 6-9 detik & kelengkapan kontak.",
         "lensa_yova": "Verifikasi keaslian keahlian teknis vs portofolio.",
-        "lensa_apri": "Validasi benang merah karier & integritas riwayat."
+        "lensa_apri": "Validasi benang merah karier & integritas riwayat.",
+        "fakta_cv": {
+            "nama": kontak.get("nama_lengkap", ""),
+            "jumlah_pengalaman": len(pengalaman),
+            "jumlah_proyek": len(proyek),
+            "jumlah_keahlian": len(daftar_nama_keahlian),
+            "poin_bermetrik": poin_bermetrik,
+            "total_poin_pengalaman": total_poin,
+            "kontak_lengkap": kontak_lengkap,
+            "ada_tautan_portofolio": ada_tautan,
+        },
+        "temuan_vina": (
+            f"{poin_bermetrik} dari {total_poin} poin pengalaman dan proyek memiliki metrik angka konkret."
+            if total_poin > 0 else
+            "Belum ada poin pengalaman atau proyek yang dapat diaudit dengan metode CAR."
+        ),
+        "temuan_eza": (
+            f"Kontak {'lengkap' if kontak_lengkap else 'belum lengkap'}, ringkasan profil {'sudah terisi' if len(ringkasan) >= 30 else 'belum terisi memadai'}, "
+            f"tautan portofolio {'tersedia' if ada_tautan else 'belum dicantumkan'}."
+        ),
+        "temuan_yova": (
+            f"Keahlian yang belum memiliki bukti di deskripsi pengalaman atau proyek: {', '.join(keahlian_tanpa_bukti)}."
+            if keahlian_tanpa_bukti else
+            "Seluruh keahlian yang dicantumkan memiliki bukti penyebutan di deskripsi pengalaman atau proyek."
+        ),
+        "temuan_apri": (
+            f"Pengalaman terakhir tercatat sebagai {posisi_terakhir} di {perusahaan_terakhir}; kesesuaiannya dengan target {target_role or 'posisi yang dilamar'} akan diuji lewat benang merah karier."
+            if pengalaman else
+            "Belum ada riwayat pengalaman kerja untuk divalidasi benang merah kariernya."
+        ),
     }
 
 def buat_pertanyaan_fase(target_role: str, giliran_ke: int, ringkasan_cv: str = "") -> Dict[str, Any]:
