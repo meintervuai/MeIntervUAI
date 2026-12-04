@@ -11,7 +11,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services.bina_service import analisis_cv_4pilar
+from app.services.bina_service import analisis_cv_4pilar, verifikasi_keaslian_data_cv
 
 client = TestClient(app)
 
@@ -180,6 +180,95 @@ class TestAnalisisCVCocokDenganIsiCV:
         assert data["saldo_token"] == 90
         assert db["cv_pengguna"][0]["skor_ats"] == data["skor_ats"]
         assert db["cv_pengguna"][0]["rekomendasi_ai"]["analisis_kata_kunci"]["terdeteksi"]
+
+
+CV_KARANGAN = {
+    "data_kontak": {"nama_lengkap": "Andi Karangan", "email": "andi@example.com", "telepon": "0812"},
+    "ringkasan_eksekutif": "Profesional berpengalaman di banyak bidang sekaligus.",
+    "riwayat_edukasi": [
+        {"institusi": "Universitas Palsu Indonesia", "jurusan": "Informatika", "gelar": "S1", "tahun": "2019 - 2023", "ipk": "4.9"}
+    ],
+    "pengalaman_kerja": [
+        {"perusahaan": "PT Karya Palsu Sejahtera", "posisi": "Senior Manager", "periode": "2025 - 2022", "deskripsi": "Memimpin semua hal."}
+    ],
+    "keahlian": [{"nama_keahlian": "Python"}],
+}
+
+CV_BERSIH = {
+    "data_kontak": {"nama_lengkap": "Budi Pratama", "email": "budi.pratama@gmail.com", "telepon": "081234567890", "linkedin": "https://linkedin.com/in/budi"},
+    "ringkasan_eksekutif": "Backend Engineer berpengalaman membangun layanan pembayaran dengan Python.",
+    "riwayat_edukasi": [
+        {"institusi": "Universitas Gadjah Mada", "jurusan": "Informatika", "gelar": "S1", "tahun": "2018 - 2022", "ipk": "3.75"}
+    ],
+    "pengalaman_kerja": [
+        {"perusahaan": "Gojek", "posisi": "Backend Engineer", "periode": "2022 - Sekarang", "deskripsi": "Mengembangkan API pembayaran."}
+    ],
+    "keahlian": [{"nama_keahlian": "Python"}],
+}
+
+CV_TIDAK_DIKENAL_TAPI_WAJAR = {
+    "data_kontak": {"nama_lengkap": "Citra Lestari", "email": "citra.lestari@gmail.com", "telepon": "081298765432"},
+    "riwayat_edukasi": [
+        {"institusi": "Universitas Pendidikan Nusantara", "jurusan": "Pendidikan Matematika", "gelar": "S1", "tahun": "2017 - 2021", "ipk": "3.50"}
+    ],
+    "pengalaman_kerja": [
+        {"perusahaan": "PT Sumber Jaya Abadi", "posisi": "Staff Administrasi", "periode": "2021 - 2024", "deskripsi": "Mengelola administrasi kantor."}
+    ],
+    "keahlian": [{"nama_keahlian": "Microsoft Excel"}],
+}
+
+
+class TestVerifikasiKeaslianData:
+    def test_cv_karangan_terindikasi_mengarang(self):
+        hasil = verifikasi_keaslian_data_cv(CV_KARANGAN)
+        assert hasil["status_keaslian"] == "Terindikasi Mengarang"
+        assert hasil["skor_keaslian_data"] <= 25
+        pesan_gabung = " ".join(t["pesan"] for t in hasil["temuan"])
+        assert "Universitas Palsu Indonesia" in pesan_gabung
+        assert "IPK 4.9" in pesan_gabung
+        assert "PT Karya Palsu Sejahtera" in pesan_gabung
+        assert "sebelum dimulai" in pesan_gabung
+        assert any(t["tingkat"] == "kuat" for t in hasil["temuan"])
+
+    def test_cv_bersih_konsisten(self):
+        hasil = verifikasi_keaslian_data_cv(CV_BERSIH)
+        assert hasil["status_keaslian"] == "Konsisten"
+        assert hasil["skor_keaslian_data"] == 100
+        assert hasil["temuan"] == []
+        assert hasil["jumlah_data_dikenal"] >= 2
+
+    def test_cv_tidak_dikenal_tapi_wajar_tidak_divonis_karangan(self):
+        hasil = verifikasi_keaslian_data_cv(CV_TIDAK_DIKENAL_TAPI_WAJAR)
+        assert hasil["status_keaslian"] != "Terindikasi Mengarang"
+        assert not any(t["tingkat"] == "kuat" for t in hasil["temuan"])
+        assert hasil["jumlah_data_belum_terverifikasi"] >= 1
+
+    def test_gelar_sarjana_dari_sma_terindikasi(self):
+        cv = dict(CV_BERSIH)
+        cv["riwayat_edukasi"] = [
+            {"institusi": "SMA Negeri 1 Jakarta", "jurusan": "IPA", "gelar": "S1 Sarjana", "tahun": "2015 - 2018", "ipk": ""}
+        ]
+        hasil = verifikasi_keaslian_data_cv(cv)
+        assert any(t["tingkat"] == "kuat" and "SMA" in t["pesan"] for t in hasil["temuan"])
+
+    def test_duplikasi_pekerjaan_terdeteksi(self):
+        cv = dict(CV_BERSIH)
+        item = {"perusahaan": "Gojek", "posisi": "Backend Engineer", "periode": "2022 - 2024", "deskripsi": "Mengembangkan API."}
+        cv["pengalaman_kerja"] = [item, dict(item)]
+        hasil = verifikasi_keaslian_data_cv(cv)
+        assert any("duplikasi" in t["pesan"] for t in hasil["temuan"])
+
+    def test_analisis_endpoint_memuat_verifikasi(self):
+        db = _buat_db(konten=CV_KARANGAN)
+        data = _analisis(db).json()
+        ver = data["rekomendasi_ai"]["verifikasi_keaslian"]
+        assert ver["status_keaslian"] == "Terindikasi Mengarang"
+        assert any(p.startswith("Keaslian data:") for p in data["rekomendasi_ai"]["poin_perbaikan"])
+
+    def test_analisis_4pilar_memuat_temuan_keaslian(self):
+        hasil = analisis_cv_4pilar(CV_KARANGAN, "Backend Engineer")
+        assert hasil["verifikasi_keaslian"]["status_keaslian"] == "Terindikasi Mengarang"
+        assert "Universitas Palsu Indonesia" in hasil["temuan_keaslian"]
 
 
 class TestAnalisisCV4PilarFaktual:

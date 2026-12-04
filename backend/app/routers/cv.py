@@ -8,6 +8,7 @@ from typing import Optional, Dict, Any, List
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 from app.services.supabase_service import get_supabase_client, buat_id_terstruktur
+from app.services.bina_service import verifikasi_keaslian_data_cv
 
 router = APIRouter(prefix="/api/cv", tags=["CV ATS"])
 
@@ -264,6 +265,15 @@ async def analisis_skor_ats(data: PermintaanAnalisisCV):
         else:
             poin_perbaikan.append("Lengkapi deskripsi projek atau portofolio untuk menghindari resiko dicecar saat wawancara.")
 
+        # Verifikasi keaslian seluruh data CV (kampus, perusahaan, IPK,
+        # garis waktu, kontak): temuan kuat masuk sebagai perbaikan wajib
+        verifikasi_keaslian = verifikasi_keaslian_data_cv(konten)
+        for t in verifikasi_keaslian["temuan"]:
+            if t["tingkat"] == "kuat":
+                poin_perbaikan.append(f"Keaslian data: {t['pesan']}")
+        if verifikasi_keaslian["status_keaslian"] == "Konsisten":
+            poin_positif.append("Seluruh data CV Anda lolos pemeriksaan konsistensi dan keaslian dasar Bina.")
+
         # Before vs After diambil dari kalimat NYATA kandidat; angka hasil
         # tidak pernah dikarang. Jika kalimat asli belum memiliki metrik,
         # bagian hasil ditandai sebagai tempat yang wajib diisi kandidat
@@ -345,7 +355,8 @@ async def analisis_skor_ats(data: PermintaanAnalisisCV):
             },
             "poin_positif": poin_positif,
             "poin_perbaikan": poin_perbaikan,
-            "pertanyaan_jebakan": pertanyaan_jebakan
+            "pertanyaan_jebakan": pertanyaan_jebakan,
+            "verifikasi_keaslian": verifikasi_keaslian
         }
 
         # 4. Potong Saldo Token

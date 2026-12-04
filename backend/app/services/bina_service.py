@@ -1216,6 +1216,292 @@ def hasilkan_respon_bina(
 # SINTESIS 4 MATRIKS FUNGSI KERJA PRAKTISI HR (BE-03)
 # ==============================================================================
 
+# ============================================================
+# VERIFIKASI KEASLIAN DATA CV (Fungsi 1b - Deteksi Data Karangan)
+# Pemeriksaan deterministik atas seluruh data CV kandidat: institusi
+# pendidikan, perusahaan, IPK, garis waktu, dan kontak. Hasilnya berupa
+# temuan bertingkat (kuat = mustahil/penanda karangan, sedang = tidak
+# konsisten, ringan = perlu verifikasi), BUKAN vonis: institusi atau
+# perusahaan yang tidak dikenal sistem tidak otomatis dianggap palsu.
+# ============================================================
+
+_KATA_PENANDA_KARANGAN = [
+    "palsu", "fiktif", "abal", "karangan", "ngasal", "dummy", "contoh",
+    "sample", "testing", "asdf", "qwerty", "zxcv", "xyz corp", "test corp",
+]
+
+_INSTITUSI_DIKENAL = [
+    "universitas indonesia", "universitas gadjah mada", "institut teknologi bandung",
+    "ipb university", "universitas padjadjaran", "universitas diponegoro",
+    "universitas airlangga", "institut teknologi sepuluh nopember", "universitas brawijaya",
+    "universitas hasanuddin", "universitas sumatera utara", "universitas sebelas maret",
+    "universitas negeri yogyakarta", "universitas negeri malang", "universitas negeri semarang",
+    "universitas pendidikan indonesia", "universitas bina nusantara", "binus university",
+    "telkom university", "universitas gunadarma", "universitas trisakti",
+    "universitas katolik indonesia atma jaya", "universitas pelita harapan",
+    "universitas prasetiya mulya", "universitas multimedia nusantara", "universitas tarumanagara",
+    "universitas islam indonesia", "universitas muhammadiyah yogyakarta",
+    "universitas muhammadiyah surakarta", "universitas negeri jakarta",
+    "universitas sultan ageng tirtayasa", "universitas lampung", "universitas andalas",
+    "universitas riau", "universitas jember", "universitas udayana",
+    "universitas sam ratulangi", "universitas tanjungpura", "universitas lambung mangkurat",
+    "universitas negeri surabaya", "universitas negeri makassar", "universitas cenderawasih",
+    "universitas pattimura", "universitas terbuka", "universitas gadjah mada",
+    "politeknik negeri jakarta", "politeknik negeri bandung", "politeknik elektronika negeri surabaya",
+    "sekolah tinggi akuntansi negara", "stan", "institut pemerintahan dalam negeri",
+    "universitas negeri padang", "universitas sriwijaya", "universitas syiah kuala",
+    "universitas mataram", "universitas nusa cendana", "universitas halu oleo",
+    "universitas tadulako", "universitas mulawarman", "universitas borneo tarakan",
+    "universitas negeri gorontalo", "universitas negeri manado", "universitas papua",
+    "institut teknologi kalimantan", "institut teknologi sumatera",
+    "universitas pembangunan nasional", "upn veteran", "universitas negeri medan",
+    "universitas islam negeri", "uin syarif hidayatullah", "uin sunan kalijaga",
+    "uin alauddin", "universitas ahmad dahlan", "universitas sanata dharma",
+    "universitas kristen petra", "universitas kristen duta wacana",
+    "universitas parahyangan", "universitas katolik parahyangan",
+    "universitas esa unggul", "universitas mercu buana", "universitas pamulang",
+    "universitas budi luhur", "universitas pancasila", "universitas nasional",
+    "universitas indonesia esa unggul", "president university",
+    "swiss german university", "universitas ciputra", "universitas widyatama",
+    "universitas komputer indonesia", "unikom", "universitas pasundan",
+    "universitas islam bandung", "universitas jenderal soedirman", "unsoed",
+    "universitas negeri solo", "universitas tidar", "universitas negeri bengkulu",
+    "universitas jambi", "universitas bangka belitung", "universitas maritim raja ali haji",
+]
+
+_POLA_INSTITUSI = (
+    "universitas", "institut", "sekolah tinggi", "politeknik", "akademi",
+    "university", "college", "institute", "sma", "smk", "man ", "stm", "université",
+)
+
+_PERUSAHAAN_DIKENAL = [
+    "gojek", "goto", "tokopedia", "shopee", "bukalapak", "traveloka", "ovo", "dana",
+    "telkom", "telkomsel", "indosat", "xl axiata", "bank central asia", "bca",
+    "bank rakyat indonesia", "bri", "bank mandiri", "bank negara indonesia", "bni",
+    "pertamina", "pln", "astra", "unilever", "indofood", "gudang garam", "sampoerna",
+    "google", "microsoft", "amazon", "meta", "apple", "netflix", "grab", "blibli",
+    "tiket.com", "ruangguru", "halodoc", "kopi kenangan", "jenius", "bsi",
+    "bank syariah indonesia", "pegadaian", "pos indonesia", "garuda indonesia",
+    "lion air", "kai", "kereta api indonesia", "wika", "wijaya karya", "adhii",
+    "adhi karya", "pp persero", "hutama karya", "antam", "bukit asam", "timah",
+    "semen indonesia", "kimia farma", "bio farma", "inka", "pindad", "len industri",
+    "accenture", "deloitte", "pwc", "ey", "kpmg", "mckinsey", "bcg",
+    "samsung", "lg", "toyota", "honda", "daihatsu", "nestle", "danone", "wings",
+    "mayora", "kalbe", "sidomuncul", "paragon", "wardah", "erajaya", "ace hardware",
+]
+
+
+def _mengandung_penanda_karangan(teks: str) -> bool:
+    rendah = (teks or "").lower()
+    return any(kata in rendah for kata in _KATA_PENANDA_KARANGAN)
+
+
+def _ekstrak_semua_tahun(teks: str) -> List[int]:
+    return [int(t) for t in re.findall(r"(19\d{2}|20\d{2})", str(teks or ""))]
+
+
+def _parse_ipk(nilai: Any) -> Optional[float]:
+    if nilai is None:
+        return None
+    teks = str(nilai).strip().replace(",", ".")
+    m = re.search(r"\d+(?:\.\d+)?", teks)
+    if not m:
+        return None
+    try:
+        return float(m.group(0))
+    except ValueError:
+        return None
+
+
+def verifikasi_keaslian_data_cv(konten_json: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Memeriksa keaslian dan konsistensi SELURUH data CV kandidat:
+    institusi pendidikan (kampus), perusahaan, IPK, garis waktu
+    pendidikan dan pekerjaan, duplikasi, serta kontak.
+
+    Mengembalikan skor keaslian 0-100, status (Konsisten / Perlu
+    Verifikasi / Terindikasi Mengarang), dan daftar temuan bertingkat.
+    Pemeriksaan ini deterministik dan jujur: data yang tidak dikenal
+    sistem hanya dicatat sebagai belum terverifikasi, bukan dianggap
+    karangan. Yang ditandai karangan hanyalah data yang mustahil atau
+    memuat penanda karangan yang eksplisit.
+    """
+    from datetime import datetime
+    tahun_ini = datetime.now().year
+
+    konten = konten_json or {}
+    kontak = konten.get("data_kontak", {}) or {}
+    edukasi = [e for e in (konten.get("riwayat_edukasi", []) or []) if isinstance(e, dict)]
+    pengalaman = [p for p in (konten.get("pengalaman_kerja", []) or []) if isinstance(p, dict)]
+    sertifikasi = [s for s in (konten.get("sertifikasi", []) or []) if isinstance(s, dict)]
+
+    temuan: List[Dict[str, str]] = []
+
+    def tambah(bidang: str, nilai: str, tingkat: str, pesan: str):
+        temuan.append({"bidang": bidang, "nilai": nilai, "tingkat": tingkat, "pesan": pesan})
+
+    jumlah_dikenal = 0
+    jumlah_tidak_dikenal = 0
+
+    # --- Pemeriksaan institusi pendidikan (kampus) ---
+    for e in edukasi:
+        institusi = str(e.get("institusi", "")).strip()
+        gelar = str(e.get("gelar", "")).strip()
+        if not institusi:
+            tambah("pendidikan", "", "sedang", "Ada riwayat pendidikan tanpa nama institusi.")
+            continue
+        rendah = institusi.lower()
+        if _mengandung_penanda_karangan(institusi):
+            tambah("pendidikan", institusi, "kuat",
+                   f"Nama institusi '{institusi}' mengandung kata penanda karangan dan tidak dapat diterima sebagai data asli.")
+        elif any(nama in rendah for nama in _INSTITUSI_DIKENAL):
+            jumlah_dikenal += 1
+        elif any(pola in rendah for pola in _POLA_INSTITUSI):
+            jumlah_tidak_dikenal += 1
+        else:
+            jumlah_tidak_dikenal += 1
+            tambah("pendidikan", institusi, "ringan",
+                   f"Nama institusi '{institusi}' tidak mengikuti pola nama lembaga pendidikan yang lazim dan belum terverifikasi.")
+
+        if any(k in rendah for k in ["sma", "smk", "sekolah menengah"]) and re.search(
+            r"(sarjana|s1|s2|s3|magister|doktor|bachelor|master)", gelar, re.IGNORECASE
+        ):
+            tambah("pendidikan", institusi, "kuat",
+                   f"Gelar '{gelar}' tidak mungkin diterbitkan oleh institusi setingkat SMA/SMK '{institusi}'.")
+
+        ipk = _parse_ipk(e.get("ipk"))
+        if e.get("ipk") not in (None, "") and ipk is None:
+            tambah("pendidikan", institusi, "sedang",
+                   f"Nilai IPK pada '{institusi}' tidak terbaca sebagai angka.")
+        elif ipk is not None and (ipk > 4.0 or ipk < 0):
+            tambah("pendidikan", institusi, "kuat",
+                   f"IPK {ipk} pada '{institusi}' berada di luar skala 0,00 sampai 4,00 yang berlaku, sehingga data ini terindikasi karangan.")
+
+        tahun_teks = str(e.get("tahun", "") or "")
+        tahun_list = _ekstrak_semua_tahun(
+            tahun_teks or f"{e.get('tahun_mulai', '')} {e.get('tahun_selesai', '') or e.get('tahun_lulus', '')}"
+        )
+        if len(tahun_list) >= 2:
+            mulai_e, selesai_e = min(tahun_list), max(tahun_list)
+            if _ekstrak_semua_tahun(tahun_teks) and tahun_list[0] > tahun_list[-1]:
+                tambah("pendidikan", institusi, "kuat",
+                       f"Tahun selesai pendidikan di '{institusi}' lebih awal daripada tahun masuknya.")
+            if selesai_e - mulai_e > 8:
+                tambah("pendidikan", institusi, "ringan",
+                       f"Durasi pendidikan di '{institusi}' tercatat {selesai_e - mulai_e} tahun, jauh di atas durasi lazim.")
+        elif len(tahun_list) == 1 and tahun_list[0] > tahun_ini + 1:
+            tambah("pendidikan", institusi, "sedang",
+                   f"Tahun kelulusan di '{institusi}' tercatat di masa depan ({tahun_list[0]}).")
+
+    # --- Pemeriksaan perusahaan dan garis waktu pekerjaan ---
+    rentang_kerja: List[tuple] = []
+    kunci_duplikat: Dict[str, int] = {}
+    tahun_kerja_terawal: Optional[int] = None
+    ada_posisi_senior = False
+    for p in pengalaman:
+        perusahaan = str(p.get("perusahaan", "")).strip()
+        posisi = str(p.get("posisi", "")).strip()
+        if not perusahaan:
+            tambah("pekerjaan", posisi, "sedang", "Ada pengalaman kerja tanpa nama perusahaan.")
+            continue
+        rendah = perusahaan.lower()
+        if _mengandung_penanda_karangan(perusahaan):
+            tambah("pekerjaan", perusahaan, "kuat",
+                   f"Nama perusahaan '{perusahaan}' mengandung kata penanda karangan dan tidak dapat diverifikasi keberadaannya.")
+        elif any(nama in rendah for nama in _PERUSAHAAN_DIKENAL):
+            jumlah_dikenal += 1
+        else:
+            jumlah_tidak_dikenal += 1
+
+        kunci = f"{rendah}|{posisi.lower()}"
+        kunci_duplikat[kunci] = kunci_duplikat.get(kunci, 0) + 1
+
+        if re.search(r"(senior|lead|manager|manajer|director|direktur|head|vp|chief|principal)", posisi, re.IGNORECASE):
+            ada_posisi_senior = True
+
+        periode_teks = str(p.get("periode", "") or "")
+        tahun_list = _ekstrak_semua_tahun(
+            periode_teks or f"{p.get('periode_mulai', '')} {p.get('periode_selesai', '')}"
+        )
+        berjalan = bool(re.search(r"(sekarang|present|saat ini|kini)", periode_teks, re.IGNORECASE)) or str(p.get("periode_selesai", "")).lower() in ["sekarang", "present"]
+        if tahun_list:
+            mulai_k = tahun_list[0]
+            selesai_k = tahun_list[-1] if len(tahun_list) >= 2 else (tahun_ini if berjalan else tahun_list[0])
+            if len(tahun_list) >= 2 and tahun_list[-1] < tahun_list[0]:
+                tambah("pekerjaan", perusahaan, "kuat",
+                       f"Periode kerja di '{perusahaan}' berakhir ({tahun_list[-1]}) sebelum dimulai ({tahun_list[0]}).")
+            if mulai_k > tahun_ini:
+                tambah("pekerjaan", perusahaan, "sedang",
+                       f"Pekerjaan di '{perusahaan}' tercatat dimulai di masa depan ({mulai_k}).")
+            rentang_kerja.append((mulai_k, selesai_k, perusahaan))
+            if tahun_kerja_terawal is None or mulai_k < tahun_kerja_terawal:
+                tahun_kerja_terawal = mulai_k
+
+    for kunci, jumlah in kunci_duplikat.items():
+        if jumlah > 1:
+            nama_perusahaan = kunci.split("|")[0]
+            tambah("pekerjaan", nama_perusahaan, "sedang",
+                   f"Posisi yang sama di '{nama_perusahaan}' tercatat {jumlah} kali persis sama, terindikasi duplikasi data.")
+
+    for i in range(len(rentang_kerja)):
+        for j in range(i + 1, len(rentang_kerja)):
+            mulai_a, selesai_a, nama_a = rentang_kerja[i]
+            mulai_b, selesai_b, nama_b = rentang_kerja[j]
+            tumpang = min(selesai_a, selesai_b) - max(mulai_a, mulai_b)
+            if tumpang >= 2:
+                tambah("pekerjaan", f"{nama_a} / {nama_b}", "sedang",
+                       f"Pekerjaan di '{nama_a}' dan '{nama_b}' tercatat berjalan bersamaan selama sekitar {tumpang} tahun.")
+
+    if ada_posisi_senior and tahun_kerja_terawal is not None:
+        total_tahun = tahun_ini - tahun_kerja_terawal
+        if total_tahun < 1:
+            tambah("pekerjaan", "", "sedang",
+                   "Terdapat posisi tingkat senior/lead/manager, tetapi total riwayat kerja yang tercatat kurang dari 1 tahun.")
+
+    # --- Pemeriksaan sertifikasi ---
+    for s in sertifikasi:
+        nama_sert = str(s.get("nama_sertifikasi", "")).strip()
+        if nama_sert and _mengandung_penanda_karangan(nama_sert):
+            tambah("sertifikasi", nama_sert, "sedang",
+                   f"Nama sertifikasi '{nama_sert}' mengandung kata penanda karangan.")
+
+    # --- Pemeriksaan kontak ---
+    email = str(kontak.get("email", "")).strip()
+    if email:
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            tambah("kontak", email, "sedang", f"Format alamat email '{email}' tidak valid.")
+        elif any(d in email.lower() for d in ["example.com", "example.org", "test.com", "mailinator", "tempmail"]):
+            tambah("kontak", email, "sedang", f"Alamat email '{email}' memakai domain contoh/sementara, bukan email asli.")
+    telepon = re.sub(r"\D", "", str(kontak.get("telepon", "") or ""))
+    if kontak.get("telepon") and (len(telepon) < 9 or len(telepon) > 15):
+        tambah("kontak", str(kontak.get("telepon")), "ringan",
+               "Nomor telepon yang dicantumkan memiliki panjang digit yang tidak lazim.")
+    for kunci_tautan in ["linkedin", "github", "portofolio"]:
+        tautan = str(kontak.get(kunci_tautan, "") or "").strip()
+        if tautan and "." not in tautan:
+            tambah("kontak", tautan, "ringan",
+                   f"Tautan {kunci_tautan} '{tautan}' tidak berbentuk alamat web yang valid.")
+
+    jumlah_kuat = sum(1 for t in temuan if t["tingkat"] == "kuat")
+    jumlah_sedang = sum(1 for t in temuan if t["tingkat"] == "sedang")
+    jumlah_ringan = sum(1 for t in temuan if t["tingkat"] == "ringan")
+    skor = max(0, 100 - (jumlah_kuat * 25) - (jumlah_sedang * 12) - (jumlah_ringan * 5))
+
+    if jumlah_kuat > 0:
+        status = "Terindikasi Mengarang"
+    elif skor >= 85:
+        status = "Konsisten"
+    else:
+        status = "Perlu Verifikasi"
+
+    return {
+        "skor_keaslian_data": skor,
+        "status_keaslian": status,
+        "jumlah_data_dikenal": jumlah_dikenal,
+        "jumlah_data_belum_terverifikasi": jumlah_tidak_dikenal,
+        "temuan": temuan,
+    }
+
 def analisis_cv_4pilar(konten_json: Dict[str, Any], target_role: str = "") -> Dict[str, Any]:
     """
     Fungsi 1 (Menganalisis CV): Membedah CV kandidat berdasarkan 4 lensa praktisi HR:
@@ -1248,6 +1534,13 @@ def analisis_cv_4pilar(konten_json: Dict[str, Any], target_role: str = "") -> Di
     keahlian_tanpa_bukti = [s for s in daftar_nama_keahlian if s.lower() not in teks_bukti]
     posisi_terakhir = pengalaman[0].get("posisi", "") if pengalaman else ""
     perusahaan_terakhir = pengalaman[0].get("perusahaan", "") if pengalaman else ""
+
+    verifikasi = verifikasi_keaslian_data_cv(konten)
+    temuan_kuat_sedang = [t for t in verifikasi["temuan"] if t["tingkat"] in ["kuat", "sedang"]]
+    if temuan_kuat_sedang:
+        temuan_keaslian = "Pemeriksaan keaslian data menemukan hal yang harus diklarifikasi kandidat: " + " ".join(t["pesan"] for t in temuan_kuat_sedang[:3])
+    else:
+        temuan_keaslian = f"Seluruh data CV lolos pemeriksaan konsistensi dan keaslian dasar dengan status {verifikasi['status_keaslian']} (skor {verifikasi['skor_keaslian_data']})."
 
     return {
         "target_role": target_role,
@@ -1285,6 +1578,8 @@ def analisis_cv_4pilar(konten_json: Dict[str, Any], target_role: str = "") -> Di
             if pengalaman else
             "Belum ada riwayat pengalaman kerja untuk divalidasi benang merah kariernya."
         ),
+        "verifikasi_keaslian": verifikasi,
+        "temuan_keaslian": temuan_keaslian,
     }
 
 def buat_pertanyaan_fase(target_role: str, giliran_ke: int, ringkasan_cv: str = "") -> Dict[str, Any]:
