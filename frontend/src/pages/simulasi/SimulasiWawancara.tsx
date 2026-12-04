@@ -509,9 +509,15 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
 
   // Muat histori simulasi dari backend (dengan cache lokal fallback: FE-07 / UX-17)
   const muatHistori = async () => {
-    if (!pengguna?.pengguna_id) return;
+    if (!pengguna?.pengguna_id) {
+      setSedangMemuatHistori(false);
+      return;
+    }
+    const sudahAdaCache = localStorage.getItem(HISTORI_KEY) !== null;
     try {
-      setSedangMemuatHistori(true);
+      if (!sudahAdaCache) {
+        setSedangMemuatHistori(true);
+      }
       const res = await api.ambilHistoriSimulasi(pengguna.pengguna_id);
       if (res.status === 'sukses' && Array.isArray(res.histori)) {
         setDaftarHistori(res.histori);

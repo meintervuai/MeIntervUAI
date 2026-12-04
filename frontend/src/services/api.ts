@@ -268,15 +268,23 @@ export const api = {
   },
 
   async ambilHistoriSimulasi(pengguna_id: string): Promise<ResponApi> {
-    const res = await fetch(`${BASE_URL}/simulasi/histori/${pengguna_id}`);
-    const json = await res.json();
-    if (!res.ok) {
-      return {
-        status: 'galat',
-        pesan: json.detail || json.message || json.pesan || 'Gagal mengambil histori simulasi.'
-      };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    try {
+      const res = await fetch(`${BASE_URL}/simulasi/histori/${pengguna_id}`, {
+        signal: controller.signal,
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        return {
+          status: 'galat',
+          pesan: json.detail || json.message || json.pesan || 'Gagal mengambil histori simulasi.'
+        };
+      }
+      return json;
+    } finally {
+      clearTimeout(timer);
     }
-    return json;
   },
 
   // Modul Lowongan Kerja (Job Board Aggregator)
@@ -377,36 +385,6 @@ export const api = {
 
   async hapusLogBinaLab(namaFile: string): Promise<ResponApi> {
     const res = await fetch(`${BASE_URL}/bina-lab/logs/${encodeURIComponent(namaFile)}`, {
-      method: 'DELETE',
-    });
-    return res.json();
-  },
-
-  // Pelatihan Golden Examples (Ajari Bina)
-  async ambilGoldenBina(): Promise<ResponApi> {
-    const res = await fetch(`${BASE_URL}/bina-lab/golden`);
-    return res.json();
-  },
-
-  async simpanGoldenBina(data: {
-    target_role: string;
-    kategori?: string;
-    pertanyaan_bina?: string;
-    input_kandidat: string;
-    respon_salah_bina?: string;
-    respon_ideal_bina: string;
-    catatan?: string;
-  }): Promise<ResponApi> {
-    const res = await fetch(`${BASE_URL}/bina-lab/golden`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    return res.json();
-  },
-
-  async hapusGoldenBina(exampleId: string): Promise<ResponApi> {
-    const res = await fetch(`${BASE_URL}/bina-lab/golden/${encodeURIComponent(exampleId)}`, {
       method: 'DELETE',
     });
     return res.json();
