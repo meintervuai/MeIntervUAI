@@ -641,8 +641,8 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
   return (
     <div className={`mx-auto font-sans safe-padding-x ${
       sesiAktif && (modeSimulasi === 'suara' || modeSimulasi === 'video')
-        ? 'max-w-7xl px-3 sm:px-6 py-3 sm:py-5 space-y-4 h-screen md:h-auto overflow-hidden'
-        : 'max-w-5xl px-4 sm:px-6 py-6 sm:py-8 space-y-6 pb-24'
+        ? 'max-w-7xl px-4 sm:px-6 lg:px-8 py-3 sm:py-5 space-y-4 h-screen md:h-auto overflow-hidden'
+        : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 pb-28 md:pb-12'
     }`}>
       {/* Notifikasi Toast Mengambang Standar */}
       {notif && (
