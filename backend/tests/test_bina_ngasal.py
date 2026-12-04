@@ -130,7 +130,8 @@ class TestResponMarah:
     def test_level_1_tegas_dan_kembali_ke_pertanyaan(self):
         deteksi = {"kategori": "MENGELAK", "alasan": "Anda mengelak dan tidak memberikan jawaban atas pertanyaan saya"}
         teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=1)
-        assert teks.startswith("Stop.")
+        assert teks.startswith("Anda mengelak dan tidak memberikan jawaban")
+        assert "peringatan pertama" in teks
         assert "merusak kredibilitas" in teks
         assert PERTANYAAN in teks
         self._cek_format_marah(teks)
@@ -138,22 +139,25 @@ class TestResponMarah:
     def test_level_2_bendera_merah_kedua(self):
         deteksi = {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya tulisan acak tanpa kalimat yang bisa dipahami"}
         teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=2)
-        assert "bendera merah kedua" in teks
+        assert teks.startswith("Ini adalah peringatan kedua")
+        assert "bendera merah" not in teks
         self._cek_format_marah(teks)
 
     def test_level_3_peringatan_terakhir_ke_bukti_cv(self):
         deteksi = {"kategori": "OOT", "alasan": "Jawaban itu di luar konteks wawancara dan tidak menjawab pertanyaan saya"}
         teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=3)
-        assert teks.startswith("Cukup.")
+        assert teks.startswith("Ini adalah peringatan ketiga sekaligus yang terakhir")
         assert "penilaian akhir" in teks
-        assert "tercantum di CV Anda" in teks
+        assert "tercantum dalam CV Anda" in teks
+        assert "bendera merah" not in teks
         self._cek_format_marah(teks)
 
     def test_karangan_ditantang_verifikasi_bukan_diikuti(self):
         deteksi = {"kategori": "KARANGAN", "alasan": "Anda menyebut PT Karya Palsu Sejahtera yang tidak tercantum di CV Anda", "entitas": "PT Karya Palsu Sejahtera"}
         teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=1)
-        assert "tidak tercantum di CV Anda" in teks
-        assert "Kapan persisnya Anda bekerja di PT Karya Palsu Sejahtera" in teks
+        assert "tidak tercantum dalam CV Anda" in teks
+        assert "peringatan pertama" in teks
+        assert "Kapan tepatnya Anda bekerja di PT Karya Palsu Sejahtera" in teks
         assert "pengalaman yang menarik" not in teks.lower()
         self._cek_format_marah(teks)
 
@@ -185,7 +189,7 @@ class TestGerbangDiHasilkanRespon:
             mock_cohere.return_value = "Ikuti cerita kandidat dan lanjutkan dengan hangat?"
             mock_gemini.return_value = "Ikuti cerita kandidat dan lanjutkan dengan hangat?"
             teks = hasilkan_respon_bina("Backend Engineer", "asdfghjkl", RIWAYAT_AWAL, CV_BUDI)
-            assert teks.startswith("Stop.")
+            assert "peringatan pertama" in teks
             assert "merusak kredibilitas" in teks
             assert mock_colab.call_count == 0
             assert mock_cohere.call_count == 0
@@ -200,7 +204,7 @@ class TestGerbangDiHasilkanRespon:
                 RIWAYAT_AWAL,
                 CV_BUDI,
             )
-            assert "tidak tercantum di CV Anda" in teks
+            assert "tidak tercantum dalam CV Anda" in teks
             assert "Ceritanya menarik" not in teks
 
     def test_eskalasi_naik_di_giliran_ngasal_berikutnya(self):
@@ -209,7 +213,8 @@ class TestGerbangDiHasilkanRespon:
             {"pengirim": "pewawancara", "teks": "Stop. Jawaban Anda hanya tulisan acak. Saya tidak akan menilai jawaban ngasal seperti ini, dan di wawancara asli sikap ini langsung merusak kredibilitas Anda. Ceritakan proyek Anda?"},
         ]
         teks = hasilkan_respon_bina("Backend Engineer", "gak tau sih", riwayat, CV_BUDI)
-        assert "bendera merah kedua" in teks
+        assert "peringatan kedua" in teks
+        assert "bendera merah" not in teks
         assert teks.count("?") == 1
 
     def test_jawaban_baik_ditanggapi_mengalir_dari_llm(self):

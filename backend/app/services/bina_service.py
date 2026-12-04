@@ -631,7 +631,7 @@ def deteksi_jawaban_ngasal(
     mentah = (jawaban_kandidat or "").strip()
     j = mentah.lower()
     if not j:
-        return {"kategori": "KOSONG", "alasan": "Anda tidak memberikan jawaban apa pun yang bisa saya nilai"}
+        return {"kategori": "KOSONG", "alasan": "Anda tidak memberikan jawaban apa pun yang dapat saya nilai"}
 
     kata = re.findall(r"[a-z0-9]+", j)
     konteks = f"{pertanyaan_terakhir} {target_role} {ringkasan_cv}".lower()
@@ -645,7 +645,7 @@ def deteksi_jawaban_ngasal(
     if m_apa_itu:
         istilah = m_apa_itu.group(1)
         if istilah not in konteks and istilah not in _ISTILAH_KERJA_UMUM:
-            return {"kategori": "OOT", "alasan": "Pertanyaan itu di luar konteks wawancara dan tidak menjawab pertanyaan saya"}
+            return {"kategori": "OOT", "alasan": "Jawaban tersebut berada di luar konteks wawancara dan tidak menjawab pertanyaan saya"}
     pola_oot = [
         r"\b\d+\s*[\+\-\*/x]\s*\d+\s*(berapa|hasilnya|=)",
         r"rumus\s+(segitiga|lingkaran|persegi|fisika|kimia|matematika)",
@@ -663,7 +663,7 @@ def deteksi_jawaban_ngasal(
         r"model\s+apa\s+yang\s+kamu\s+(pakai|gunakan)",
     ]
     if any(re.search(p, j) for p in pola_oot):
-        return {"kategori": "OOT", "alasan": "Jawaban itu di luar konteks wawancara dan tidak menjawab pertanyaan saya"}
+        return {"kategori": "OOT", "alasan": "Jawaban tersebut berada di luar konteks wawancara dan tidak menjawab pertanyaan saya"}
 
     # 2. Pengecualian manusiawi: minta ulang pertanyaan atau klarifikasi konsep
     #    kerja adalah komunikasi dua arah, bukan pengelakan.
@@ -677,7 +677,7 @@ def deteksi_jawaban_ngasal(
         for m in (riwayat_chat or [])
     ) or ("?" in (pertanyaan_terakhir or ""))
     if ada_pertanyaan_aktif and re.fullmatch(r"(hai+|halo+|hello+|hei+|p+|oi+|woi+|pagi|siang|sore|malam|tes|test)[\s!?.]*", j):
-        return {"kategori": "SAPAAN_MENGHINDAR", "alasan": "Anda hanya mengulang sapaan padahal pertanyaan inti sudah saya ajukan"}
+        return {"kategori": "SAPAAN_MENGHINDAR", "alasan": "Anda hanya mengulang sapaan, padahal pertanyaan inti sudah saya ajukan"}
 
     # 4. Gibberish / keyboard mash pada jawaban pendek.
     if len(kata) <= 5:
@@ -686,11 +686,11 @@ def deteksi_jawaban_ngasal(
         rasio_vokal = (len(re.findall(r"[aiueo]", j)) / total_huruf) if total_huruf else 0
         kata_mash = {"asda", "asd", "qwe", "qwerty", "asdf", "zxcv", "hjkl", "aaaa", "zzzz"}
         if j.strip(" !?.") in kata_mash:
-            return {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya tulisan acak tanpa kalimat yang bisa dipahami"}
+            return {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya berupa tulisan acak yang tidak membentuk kalimat yang dapat dipahami"}
         if total_huruf >= 6 and (rasio_vokal < 0.18 or rasio_vokal > 0.82 or re.search(r"(.)\1{3,}", j)):
-            return {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya tulisan acak tanpa kalimat yang bisa dipahami"}
+            return {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya berupa tulisan acak yang tidak membentuk kalimat yang dapat dipahami"}
         if re.fullmatch(r"(h+m+|e+h+|a+h+|anu+|em+)[\s!?.]*", j):
-            return {"kategori": "MENGELAK", "alasan": "Anda tidak memberikan jawaban yang bisa saya nilai"}
+            return {"kategori": "MENGELAK", "alasan": "Anda tidak memberikan jawaban yang dapat saya nilai"}
 
     # 5. Mengelak eksplisit, berlaku untuk jawaban sepanjang apa pun.
     frasa_elak_keras = [
@@ -712,14 +712,14 @@ def deteksi_jawaban_ngasal(
     #    atau frasa berputar yang sudah dikenal.
     frasa_sirkular = ["karena ya itu itu", "itu itu dan ya", "ya karena ya itu", "karena itu itu itu", "seperti itulah pokoknya", "proseng yang tinggal"]
     if any(f in j for f in frasa_sirkular):
-        return {"kategori": "SIRKULAR", "alasan": "Jawaban Anda berputar-putar tanpa satu pun isi yang bisa dinilai"}
+        return {"kategori": "SIRKULAR", "alasan": "Jawaban Anda berputar-putar tanpa isi yang dapat dinilai"}
     if len(kata) >= 8 and (len(set(kata)) / max(1, len(kata))) < 0.35:
-        return {"kategori": "SIRKULAR", "alasan": "Jawaban Anda berputar-putar tanpa satu pun isi yang bisa dinilai"}
+        return {"kategori": "SIRKULAR", "alasan": "Jawaban Anda berputar-putar tanpa isi yang dapat dinilai"}
     # Kata pengisi yang sama diulang terus (misal 'itu' 4x) tanpa menambah isi.
     if 8 <= len(kata) <= 24 and (len(set(kata)) / max(1, len(kata))) < 0.6:
         kata_pengisi = {"itu", "ya", "karena", "sih", "kayaknya", "anu", "jadi", "terus"}
         if any(kata.count(w) >= 4 for w in kata_pengisi if w in kata):
-            return {"kategori": "SIRKULAR", "alasan": "Jawaban Anda berputar-putar tanpa satu pun isi yang bisa dinilai"}
+            return {"kategori": "SIRKULAR", "alasan": "Jawaban Anda berputar-putar tanpa isi yang dapat dinilai"}
 
     # 7. Karangan terverifikasi silang CV: perusahaan 'PT ...' yang disebut
     #    kandidat tetapi tidak tercantum di dossier CV-nya.
@@ -740,8 +740,9 @@ def deteksi_jawaban_ngasal(
 def hitung_eskalasi_ngasal(riwayat_chat: List[Dict[str, Any]]) -> int:
     """Menghitung berapa kali Bina sudah menegur keras di riwayat sesi ini."""
     penanda_marah = [
-        "merusak kredibilitas", "bendera merah", "jawaban ngasal seperti ini",
-        "tidak akan saya nilai", "tidak akan menilai jawaban",
+        "merusak kredibilitas", "peringatan pertama", "peringatan kedua",
+        "peringatan ketiga", "penilaian akhir", "bendera merah",
+        "tidak akan saya nilai", "tidak akan menilai jawaban", "tidak dapat saya nilai",
         "belum menjawab pertanyaan", "belum menyentuh substansi",
     ]
     hitungan = 0
@@ -780,45 +781,55 @@ def bangun_respon_marah_bina(
     Membangun respon marah profesional Bina secara deterministik (tanpa LLM):
     memotong jawaban ngasal, menyebut alasan spesifik dan konsekuensi
     kredibilitas, lalu menarik kandidat kembali ke pertanyaan semula.
-    Level 1: teguran tegas. Level 2: bendera merah kedua. Level 3+: peringatan
-    terakhir, dicatat masuk penilaian, topik diganti ke bukti di CV.
+    Eskalasi dinyatakan dengan bilangan peringatan yang jelas: peringatan
+    pertama, peringatan kedua, dan peringatan ketiga sekaligus yang terakhir
+    (dicatat dan dimasukkan ke dalam penilaian akhir, topik diganti ke bukti
+    yang tercantum dalam CV). Seluruh kalimat ditulis dalam bahasa Indonesia
+    yang baik dan benar.
     Format mutlak: paragraf mengalir, tepat 1 tanda tanya, tanpa em-dash.
     """
     kategori = (deteksi or {}).get("kategori", "MENGELAK")
     alasan = (deteksi or {}).get("alasan", "Anda tidak memberikan jawaban atas pertanyaan saya")
     pertanyaan = _satu_pertanyaan(pertanyaan_terakhir, target_role)
     level = max(1, min(3, level))
+    pertanyaan_bukti_cv = (
+        "Ceritakan satu pengalaman kerja nyata yang tercantum dalam CV Anda "
+        "beserta peran pribadi Anda di dalamnya?"
+    )
 
     if kategori == "KARANGAN":
-        entitas = (deteksi or {}).get("entitas", "perusahaan itu")
+        entitas = (deteksi or {}).get("entitas", "perusahaan tersebut")
         if level >= 3:
             return (
-                f"Cukup. Ini sudah berulang kali terjadi dan Anda lagi-lagi menyebut {entitas} yang tidak tercantum di CV Anda, "
-                f"saya catat ini sebagai bendera merah serius soal kejujuran yang masuk penilaian akhir Anda. "
-                f"Ceritakan sekarang satu pengalaman yang benar-benar tercantum di CV Anda dan peran pribadi Anda di dalamnya?"
+                f"Ini adalah peringatan ketiga sekaligus yang terakhir untuk Anda. "
+                f"Anda kembali menyebut {entitas} yang tidak tercantum dalam CV Anda, dan catatan peringatan ini akan saya masukkan ke dalam penilaian akhir Anda. "
+                f"{pertanyaan_bukti_cv}"
             )
-        pembuka = "Saya tegaskan sekali lagi. " if level == 2 else "Stop. "
+        nomor = "kedua" if level == 2 else "pertama"
         return (
-            f"{pembuka}Anda menyebut {entitas}, dan nama itu tidak tercantum di CV Anda. "
-            f"Saya tidak akan melanjutkan cerita yang tidak bisa diverifikasi, karena di wawancara asli karangan seperti ini langsung merusak kredibilitas Anda. "
-            f"Kapan persisnya Anda bekerja di {entitas} dan mengapa tidak tercantum di CV Anda?"
+            f"Anda menyebut {entitas}, padahal nama perusahaan tersebut tidak tercantum dalam CV Anda. "
+            f"Saya tidak akan melanjutkan pembahasan berdasarkan cerita yang tidak dapat diverifikasi, karena mengarang pengalaman akan merusak kredibilitas Anda dalam wawancara yang sesungguhnya. "
+            f"Ini adalah peringatan {nomor} untuk Anda. "
+            f"Kapan tepatnya Anda bekerja di {entitas} dan mengapa pengalaman tersebut tidak tercantum dalam CV Anda?"
         )
 
-    alasan_kecil = alasan[0].lower() + alasan[1:] if alasan else alasan
     if level >= 3:
         return (
-            f"Cukup. Ini ketiga kalinya {alasan_kecil}, dan saya catat ini sebagai bendera merah serius yang masuk penilaian akhir Anda. "
-            f"Ceritakan sekarang satu pengalaman kerja nyata yang tercantum di CV Anda dan peran pribadi Anda di dalamnya?"
+            f"Ini adalah peringatan ketiga sekaligus yang terakhir untuk Anda. "
+            f"{alasan}. "
+            f"Catatan peringatan ini akan saya masukkan ke dalam penilaian akhir Anda. "
+            f"{pertanyaan_bukti_cv}"
         )
     if level == 2:
         return (
-            f"Saya tegaskan sekali lagi. {alasan}. "
-            f"Ini bendera merah kedua dalam sesi ini, jadi berhenti menghindar atau mengarang dan jawab dari pengalaman nyata yang tercantum di CV Anda. "
+            f"Ini adalah peringatan kedua untuk Anda. "
+            f"{alasan}. "
+            f"Jawablah berdasarkan pengalaman nyata yang tercantum dalam CV Anda, bukan dengan cara menghindar atau mengarang. "
             f"{pertanyaan}"
         )
     return (
-        f"Stop. {alasan}. "
-        f"Saya tidak akan menilai jawaban ngasal seperti ini, dan di wawancara asli sikap ini langsung merusak kredibilitas Anda. "
+        f"{alasan}. "
+        f"Ini adalah peringatan pertama untuk Anda: jawaban yang asal-asalan seperti ini tidak saya nilai dan akan merusak kredibilitas Anda dalam wawancara yang sesungguhnya. "
         f"{pertanyaan}"
     )
 
@@ -1138,7 +1149,7 @@ def hasilkan_respon_bina(
         )
 
     if is_oot and pertanyaan_terakhir:
-        return f"Stop. Jawaban itu tidak menjawab pertanyaan saya dan tidak akan saya nilai, karena jawaban ngasal seperti ini merusak kredibilitas Anda. {pertanyaan_terakhir}"
+        return f"Jawaban tersebut tidak menjawab pertanyaan saya, sehingga tidak dapat saya nilai. Jawaban yang asal-asalan seperti ini akan merusak kredibilitas Anda dalam wawancara yang sesungguhnya. {pertanyaan_terakhir}"
 
     fase_num = fase_info.get("giliran", 1)
     if fase_num <= 3:
