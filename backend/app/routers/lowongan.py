@@ -132,11 +132,8 @@ async def ambil_rekomendasi_lowongan(pengguna_id: str):
         print("[Lowongan] Info: Gagal membaca simulasi untuk rekomendasi:", e)
 
     katalog = ambil_katalog_lowongan_tersimpan()
-    kw_cv = target_role_cv if target_role_cv else "Accounting Finance"
-    kw_sim = peran_simulasi if peran_simulasi else (target_role_cv or "Finance Auditor")
-
-    jobs_cv = _cocokkan_katalog_dengan_peran(katalog, kw_cv, limit=8)
-    jobs_sim = _cocokkan_katalog_dengan_peran(katalog, kw_sim, limit=8)
+    jobs_cv = _cocokkan_katalog_dengan_peran(katalog, target_role_cv, limit=8) if target_role_cv.strip() else []
+    jobs_sim = _cocokkan_katalog_dengan_peran(katalog, peran_simulasi, limit=8) if peran_simulasi.strip() else []
 
     rekomendasi_cv = []
     for item in jobs_cv:

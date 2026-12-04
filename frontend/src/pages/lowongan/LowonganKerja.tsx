@@ -52,7 +52,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
   const BOOKMARK_KEY = `intervu_lowongan_bookmarks_${PENGGUNA_ID}`;
 
   // State Utama
-  const [tabFilter, setTabFilter] = useState<'semua' | 'cv' | 'simulasi' | 'bookmark'>('semua');
+  const [hanyaBookmark, setHanyaBookmark] = useState(false);
   const [daftarLowongan, setDaftarLowongan] = useState<LowonganItem[]>(() => {
     try {
       const c = localStorage.getItem(CACHE_KEY);
@@ -150,18 +150,15 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
     }
   };
 
+  const cvJobIds = useMemo(() => new Set(rekomendasiCv.map((j) => j.id)), [rekomendasiCv]);
+  const simJobIds = useMemo(() => new Set(rekomendasiSimulasi.map((j) => j.id)), [rekomendasiSimulasi]);
+
   // Komputasi Daftar Lowongan Terfilter
   const daftarTampil = useMemo(() => {
-    let list: LowonganItem[] = [];
+    let list: LowonganItem[] = daftarLowongan;
 
-    if (tabFilter === 'cv') {
-      list = rekomendasiCv.length > 0 ? rekomendasiCv : daftarLowongan;
-    } else if (tabFilter === 'simulasi') {
-      list = rekomendasiSimulasi.length > 0 ? rekomendasiSimulasi : daftarLowongan;
-    } else if (tabFilter === 'bookmark') {
-      list = daftarLowongan.filter((item) => bookmarkIds.includes(item.id));
-    } else {
-      list = daftarLowongan;
+    if (hanyaBookmark) {
+      list = list.filter((item) => bookmarkIds.includes(item.id));
     }
 
     // Filter Kata Kunci
@@ -187,12 +184,12 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
     }
 
     return list;
-  }, [tabFilter, daftarLowongan, rekomendasiCv, rekomendasiSimulasi, bookmarkIds, kataKunci, filterSumber, filterTipeKerja]);
+  }, [hanyaBookmark, daftarLowongan, bookmarkIds, kataKunci, filterSumber, filterTipeKerja]);
 
   // Reset ke halaman 1 setiap kali filter atau kata kunci berubah
   useEffect(() => {
     setHalamanAktif(1);
-  }, [tabFilter, kataKunci, filterSumber, filterTipeKerja]);
+  }, [hanyaBookmark, kataKunci, filterSumber, filterTipeKerja]);
 
   // Perhitungan Pagination
   const totalHalaman = Math.max(1, Math.ceil(daftarTampil.length / ITEM_PER_HALAMAN));
@@ -233,79 +230,9 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
         />
       )}
 
-      {/* Baris Kontrol: Tab Filter Pill & Search Bar */}
+      {/* Baris Kontrol: Search Bar, Filter Tipe Kerja, Filter Bookmark & Portal */}
       <div className="space-y-4">
-        {/* Tab Filter Utama (Horizontal Scroll pada Mobile) */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none snap-x">
-          <button
-            type="button"
-            onClick={() => setTabFilter('semua')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[42px] cursor-pointer shrink-0 snap-start flex items-center gap-1.5 border ${
-              tabFilter === 'semua'
-                ? 'bg-stone-900 text-white border-stone-900 shadow-xs'
-                : 'bg-white text-stone-600 hover:text-stone-900 border-stone-200/80'
-            }`}
-          >
-            <span>{t.lowongan.filterSemua}</span>
-            <span className="text-[11px] font-semibold opacity-80">
-              ({daftarLowongan.length})
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTabFilter('cv')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[42px] cursor-pointer shrink-0 snap-start flex items-center gap-1.5 border ${
-              tabFilter === 'cv'
-                ? 'bg-orange-700 text-white border-orange-700 shadow-xs'
-                : 'bg-white text-stone-600 hover:text-orange-700 border-stone-200/80'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>{t.lowongan.filterCv}</span>
-            {rekomendasiCv.length > 0 && (
-              <span className="text-[11px] font-semibold opacity-80">
-                ({rekomendasiCv.length})
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTabFilter('simulasi')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[42px] cursor-pointer shrink-0 snap-start flex items-center gap-1.5 border ${
-              tabFilter === 'simulasi'
-                ? 'bg-orange-700 text-white border-orange-700 shadow-xs'
-                : 'bg-white text-stone-600 hover:text-orange-700 border-stone-200/80'
-            }`}
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>{t.lowongan.filterSimulasi}</span>
-            {rekomendasiSimulasi.length > 0 && (
-              <span className="text-[11px] font-semibold opacity-80">
-                ({rekomendasiSimulasi.length})
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTabFilter('bookmark')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[42px] cursor-pointer shrink-0 snap-start flex items-center gap-1.5 border ${
-              tabFilter === 'bookmark'
-                ? 'bg-stone-900 text-white border-stone-900 shadow-xs'
-                : 'bg-white text-stone-600 hover:text-stone-900 border-stone-200/80'
-            }`}
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            <span>{t.lowongan.filterBookmark}</span>
-            <span className="text-[11px] font-semibold opacity-80">
-              ({bookmarkIds.length})
-            </span>
-          </button>
-        </div>
-
-        {/* Input Pencarian + Chip Tipe Kerja (Sejajar) & Portal Sumber (Dijabarkan) */}
+        {/* Input Pencarian + Tombol Tipe Kerja + Tombol Bookmark & Portal Sumber */}
         <div className="space-y-2.5">
           <div className="flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
@@ -379,6 +306,26 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                 </div>
               )}
             </div>
+
+            {/* Tombol Filter Bookmark di Samping Tipe Kerja */}
+            <button
+              type="button"
+              onClick={() => setHanyaBookmark((prev) => !prev)}
+              aria-label={t.lowongan.filterBookmark}
+              aria-pressed={hanyaBookmark}
+              title={`${t.lowongan.filterBookmark} (${bookmarkIds.length})`}
+              className={`w-[44px] h-[44px] rounded-xl border flex items-center justify-center transition-colors cursor-pointer bg-white shrink-0 ${
+                hanyaBookmark
+                  ? 'border-orange-600 text-orange-700'
+                  : 'border-stone-300 text-stone-600 hover:border-stone-400 hover:text-stone-900'
+              }`}
+            >
+              {hanyaBookmark ? (
+                <BookmarkCheck className="w-4 h-4 fill-orange-600 text-orange-700" />
+              ) : (
+                <Bookmark className="w-4 h-4" />
+              )}
+            </button>
           </div>
 
           {/* Portal Sumber (Dijabarkan) */}
@@ -413,31 +360,6 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
           </div>
         </div>
       </div>
-
-      {/* Banner Konteks Khusus (Jika tab rekomendasi CV atau Simulasi aktif) */}
-      {tabFilter === 'cv' && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50 to-orange-50 border border-orange-200/90 text-stone-800 space-y-1 shadow-2xs">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-orange-900 uppercase tracking-wider">
-            <FileText className="w-4 h-4 text-orange-600" />
-            <span>{t.lowongan.bannerCvJudul}</span>
-          </div>
-          <p className="text-xs text-stone-600 leading-relaxed">
-            {t.lowongan.bannerCvDesc}
-          </p>
-        </div>
-      )}
-
-      {tabFilter === 'simulasi' && (
-        <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-200/90 text-stone-800 space-y-1 shadow-2xs">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-amber-900 uppercase tracking-wider">
-            <TrendingUp className="w-4 h-4 text-orange-600" />
-            <span>{t.lowongan.bannerSimulasiJudul}</span>
-          </div>
-          <p className="text-xs text-stone-600 leading-relaxed">
-            {t.lowongan.bannerSimulasiDesc}
-          </p>
-        </div>
-      )}
 
       {/* DAFTAR KARTU LOWONGAN ATAU SKELETON */}
       {sedangMemuat ? (
@@ -480,7 +402,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                 setKataKunci('');
                 setFilterSumber('semua');
                 setFilterTipeKerja('semua');
-                setTabFilter('semua');
+                setHanyaBookmark(false);
               }}
               className="px-5 py-2.5 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-xs font-bold transition-all min-h-[44px] cursor-pointer"
             >
@@ -511,6 +433,24 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                         <span className="text-[10px] font-semibold text-stone-600">
                           {loker.tipe_kerja}
                         </span>
+                        {cvJobIds.has(loker.id) && (
+                          <span
+                            title="Sesuai CV Anda"
+                            className="inline-flex items-center gap-0.5 text-[10px] font-bold text-orange-700 ml-1"
+                          >
+                            <FileText className="w-3 h-3 shrink-0" />
+                            <span>CV</span>
+                          </span>
+                        )}
+                        {simJobIds.has(loker.id) && (
+                          <span
+                            title="Sesuai Hasil Simulasi"
+                            className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 ml-1"
+                          >
+                            <TrendingUp className="w-3 h-3 shrink-0" />
+                            <span>Simulasi</span>
+                          </span>
+                        )}
                       </div>
 
                       <button
