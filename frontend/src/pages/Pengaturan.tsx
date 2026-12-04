@@ -901,7 +901,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
 
   if (sedangMemuatData) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 lg:py-10 space-y-0 lg:space-y-6 pb-28 md:pb-12 safe-padding-x font-sans animate-pulse">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 lg:py-10 space-y-0 lg:space-y-6 pb-28 md:pb-12 safe-padding-x font-sans animate-pulse">
         {/* Skeleton Header */}
         <div className="hidden lg:block pb-4 border-b border-stone-200">
           <div className="w-56 h-7 bg-stone-200 rounded-lg" />
@@ -946,7 +946,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 lg:py-10 space-y-0 lg:space-y-6 pb-28 md:pb-12 safe-padding-x font-sans">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 lg:py-10 space-y-0 lg:space-y-6 pb-28 md:pb-12 safe-padding-x font-sans">
       {/* Toast Notification (Melayang Anti Layout Shift) */}
       {notifikasi && (
         <NotifikasiToast
