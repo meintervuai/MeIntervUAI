@@ -6,11 +6,9 @@
 // - TextRoomChat: Dialog tertulis mengalir adaptif STAR/CAR dengan micro-feedback
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { NotifikasiToast } from '../../components/ui/NotifikasiToast';
 import { api } from '../../services/api';
 import { useBahasa } from '../../i18n';
-import { ArrowLeft } from 'lucide-react';
 import { PesanChat, ModeSimulasiTipe } from './komponen/types';
 import { FormPersiapanSimulasi } from './komponen/FormPersiapanSimulasi';
 import { VoiceRoomDedicated } from './komponen/VoiceRoomDedicated';
@@ -22,7 +20,6 @@ import { adaptasiRiwayatChatKeEvaluasi, hitungMetrikTelemetri } from './komponen
 
 export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => {
   const { t } = useBahasa();
-  const navigate = useNavigate();
 
   // Inisialisasi dari cache lokal browser (Stale-While-Revalidate: FE-07 / UX-17)
   const CACHE_KEY = `intervu_simulasi_kelayakan_${pengguna?.pengguna_id || 'guest'}`;
@@ -656,57 +653,41 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
         />
       )}
 
-      {/* Header Halaman Simulasi */}
-      <div className="flex items-start sm:items-center justify-between gap-3 pb-3 border-b border-stone-200">
-        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+      {/* Bar Kontrol Sesi Aktif (Hanya tampil saat wawancara berlangsung) */}
+      {sesiAktif && (
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-stone-200">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-base sm:text-lg font-extrabold text-stone-900 tracking-tight leading-snug">
+              {`Sesi Wawancara Aktif: ${targetRole}`}
+            </h1>
+          </div>
           <button
             type="button"
-            onClick={() => navigate('/')}
-            className="p-2 rounded-xl border border-stone-300 text-stone-700 hover:border-stone-400 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer shrink-0 bg-white"
-            title="Kembali ke Beranda"
+            onClick={tanganiAkhiriSesi}
+            className="px-3.5 py-2 rounded-xl border border-rose-300 bg-white hover:border-rose-400 text-rose-700 text-xs font-extrabold transition-colors min-h-[44px] flex items-center justify-center cursor-pointer shrink-0"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <span>{t.simulasiWawancara.akhiriSesi}</span>
           </button>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-base sm:text-xl font-extrabold text-stone-900 tracking-tight leading-snug">
-              {t.simulasiWawancara.judulHalaman}
-            </h1>
-            <p className="text-xs text-stone-600 leading-snug mt-0.5">
-              {sesiAktif ? `Sesi Wawancara Aktif: ${targetRole}` : t.simulasiWawancara.subjudulHalaman}
-            </p>
-          </div>
         </div>
-
-        {sesiAktif && (
-          <div className="flex items-center shrink-0">
-            <button
-              type="button"
-              onClick={tanganiAkhiriSesi}
-              className="px-3.5 py-2 rounded-xl border border-rose-300 bg-white hover:border-rose-400 text-rose-700 text-xs font-extrabold transition-colors min-h-[44px] flex items-center justify-center cursor-pointer"
-            >
-              <span>{t.simulasiWawancara.akhiriSesi}</span>
-            </button>
-          </div>
-        )}
-      </div>
+      )}
 
       {/* TAMPILAN BERDASARKAN STATUS SESI & FORMAT */}
       {!sesiAktif ? (
         tabAktif === 'histori' ? (
           <div className="space-y-6">
             {/* Switcher Tab Navigasi */}
-            <div className="flex items-center gap-2 p-1 bg-stone-100/90 rounded-2xl w-fit border border-stone-200/80 shadow-2xs">
+            <div className="flex items-center gap-6 border-b border-stone-200">
               <button
                 type="button"
                 onClick={() => setTabAktif('persiapan')}
-                className="px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] cursor-pointer text-stone-600 hover:text-stone-900"
+                className="pb-3 text-xs sm:text-sm font-semibold transition-colors min-h-[44px] cursor-pointer text-stone-600 hover:text-stone-900 border-b-2 border-transparent"
               >
                 {t.simulasiWawancara.tabPersiapan}
               </button>
               <button
                 type="button"
                 onClick={() => setTabAktif('histori')}
-                className="px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] cursor-pointer bg-white text-stone-900 shadow-xs border border-stone-200/60"
+                className="pb-3 text-xs sm:text-sm font-bold transition-colors min-h-[44px] cursor-pointer text-orange-800 border-b-2 border-orange-700"
               >
                 {t.simulasiWawancara.tabHistori}
               </button>
