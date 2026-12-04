@@ -16,6 +16,7 @@ from app.services.bina_service import (
     hitung_eskalasi_ngasal,
     hasilkan_respon_bina,
     evaluasi_biner_relevansi_kerja,
+    evaluasi_skor_wawancara_4pilar,
     ekstraksi_ringkasan_cv_untuk_bina,
 )
 from app.services.bina_colab_client import panggil_bina_colab
@@ -325,6 +326,66 @@ class TestResponSesuaiMode:
         assert "MODE INTERAKSI: Video tatap muka." in prompt_video
         prompt_teks = bangun_system_prompt_bina("Backend Engineer", DOSSIER_BUDI, mode="teks")
         assert "MODE INTERAKSI: Teks tertulis." in prompt_teks
+
+
+class TestEvaluasiSesuaiMode:
+    """Penilaian akhir Bina wajib sadar mode: dimensi khusus per mode, bobot
+    berbeda, bahasa tubuh video hanya dari telemetri nyata, dan peringatan
+    selama sesi mengurangi skor keseluruhan."""
+
+    RIWAYAT_BAGUS = [
+        {"pengirim": "pewawancara", "teks": "Ceritakan pencapaian Anda?"},
+        {"pengirim": "kandidat", "teks": "Saya memimpin migrasi database SQL dan throughput naik 300 persen dengan keputusan prioritas yang taktis."},
+        {"pengirim": "kandidat", "teks": "Saya mengembangkan API pembayaran dan menyelesaikan insiden produksi dengan solusi yang terukur."},
+    ]
+
+    def test_mode_teks_dimensi_komunikasi_tertulis(self):
+        hasil = evaluasi_skor_wawancara_4pilar(self.RIWAYAT_BAGUS, "Backend Engineer", mode="teks")
+        assert hasil["mode"] == "teks"
+        assert hasil["label_dimensi_mode"] == "Komunikasi Tertulis"
+        assert hasil["dimensi_mode_dinilai"] is True
+        assert isinstance(hasil["skor_dimensi_mode"], int)
+        assert "jawaban tertulis" in hasil["kutipan_bina"]
+
+    def test_mode_suara_dimensi_vokal(self):
+        hasil = evaluasi_skor_wawancara_4pilar(self.RIWAYAT_BAGUS, "Backend Engineer", mode="suara")
+        assert hasil["label_dimensi_mode"] == "Artikulasi dan Kejelasan Vokal"
+        assert "artikulasi dan kejelasan vokal" in hasil["kutipan_bina"]
+
+    def test_mode_suara_filler_menurunkan_skor_vokal(self):
+        riwayat = [
+            {"pengirim": "kandidat", "teks": "eee jadi anu saya itu eee hmm mengerjakan eee proyek anu yang eee cukup besar eee bersama tim."},
+            {"pengirim": "kandidat", "teks": "eee lalu anu hasilnya eee hmm lumayan eee baik anu untuk perusahaan."},
+        ]
+        bersih = evaluasi_skor_wawancara_4pilar(self.RIWAYAT_BAGUS, "Backend Engineer", mode="suara")
+        berfiller = evaluasi_skor_wawancara_4pilar(riwayat, "Backend Engineer", mode="suara")
+        assert berfiller["skor_dimensi_mode"] < bersih["skor_dimensi_mode"]
+
+    def test_mode_video_tanpa_telemetri_tidak_dinilai(self):
+        hasil = evaluasi_skor_wawancara_4pilar(self.RIWAYAT_BAGUS, "Backend Engineer", mode="video")
+        assert hasil["label_dimensi_mode"] == "Bahasa Tubuh dan Kontak Mata"
+        assert hasil["skor_dimensi_mode"] is None
+        assert hasil["dimensi_mode_dinilai"] is False
+        assert "tidak dihitung karena data telemetri kamera tidak tersedia" in hasil["kutipan_bina"]
+
+    def test_mode_video_dengan_telemetri_dinilai(self):
+        hasil = evaluasi_skor_wawancara_4pilar(
+            self.RIWAYAT_BAGUS, "Backend Engineer", mode="video",
+            telemetri={"kontak_mata_rata_rata": 80, "skor_postur": 70},
+        )
+        assert hasil["dimensi_mode_dinilai"] is True
+        assert hasil["skor_dimensi_mode"] == 75
+
+    def test_peringatan_mengurangi_skor_keseluruhan(self):
+        riwayat_dengan_peringatan = self.RIWAYAT_BAGUS + [
+            {"pengirim": "pewawancara", "teks": "Ucapan Anda tidak membentuk kalimat yang dapat saya pahami. Ini adalah peringatan pertama untuk Anda: jawaban yang asal-asalan seperti ini tidak saya nilai."},
+            {"pengirim": "pewawancara", "teks": "Ini adalah peringatan kedua untuk Anda."},
+        ]
+        tanpa = evaluasi_skor_wawancara_4pilar(self.RIWAYAT_BAGUS, "Backend Engineer", mode="teks")
+        dengan = evaluasi_skor_wawancara_4pilar(riwayat_dengan_peringatan, "Backend Engineer", mode="teks")
+        assert dengan["jumlah_peringatan"] == 2
+        assert dengan["skor_keseluruhan"] == tanpa["skor_keseluruhan"] - 10
+        assert "2 peringatan" in dengan["kutipan_bina"]
 
 
 class TestColabClient:

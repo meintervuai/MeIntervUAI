@@ -1262,10 +1262,83 @@ def tanggapi_jawaban_kandidat(
     """
     return hasilkan_respon_bina(target_role, jawaban_kandidat, riwayat_chat, cv_data, is_oot, mode=mode)
 
+def _skor_dimensi_mode(
+    mode_norm: str,
+    pesan_kandidat: List[str],
+    telemetri: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """
+    Menghitung skor dimensi khusus mode interaksi:
+    - teks  -> Komunikasi Tertulis (struktur kalimat, kelengkapan, bebas ngasal)
+    - suara -> Artikulasi dan Kejelasan Vokal (dinilai dari transkrip ucapan:
+               kata pengisi, kelengkapan kalimat, bebas ngasal)
+    - video -> Bahasa Tubuh dan Kontak Mata (HANYA dari telemetri kamera yang
+               benar-benar diberikan; tanpa telemetri dimensi ini tidak
+               dinilai dan skornya None, bukan angka karangan)
+    """
+    if mode_norm == "video":
+        label = "Bahasa Tubuh dan Kontak Mata"
+        if telemetri:
+            kandidat_skor = []
+            for kunci in ("skor_bahasa_tubuh", "bahasa_tubuh", "skor_telemetri"):
+                if isinstance(telemetri.get(kunci), (int, float)):
+                    kandidat_skor.append(float(telemetri[kunci]))
+                    break
+            for kunci in ("kontak_mata_rata_rata", "kontak_mata", "eye_contact"):
+                if isinstance(telemetri.get(kunci), (int, float)):
+                    kandidat_skor.append(float(telemetri[kunci]))
+                    break
+            for kunci in ("skor_postur", "postur"):
+                if isinstance(telemetri.get(kunci), (int, float)):
+                    kandidat_skor.append(float(telemetri[kunci]))
+                    break
+            if kandidat_skor:
+                skor = round(sum(kandidat_skor) / len(kandidat_skor))
+                return {"skor": min(95, max(10, skor)), "label": label, "dinilai": True}
+        return {"skor": None, "label": label, "dinilai": False}
+
+    total_kata = sum(len(p.split()) for p in pesan_kandidat)
+    jumlah_jawaban = max(1, len(pesan_kandidat))
+    rata_kata = total_kata / jumlah_jawaban
+    jumlah_ngasal = sum(
+        1 for p in pesan_kandidat
+        if deteksi_jawaban_ngasal(p, pertanyaan_terakhir="", target_role="")
+    )
+
+    if mode_norm == "suara":
+        label = "Artikulasi dan Kejelasan Vokal"
+        skor = 70
+        teks_gabung = " ".join(pesan_kandidat).lower()
+        jumlah_filler = len(re.findall(r"\b(eee+|hmm+|anu|eh|apa ya|gitu sih|kayak gitu)\b", teks_gabung))
+        rasio_filler = jumlah_filler / max(1, total_kata)
+        if rasio_filler > 0.05:
+            skor -= 18
+        elif rasio_filler > 0.02:
+            skor -= 10
+    else:
+        label = "Komunikasi Tertulis"
+        skor = 68
+        jawaban_utuh = sum(1 for p in pesan_kandidat if p.strip().endswith((".", "?", "!")))
+        if pesan_kandidat and (jawaban_utuh / jumlah_jawaban) >= 0.5:
+            skor += 6
+
+    if rata_kata >= 20:
+        skor += 12 if mode_norm == "suara" else 10
+    elif rata_kata >= 12:
+        skor += 5
+    elif rata_kata < 6:
+        skor -= 14
+    skor -= min(24, jumlah_ngasal * 8)
+
+    return {"skor": min(95, max(15, skor)), "label": label, "dinilai": True}
+
+
 def evaluasi_skor_wawancara_4pilar(
     riwayat_chat: List[Dict[str, Any]],
     target_role: str,
-    ringkasan_cv: str = ""
+    ringkasan_cv: str = "",
+    mode: Optional[str] = "teks",
+    telemetri: Optional[Dict[str, Any]] = None
 ) -> Dict[str, Any]:
     """
     Fungsi 4 (Menilai / Scoring): Menghasilkan evaluasi holistik 4 dimensi sesuai 4 praktisi HR:
@@ -1273,15 +1346,35 @@ def evaluasi_skor_wawancara_4pilar(
     2. Skor Keaslian & Sikap Taktis (Authenticity Score - Eza Hazami)
     3. Skor Validitas Teknis & Resiliensi (Technical Validity & Resilience - Yova & Ridha)
     4. Skor Kepemimpinan Operasional (Operational Leadership & Governance - Apri Rokhyadi)
+
+    Penyesuaian mode interaksi (teks / suara / video):
+    - Setiap mode memiliki dimensi khusus (`_skor_dimensi_mode`): komunikasi
+      tertulis untuk teks, artikulasi vokal untuk suara, dan bahasa tubuh
+      untuk video (video hanya dinilai jika telemetri kamera diberikan).
+    - Bobot skor keseluruhan: teks = 85% rata-rata 4 pilar + 15% dimensi mode;
+      suara = 80% + 20% dimensi vokal; video = 80% + 20% dimensi bahasa tubuh
+      (tanpa telemetri, video kembali ke rata-rata 4 pilar).
+    - Setiap peringatan yang dikeluarkan Bina selama sesi (jawaban ngasal /
+      karangan) mengurangi skor keseluruhan sebesar 5 poin, maksimal 15 poin.
     """
+    mode_norm = normalisasi_mode_respon(mode)
+    jumlah_peringatan = hitung_eskalasi_ngasal(riwayat_chat)
+    penalti_peringatan = min(15, jumlah_peringatan * 5)
+
     pesan_kandidat = [m.get("teks", "").strip() for m in riwayat_chat if m.get("pengirim") in ["kandidat", "user"]]
     if not pesan_kandidat:
+        dimensi_kosong = _skor_dimensi_mode(mode_norm, [], telemetri)
         return {
             "skor_keseluruhan": 70,
             "skor_dampak_car": 70,
             "skor_keaslian_taktis": 70,
             "skor_validitas_teknis": 70,
             "skor_kepemimpinan_krisis": 70,
+            "mode": mode_norm,
+            "label_dimensi_mode": dimensi_kosong["label"],
+            "skor_dimensi_mode": dimensi_kosong["skor"],
+            "dimensi_mode_dinilai": dimensi_kosong["dinilai"],
+            "jumlah_peringatan": jumlah_peringatan,
             "kutipan_bina": f"Evaluasi kompetensi untuk posisi {target_role} siap dilakukan.",
         }
 
@@ -1316,15 +1409,43 @@ def evaluasi_skor_wawancara_4pilar(
     if ada_pengelak:
         skor_kepemimpinan = max(30, skor_kepemimpinan - 30)
 
-    skor_total = round((skor_car + skor_keaslian + skor_validitas + skor_kepemimpinan) / 4)
+    skor_car = min(95, max(10, skor_car))
+    skor_keaslian = min(95, max(10, skor_keaslian))
+    skor_validitas = min(95, max(10, skor_validitas))
+    skor_kepemimpinan = min(95, max(10, skor_kepemimpinan))
+    rata_pilar = (skor_car + skor_keaslian + skor_validitas + skor_kepemimpinan) / 4
+
+    dimensi = _skor_dimensi_mode(mode_norm, pesan_kandidat, telemetri)
+    if dimensi["dinilai"] and dimensi["skor"] is not None:
+        if mode_norm == "teks":
+            skor_total = round(0.85 * rata_pilar + 0.15 * dimensi["skor"])
+        else:
+            skor_total = round(0.80 * rata_pilar + 0.20 * dimensi["skor"])
+    else:
+        skor_total = round(rata_pilar)
+    skor_total = min(95, max(10, skor_total - penalti_peringatan))
+
+    if mode_norm == "teks":
+        kutipan = f"Evaluasi kompetensi {target_role} pada mode teks dinilai dari substansi dan kejelasan jawaban tertulis Anda, berdasarkan 4 pilar praktisi HR MeIntervUAI."
+    elif mode_norm == "suara":
+        kutipan = f"Evaluasi kompetensi {target_role} pada mode suara dinilai dari substansi jawaban serta artikulasi dan kejelasan vokal Anda, berdasarkan 4 pilar praktisi HR MeIntervUAI."
+    else:
+        kutipan = f"Evaluasi kompetensi {target_role} pada mode video dinilai dari substansi jawaban serta bahasa tubuh dan kontak mata Anda di depan kamera, berdasarkan 4 pilar praktisi HR MeIntervUAI."
+    if mode_norm == "video" and not dimensi["dinilai"]:
+        kutipan += " Skor bahasa tubuh tidak dihitung karena data telemetri kamera tidak tersedia."
+    if jumlah_peringatan > 0:
+        kutipan += f" Selama sesi ini Anda menerima {jumlah_peringatan} peringatan atas jawaban yang tidak dapat dinilai, dan hal itu telah mengurangi skor keseluruhan Anda."
 
     return {
         "skor_keseluruhan": skor_total,
-        "skor_dampak_car": min(95, max(10, skor_car)),
-        "skor_keaslian_taktis": min(95, max(10, skor_keaslian)),
-        "skor_validitas_teknis": min(95, max(10, skor_validitas)),
-        "skor_kepemimpinan_krisis": min(95, max(10, skor_kepemimpinan)),
-        "kutipan_bina": f"Evaluasi kompetensi {target_role} dinilai berbasis 4 pilar praktisi HR MeIntervUAI."
+        "skor_dampak_car": skor_car,
+        "skor_keaslian_taktis": skor_keaslian,
+        "skor_validitas_teknis": skor_validitas,
+        "skor_kepemimpinan_krisis": skor_kepemimpinan,
+        "mode": mode_norm,
+        "label_dimensi_mode": dimensi["label"],
+        "skor_dimensi_mode": dimensi["skor"],
+        "dimensi_mode_dinilai": dimensi["dinilai"],
+        "jumlah_peringatan": jumlah_peringatan,
+        "kutipan_bina": kutipan
     }
-
-

@@ -267,9 +267,47 @@ export function getDaftarPertanyaanEvaluasiDefault(bahasa: 'id' | 'en' = 'id'): 
   ];
 }
 
+export type ModeEvaluasi = 'teks' | 'suara' | 'video';
+
+export function normalisasiModeEvaluasi(mode?: string): ModeEvaluasi {
+  if (mode === 'video' || mode === 'vid') return 'video';
+  if (mode === 'suara' || mode === 'audio' || mode === 'voice') return 'suara';
+  return 'teks';
+}
+
+// Skor artikulasi vokal mode suara, dihitung jujur dari transkrip ucapan:
+// kata pengisi (filler), kelengkapan jawaban, dan jumlah jawaban yang gagal.
+export function hitungSkorArtikulasiVokal(daftarSoal: EvaluasiPertanyaanItem[]): number {
+  const jawaban = daftarSoal.map((q) => (q.jawabanKandidat || '').toLowerCase()).filter(Boolean);
+  if (jawaban.length === 0) return 60;
+  const totalKata = jawaban.reduce((acc, j) => acc + j.split(/\s+/).filter(Boolean).length, 0);
+  const gabung = jawaban.join(' ');
+  const jumlahFiller = (gabung.match(/\b(eee+|hmm+|anu|eh|apa ya|gitu sih)\b/g) || []).length;
+  const rasioFiller = jumlahFiller / Math.max(1, totalKata);
+  let skor = 74;
+  const rataKata = totalKata / jawaban.length;
+  if (rataKata >= 20) skor += 10;
+  else if (rataKata >= 12) skor += 5;
+  else if (rataKata < 6) skor -= 14;
+  if (rasioFiller > 0.05) skor -= 18;
+  else if (rasioFiller > 0.02) skor -= 10;
+  const jumlahJawabanLemah = daftarSoal.filter((q) => q.skor < 30).length;
+  skor -= Math.min(20, jumlahJawabanLemah * 10);
+  return Math.min(95, Math.max(15, Math.round(skor)));
+}
+
+// Pilar keempat mode teks adalah Kepemimpinan & Tata Kelola (bukan bahasa
+// tubuh): diturunkan dari isi jawaban tertulis kandidat.
+export function hitungSkorKepemimpinanTeks(daftarSoal: EvaluasiPertanyaanItem[], avgSkor: number): number {
+  const gabung = daftarSoal.map((q) => (q.jawabanKandidat || '').toLowerCase()).join(' ');
+  const jumlahKataKunci = (gabung.match(/(memimpin|keputusan|prioritas|bertanggung jawab|inisiatif|strategi|delegasi|risiko|solusi)/g) || []).length;
+  return Math.min(95, Math.max(10, Math.round(avgSkor - 2 + Math.min(12, jumlahKataKunci * 3))));
+}
+
 export function hitungMetrikTelemetri(
   daftarSoal: EvaluasiPertanyaanItem[],
-  inputKandidat?: SkorTelemetriInput
+  inputKandidat?: SkorTelemetriInput,
+  mode?: string
 ): {
   skorKeseluruhan: number;
   persentilKandidat: number;
@@ -293,26 +331,54 @@ export function hitungMetrikTelemetri(
 
   const avgSkor = Math.round(avgSkorMentah * faktorKelengkapan);
 
-  const totalKontakMata = daftarSoal.reduce((acc, q) => acc + q.kontakMataPersen, 0);
-  const avgKontakMata = daftarSoal.length > 0 ? Math.round(totalKontakMata / daftarSoal.length) : 65;
+  const modeNorm = normalisasiModeEvaluasi(mode);
 
-  // Persentil realistis berdasarkan skor keseluruhan
-  let persentil = 50;
-  if (avgSkor >= 85) persentil = 10;
-  else if (avgSkor >= 75) persentil = 25;
-  else if (avgSkor >= 60) persentil = 45;
-  else if (avgSkor >= 40) persentil = 70;
-  else persentil = 90;
+  // Kontak mata hanya ada di mode video; mode teks dan suara tidak
+  // mengarang angka kontak mata.
+  const totalKontakMata = daftarSoal.reduce((acc, q) => acc + q.kontakMataPersen, 0);
+  const avgKontakMata = modeNorm === 'video'
+    ? (daftarSoal.length > 0 ? Math.round(totalKontakMata / daftarSoal.length) : 65)
+    : 0;
 
   // Evaluasi pilar disesuaikan dengan rerata skor riil jika tidak diinput manual
   const carScore = inputKandidat?.metodeCar ?? Math.min(95, Math.max(10, avgSkor - 4));
   const komScore = inputKandidat?.komunikasi ?? Math.min(95, Math.max(15, avgSkor));
   const tekScore = inputKandidat?.penguasaanTeknis ?? Math.min(95, Math.max(10, avgSkor - 2));
+
+  // Pilar keempat mengikuti mode: video = bahasa tubuh dari telemetri,
+  // suara = artikulasi vokal dari transkrip ucapan, teks = kepemimpinan
+  // dari isi jawaban tertulis.
   const posturDefault = avgSkor < 45 ? Math.min(avgKontakMata, 58) : avgKontakMata;
-  const posturScore = inputKandidat?.bahasaTubuh ?? (inputKandidat?.kontakMataRataRata ?? posturDefault);
+  const dimensiModeScore = modeNorm === 'video'
+    ? (inputKandidat?.kontakMataRataRata ?? posturDefault)
+    : modeNorm === 'suara'
+    ? hitungSkorArtikulasiVokal(daftarSoal)
+    : hitungSkorKepemimpinanTeks(daftarSoal, avgSkor);
+  const posturScore = inputKandidat?.bahasaTubuh ?? dimensiModeScore;
+
+  // Bobot skor keseluruhan per mode: teks murni rata-rata substansi jawaban,
+  // suara dan video mencampurkan dimensi khas modenya sebesar 15%.
+  const skorKeseluruhanHitung = modeNorm === 'teks'
+    ? avgSkor
+    : Math.round(avgSkor * 0.85 + posturScore * 0.15);
+  const skorFinal = inputKandidat?.skorKeseluruhan ?? skorKeseluruhanHitung;
+
+  // Persentil realistis berdasarkan skor keseluruhan final
+  let persentil = 50;
+  if (skorFinal >= 85) persentil = 10;
+  else if (skorFinal >= 75) persentil = 25;
+  else if (skorFinal >= 60) persentil = 45;
+  else if (skorFinal >= 40) persentil = 70;
+  else persentil = 90;
 
   const catatanPostur = inputKandidat?.catatanPosturDominan ?? (
-    avgSkor < 50
+    modeNorm === 'suara'
+      ? (posturScore < 50
+        ? 'Artikulasi vokal perlu dilatih: kurangi kata pengisi seperti "eee" dan "anu", lalu selesaikan setiap kalimat sampai tuntas.'
+        : `Artikulasi vokal dinilai dari transkrip ucapan selama sesi, dengan skor ${posturScore}%. Pertahankan kejelasan lafal dan tempo bicara yang teratur.`)
+      : modeNorm === 'teks'
+      ? 'Mode teks tidak menilai postur, kontak mata, atau bahasa tubuh. Penilaian difokuskan pada substansi dan kejelasan jawaban tertulis Anda.'
+      : avgSkor < 50
       ? 'Fokus pandangan dan postur tubuh perlu diperbaiki. Usahakan duduk tegak dan hindari menyentuh wajah saat berbicara.'
       : `Kontak mata rata-rata ${avgKontakMata}%. Postur tubuh umumnya stabil dan terkendali selama menjawab pertanyaan.`
   );
@@ -326,7 +392,7 @@ export function hitungMetrikTelemetri(
   );
 
   return {
-    skorKeseluruhan: inputKandidat?.skorKeseluruhan ?? avgSkor,
+    skorKeseluruhan: skorFinal,
     persentilKandidat: inputKandidat?.persentilKandidat ?? persentil,
     metodeCar: carScore,
     komunikasi: komScore,
@@ -447,10 +513,16 @@ function bersihkanPertanyaanKey(teks: string): string {
 
 export function adaptasiRiwayatChatKeEvaluasi(
   riwayatChat?: PesanChat[],
-  bahasa: 'id' | 'en' = 'id'
+  bahasa: 'id' | 'en' = 'id',
+  mode: string = 'teks'
 ): EvaluasiPertanyaanItem[] {
+  const modeNorm = normalisasiModeEvaluasi(mode);
   const defaultList = getDaftarPertanyaanEvaluasiDefault(bahasa).map(item => ({
     ...item,
+    // Koreksi postur MediaPipe dan kontak mata hanya bermakna di mode video.
+    koreksiPosturMediaPipe: modeNorm === 'video' ? item.koreksiPosturMediaPipe : [],
+    kontakMataPersen: modeNorm === 'video' ? item.kontakMataPersen : 0,
+    durasiAudioDetik: modeNorm === 'teks' ? 0 : item.durasiAudioDetik,
     contohJawabanKonkret: buatContohJawabanKonkret(item.pertanyaan, bahasa),
   }));
   if (!riwayatChat || riwayatChat.length === 0) {
@@ -535,7 +607,16 @@ export function adaptasiRiwayatChatKeEvaluasi(
         responBinaLower.includes('belum menjawab pertanyaan') ||
         responBinaLower.includes('belum menyentuh substansi') ||
         responBinaLower.includes('tidak menjawab pertanyaan') ||
-        responBinaLower.includes('simulasi wawancara profesional');
+        responBinaLower.includes('simulasi wawancara profesional') ||
+        // Penanda respon marah Bina saat ini (peringatan bernomor dari
+        // gerbang ngasal deterministik di backend)
+        responBinaLower.includes('peringatan pertama') ||
+        responBinaLower.includes('peringatan kedua') ||
+        responBinaLower.includes('peringatan ketiga') ||
+        responBinaLower.includes('tidak saya nilai') ||
+        responBinaLower.includes('merusak kredibilitas') ||
+        responBinaLower.includes('tidak tercantum dalam cv') ||
+        responBinaLower.includes('tidak membentuk kalimat yang dapat saya pahami');
       const isNgacoTrolling = /(10\s*abad|1000\s*tahun|ribu\s*tahun|mencari\s*cinta|cipas\s*jadi|planet\s*mars|mengada-ada)/i.test(lower);
       const isPertanyaanKlarifikasi = /(boleh(\s+saya)?\s+tanya|bisa(\s+tolong)?\s+dijelaskan|maksud(nya| dari)?|seperti apa|apa itu|kurang paham maksud|artinya apa)/i.test(lower);
 
@@ -679,12 +760,20 @@ export function adaptasiRiwayatChatKeEvaluasi(
           ];
           peningkatan = [
             'Further quantify long-term ROI or organizational efficiency improvements.',
-            'Ensure body language remains poised and steady when articulating technical terms.',
+            modeNorm === 'teks'
+              ? 'Keep your written structure clear and concise when explaining important decisions.'
+              : modeNorm === 'suara'
+              ? 'Keep your vocal articulation clear and your pacing steady when discussing important decisions.'
+              : 'Ensure body language remains poised and steady when articulating technical terms.',
           ];
           rekomendasiBina = 'Strengthen the concluding Result: specify percentage efficiency gained, cost savings, or timeline improvements achieved.';
           poinKunci = [
             'Highlight strategic leadership and risk mitigation.',
-            'Maintain confident eye contact when delivering key milestones.',
+            modeNorm === 'teks'
+              ? 'Keep your writing clear and direct when delivering key milestones.'
+              : modeNorm === 'suara'
+              ? 'Maintain a confident, steady tone of voice when delivering key milestones.'
+              : 'Maintain confident eye contact when delivering key milestones.',
           ];
         } else {
           kekuatan = [
@@ -693,17 +782,29 @@ export function adaptasiRiwayatChatKeEvaluasi(
           ];
           peningkatan = [
             'Dapat diperkaya dengan metrik efisiensi jangka panjang atau penghematan sumber daya.',
-            'Pertahankan postur tubuh stabil saat mendiskusikan keputusan penting.',
+            modeNorm === 'teks'
+              ? 'Pertahankan kejelasan struktur tulisan saat menjelaskan keputusan penting.'
+              : modeNorm === 'suara'
+              ? 'Pertahankan kejelasan artikulasi dan tempo bicara yang stabil saat mendiskusikan keputusan penting.'
+              : 'Pertahankan postur tubuh stabil saat mendiskusikan keputusan penting.',
           ];
           rekomendasiBina = 'Pertegas bagian Result: sebutkan persentase kenaikan efisiensi, nilai penghematan, atau pengakuan dari manajemen atas hasil kerja Anda.';
           poinKunci = [
             'Tunjukkan kepemimpinan strategis dan kehati-hatian mitigasi risiko.',
-            'Jaga kontak mata tegak dan percaya diri saat menyampaikan kesimpulan.',
+            modeNorm === 'teks'
+              ? 'Jaga kejelasan dan keringkasan tulisan saat menyampaikan kesimpulan.'
+              : modeNorm === 'suara'
+              ? 'Jaga intonasi yang mantap dan percaya diri saat menyampaikan kesimpulan.'
+              : 'Jaga kontak mata tegak dan percaya diri saat menyampaikan kesimpulan.',
           ];
         }
       }
 
-      const dinamisKontakMata = Math.min(92, Math.max(68, Math.round(75 + (index % 3) * 5)));
+      // Kontak mata hanya bermakna di mode video; di mode lain nilainya 0
+      // dan tidak ditampilkan, bukan angka karangan.
+      const dinamisKontakMata = modeNorm === 'video'
+        ? Math.min(92, Math.max(68, Math.round(75 + (index % 3) * 5)))
+        : 0;
 
       return {
         id: `eval_chat_${index + 1}`,
@@ -712,7 +813,7 @@ export function adaptasiRiwayatChatKeEvaluasi(
         skor: dinamisSkor,
         kontakMataPersen: dinamisKontakMata,
         jawabanKandidat: ptj.jawaban,
-        durasiAudioDetik: Math.max(10, Math.round(kataKandidat * 0.45)),
+        durasiAudioDetik: modeNorm === 'teks' ? 0 : Math.max(10, Math.round(kataKandidat * 0.45)),
         kekuatanCAR: kekuatan,
         areaPeningkatan: peningkatan,
         koreksiPosturMediaPipe: [],

@@ -79,7 +79,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
       ? {
           id: 'artikulasi_vokal',
           nama: 'Artikulasi & Pacing Vokal',
-          skor: bahasaTubuh || 78,
+          skor: bahasaTubuh,
           desc: 'Kejelasan lafal suara, kelancaran tempo bicara, dan ketegasan intonasi vokal',
           icon: Volume2,
           barWarna: 'bg-orange-600',
@@ -87,7 +87,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
       : {
           id: 'kepemimpinan',
           nama: 'Kepemimpinan & Tata Kelola',
-          skor: bahasaTubuh || 75,
+          skor: bahasaTubuh,
           desc: 'Akuntabilitas pengambilan keputusan dan integritas tata kelola',
           icon: ShieldCheck,
           barWarna: 'bg-orange-600',

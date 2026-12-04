@@ -544,9 +544,9 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
     localStorage.removeItem(ACTIVE_SESSION_KEY);
     setSesiAktif(false);
 
-    // Hitung evaluasi otomatis berbasis percakapan aktual
-    const daftarSoalEvaluasi = adaptasiRiwayatChatKeEvaluasi(daftarPesan, 'id');
-    const metrikEvaluasi = hitungMetrikTelemetri(daftarSoalEvaluasi);
+    // Hitung evaluasi otomatis berbasis percakapan aktual, disesuaikan mode
+    const daftarSoalEvaluasi = adaptasiRiwayatChatKeEvaluasi(daftarPesan, 'id', modeSimulasi);
+    const metrikEvaluasi = hitungMetrikTelemetri(daftarSoalEvaluasi, undefined, modeSimulasi);
 
     const itemHistoriBaru: HistoriSimulasiItem = {
       id: `eval_${Date.now()}`,

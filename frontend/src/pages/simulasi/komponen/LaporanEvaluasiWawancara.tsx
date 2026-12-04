@@ -47,13 +47,13 @@ export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
 
   // Siapkan daftar pertanyaan & jawaban evaluasi yang realistis
   const daftarPertanyaan = useMemo(() => {
-    return adaptasiRiwayatChatKeEvaluasi(riwayatChat, bahasa === 'en' ? 'en' : 'id');
-  }, [riwayatChat, bahasa]);
+    return adaptasiRiwayatChatKeEvaluasi(riwayatChat, bahasa === 'en' ? 'en' : 'id', modeSimulasi);
+  }, [riwayatChat, bahasa, modeSimulasi]);
 
-  // Hitung metrik 4 pilar & skor ringkasan
+  // Hitung metrik 4 pilar & skor ringkasan, disesuaikan mode simulasi
   const metrik = useMemo(() => {
-    return hitungMetrikTelemetri(daftarPertanyaan, skorTelemetri);
-  }, [daftarPertanyaan, skorTelemetri]);
+    return hitungMetrikTelemetri(daftarPertanyaan, skorTelemetri, modeSimulasi);
+  }, [daftarPertanyaan, skorTelemetri, modeSimulasi]);
 
   // State Accordion per pertanyaan (Default pertanyaan pertama terbuka)
   const [openIds, setOpenIds] = useState<Record<string, boolean>>(() => {
