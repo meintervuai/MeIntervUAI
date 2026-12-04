@@ -543,9 +543,9 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 pb-28 md:pb-10 safe-padding-x print:p-0 print:m-0 font-sans">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 md:pb-10 safe-padding-x print:p-0 print:m-0 font-sans">
       {/* Top Header Bar (Khusus Mobile < lg) */}
-      <div className="flex lg:hidden flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200 print:hidden">
+      <div className="flex lg:hidden flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-5 border-b border-stone-200 print:hidden">
         <div className="flex items-center gap-2.5 flex-wrap">
           {skorAts > 0 && (
             <span className="text-xs font-mono font-bold text-orange-800">
@@ -597,7 +597,7 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
       )}
 
       {/* Desktop Unified Toolbar: Tab Navigasi di Kiri & Tombol Aksi di Kanan */}
-      <div className="hidden lg:flex items-center justify-between gap-4 print:hidden">
+      <div className="hidden lg:flex items-center justify-between gap-4 mb-5 print:hidden">
         <div className="bg-stone-100/80 p-1.5 rounded-2xl border border-stone-200/80 flex items-center gap-1 overflow-x-auto no-scrollbar">
           {tabsConfig.map((tab) => {
             const Icon = tab.icon;
