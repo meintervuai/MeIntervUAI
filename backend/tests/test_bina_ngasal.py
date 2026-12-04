@@ -11,6 +11,8 @@ from unittest.mock import patch
 from app.services.bina_service import (
     deteksi_jawaban_ngasal,
     bangun_respon_marah_bina,
+    bangun_system_prompt_bina,
+    normalisasi_mode_respon,
     hitung_eskalasi_ngasal,
     hasilkan_respon_bina,
     evaluasi_biner_relevansi_kerja,
@@ -250,6 +252,79 @@ class TestEvaluatorTidakFailOpen:
         with patch("app.services.bina_service.panggil_cohere_chat", return_value=""), \
              patch("app.services.bina_service.panggil_gemini_chat", return_value=""):
             assert evaluasi_biner_relevansi_kerja(JAWABAN_BAIK, "Backend Engineer", PERTANYAAN) is True
+
+
+class TestResponSesuaiMode:
+    """Respon marah wajib menyebut medium yang benar untuk tiap mode:
+    teks = tulisan, suara = ucapan, video = ucapan di depan kamera."""
+
+    DETEKSI_GIBBERISH = {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya berupa tulisan acak yang tidak membentuk kalimat yang dapat dipahami"}
+
+    def test_mode_teks_menyebut_tulisan(self):
+        teks = bangun_respon_marah_bina(self.DETEKSI_GIBBERISH, "Backend Engineer", PERTANYAAN, level=1, mode="teks")
+        assert "tulisan acak" in teks
+        assert "Ucapan Anda" not in teks
+        assert teks.count("?") == 1
+
+    def test_mode_suara_menyebut_ucapan_bukan_tulisan(self):
+        teks = bangun_respon_marah_bina(self.DETEKSI_GIBBERISH, "Backend Engineer", PERTANYAAN, level=1, mode="suara")
+        assert teks.startswith("Ucapan Anda tidak membentuk kalimat yang dapat saya pahami.")
+        assert "tulisan" not in teks.lower()
+        assert "peringatan pertama" in teks
+        assert teks.count("?") == 1
+
+    def test_mode_video_menyebut_di_depan_kamera(self):
+        teks = bangun_respon_marah_bina(self.DETEKSI_GIBBERISH, "Backend Engineer", PERTANYAAN, level=1, mode="video")
+        assert "di depan kamera" in teks
+        assert "tulisan" not in teks.lower()
+        assert teks.count("?") == 1
+
+    def test_normalisasi_mode(self):
+        assert normalisasi_mode_respon(None) == "teks"
+        assert normalisasi_mode_respon("audio") == "suara"
+        assert normalisasi_mode_respon("voice") == "suara"
+        assert normalisasi_mode_respon("vid") == "video"
+        assert normalisasi_mode_respon("VIDEO") == "video"
+
+    def test_alias_mode_audio_dan_vid(self):
+        teks_suara = bangun_respon_marah_bina(self.DETEKSI_GIBBERISH, "Backend Engineer", PERTANYAAN, level=1, mode="audio")
+        assert teks_suara.startswith("Ucapan Anda")
+        teks_video = bangun_respon_marah_bina(self.DETEKSI_GIBBERISH, "Backend Engineer", PERTANYAAN, level=1, mode="vid")
+        assert "di depan kamera" in teks_video
+
+    def test_mode_suara_jawaban_kosong_menyebut_lisan(self):
+        deteksi = {"kategori": "KOSONG", "alasan": "Anda tidak memberikan jawaban apa pun yang dapat saya nilai"}
+        teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=1, mode="suara")
+        assert "jawaban lisan" in teks
+
+    def test_mode_teks_sapaan_menyebut_menuliskan(self):
+        deteksi = {"kategori": "SAPAAN_MENGHINDAR", "alasan": "Anda hanya mengulang sapaan, padahal pertanyaan inti sudah saya ajukan"}
+        teks_teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=1, mode="teks")
+        assert "menuliskan sapaan" in teks_teks
+        teks_suara = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=1, mode="suara")
+        assert "mengucapkan sapaan" in teks_suara
+
+    def test_hasilkan_respon_mode_suara_tidak_memanggil_llm(self):
+        with patch("app.services.bina_service.panggil_bina_colab") as mock_colab, \
+             patch("app.services.bina_service.panggil_cohere_chat") as mock_cohere:
+            teks = hasilkan_respon_bina("Backend Engineer", "asdfghjkl", RIWAYAT_AWAL, CV_BUDI, mode="suara")
+            assert teks.startswith("Ucapan Anda")
+            assert "tulisan" not in teks.lower()
+            assert mock_colab.call_count == 0
+            assert mock_cohere.call_count == 0
+
+    def test_hasilkan_respon_mode_video(self):
+        teks = hasilkan_respon_bina("Backend Engineer", "asdfghjkl", RIWAYAT_AWAL, CV_BUDI, mode="video")
+        assert "di depan kamera" in teks
+        assert "tulisan" not in teks.lower()
+
+    def test_prompt_menyebut_mode_interaksi(self):
+        prompt_suara = bangun_system_prompt_bina("Backend Engineer", DOSSIER_BUDI, mode="suara")
+        assert "MODE INTERAKSI: Suara." in prompt_suara
+        prompt_video = bangun_system_prompt_bina("Backend Engineer", DOSSIER_BUDI, mode="video")
+        assert "MODE INTERAKSI: Video tatap muka." in prompt_video
+        prompt_teks = bangun_system_prompt_bina("Backend Engineer", DOSSIER_BUDI, mode="teks")
+        assert "MODE INTERAKSI: Teks tertulis." in prompt_teks
 
 
 class TestColabClient:

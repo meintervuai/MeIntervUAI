@@ -44,6 +44,7 @@
 - `hasilkan_respon_bina(target_role: str, jawaban_kandidat: str, riwayat_chat: List[Dict[str, Any]], konten_json: Optional[Dict[str, Any]] = None, is_oot: bool = False) -> str`
 - Returns: Clean string of max 2-3 sentences with exactly 1 question, zero platitudes, no em-dashes.
 - `deteksi_jawaban_ngasal(jawaban_kandidat: str, pertanyaan_terakhir: str = "", ringkasan_cv: str = "", target_role: str = "", riwayat_chat: Optional[List] = None) -> Optional[Dict[str, str]]`
+- `hasilkan_respon_bina(..., mode: Optional[str] = "teks")` and `bangun_respon_marah_bina(..., mode: str = "teks")`: response wording is mode-aware (teks = tulisan/jawaban tertulis, suara = ucapan, video = ucapan di depan kamera; aliases audio/voice -> suara, vid -> video via `normalisasi_mode_respon`). Frontend sends `mode` on `POST /api/simulasi/jawab` (JSON field) and `POST /api/simulasi/suara/proses` (form field, defaults to `suara`).
 - `bangun_respon_marah_bina(deteksi: Dict[str, str], target_role: str, pertanyaan_terakhir: str, level: int = 1) -> str`
 - Ngasal gate: deterministic (0 LLM calls). Categories `GIBBERISH`, `SAPAAN_MENGHINDAR`, `MENGELAK`, `SIRKULAR`, `OOT`, `KARANGAN` (PT company absent from CV dossier) short-circuit `hasilkan_respon_bina` into an escalating professional-anger response (levels 1-3); substantive answers flow to the LLM path. Router surfaces it as `kategori_guardrail: NGASAL_<KATEGORI>`. Colab model client: `app/services/bina_colab_client.py` (active only when `BINA_COLAB_URL` is set, never raises).
 

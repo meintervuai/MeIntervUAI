@@ -330,7 +330,8 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
         pengguna_id: pengguna.pengguna_id,
         target_role: targetRole,
         jawaban_kandidat: jawabanBersih,
-        riwayat_chat: riwayatBaru
+        riwayat_chat: riwayatBaru,
+        mode: modeSimulasi
       });
 
       if (res.status === 'sukses' && res.pesan_pewawancara) {
@@ -468,6 +469,7 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
       formData.append('target_role', targetRole);
       formData.append('live_transcript', teksAwalKandidat);
       formData.append('riwayat_chat_json', JSON.stringify(riwayatSanitasi));
+      formData.append('mode', modeSimulasi);
 
       const res = await api.prosesInteraksiSuara(formData);
       if (res.status === 'sukses' && res.pesan_pewawancara) {

@@ -225,6 +225,7 @@ export const api = {
     target_role: string;
     jawaban_kandidat: string;
     riwayat_chat: any[];
+    mode?: string;
   }): Promise<ResponApi> {
     const res = await fetch(`${BASE_URL}/simulasi/jawab`, {
       method: 'POST',

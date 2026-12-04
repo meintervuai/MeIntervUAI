@@ -333,6 +333,7 @@ def bangun_system_prompt_bina(
     ringkasan_cv: str = "",
     fase_info: Optional[Dict[str, Any]] = None,
     state_ledger: str = "",
+    mode: str = "teks",
 ) -> str:
     """
     Menyusun system prompt persona resmi Bina dengan isolasi Prefix Statis di atas
@@ -350,6 +351,12 @@ def bangun_system_prompt_bina(
 
     ledger_teks = f"STATE LEDGER TOPIK: {state_ledger}\n" if state_ledger else ""
     dossier_teks = ringkasan_cv.strip() if ringkasan_cv.strip() else "(CV kandidat belum diisi lengkap)."
+    mode_norm_prompt = normalisasi_mode_respon(mode)
+    mode_teks = {
+        "teks": "Teks tertulis. Kandidat menjawab dengan mengetik, jadi rujuk jawabannya sebagai tulisan atau jawaban tertulis, bukan ucapan.",
+        "suara": "Suara. Kandidat menjawab secara lisan, jadi rujuk jawabannya sebagai ucapan yang Anda dengar, bukan tulisan.",
+        "video": "Video tatap muka. Kandidat menjawab secara lisan di depan kamera, jadi rujuk jawabannya sebagai ucapan di depan kamera, bukan tulisan.",
+    }[mode_norm_prompt]
 
     return f"""Kamu adalah BINA, AI Head of Talent Acquisition & Lead Career Evaluator di MeIntervUAI.
 
@@ -380,6 +387,7 @@ ATURAN ANTI-NGASAL & ANTI-KARANGAN (MUTLAK):
 
 === KONTEKS DINAMIS SESI ===
 POSISI TARGET: '{target_role}'
+MODE INTERAKSI: {mode_teks}
 DOSSIER DATA CV KANDIDAT:
 {dossier_teks}
 
@@ -771,11 +779,49 @@ def _satu_pertanyaan(teks: str, target_role: str) -> str:
     return t.rstrip(".! ") + "?"
 
 
+def normalisasi_mode_respon(mode: Optional[str] = None) -> str:
+    """
+    Menormalisasi mode interaksi sesi menjadi teks / suara / video.
+    Alias yang diterima: audio / voice -> suara, vid -> video. Default: teks.
+    """
+    if not mode:
+        return "teks"
+    m = str(mode).strip().lower()
+    if m in ["suara", "audio", "voice"]:
+        return "suara"
+    if m in ["video", "vid"]:
+        return "video"
+    return "teks"
+
+
+# Alasan yang wajib disesuaikan dengan indra/medium mode interaksi: kandidat
+# mode teks menulis, kandidat mode suara dan video berbicara. Menyebut
+# "tulisan acak" kepada kandidat yang berbicara adalah kesalahan konteks.
+_ALASAN_PER_MODE: Dict[str, Dict[str, str]] = {
+    "GIBBERISH": {
+        "teks": "Jawaban Anda hanya berupa tulisan acak yang tidak membentuk kalimat yang dapat dipahami",
+        "suara": "Ucapan Anda tidak membentuk kalimat yang dapat saya pahami",
+        "video": "Ucapan Anda di depan kamera tidak membentuk kalimat yang dapat saya pahami",
+    },
+    "KOSONG": {
+        "teks": "Anda tidak memberikan jawaban tertulis apa pun yang dapat saya nilai",
+        "suara": "Anda tidak memberikan jawaban lisan apa pun yang dapat saya nilai",
+        "video": "Anda tidak memberikan jawaban apa pun yang dapat saya nilai selama sesi video ini",
+    },
+    "SAPAAN_MENGHINDAR": {
+        "teks": "Anda hanya menuliskan sapaan, padahal pertanyaan inti sudah saya ajukan",
+        "suara": "Anda hanya mengucapkan sapaan, padahal pertanyaan inti sudah saya ajukan",
+        "video": "Anda hanya mengucapkan sapaan di depan kamera, padahal pertanyaan inti sudah saya ajukan",
+    },
+}
+
+
 def bangun_respon_marah_bina(
     deteksi: Dict[str, str],
     target_role: str,
     pertanyaan_terakhir: str,
     level: int = 1,
+    mode: str = "teks",
 ) -> str:
     """
     Membangun respon marah profesional Bina secara deterministik (tanpa LLM):
@@ -790,6 +836,9 @@ def bangun_respon_marah_bina(
     """
     kategori = (deteksi or {}).get("kategori", "MENGELAK")
     alasan = (deteksi or {}).get("alasan", "Anda tidak memberikan jawaban atas pertanyaan saya")
+    mode_norm = normalisasi_mode_respon(mode)
+    if kategori in _ALASAN_PER_MODE:
+        alasan = _ALASAN_PER_MODE[kategori][mode_norm]
     pertanyaan = _satu_pertanyaan(pertanyaan_terakhir, target_role)
     level = max(1, min(3, level))
     pertanyaan_bukti_cv = (
@@ -866,7 +915,8 @@ def hasilkan_respon_bina(
     riwayat_chat: List[Dict[str, Any]],
     cv_data: Optional[Dict[str, Any]] = None,
     is_oot: bool = False,
-    instruksi_tambahan: Optional[str] = None
+    instruksi_tambahan: Optional[str] = None,
+    mode: Optional[str] = "teks"
 ) -> str:
     """
     Menghasilkan tanggapan resmi Bina menggunakan Multi-LLM Fallback:
@@ -878,7 +928,7 @@ def hasilkan_respon_bina(
     ringkasan_cv = ekstraksi_ringkasan_cv_untuk_bina(cv_data or {}, target_role)
     fase_info = tentukan_fase_wawancara(riwayat_chat)
     state_ledger = bangun_state_ledger_bina(riwayat_chat, fase_info)
-    system_prompt = bangun_system_prompt_bina(target_role, ringkasan_cv, fase_info, state_ledger)
+    system_prompt = bangun_system_prompt_bina(target_role, ringkasan_cv, fase_info, state_ledger, mode=mode or "teks")
     if instruksi_tambahan and instruksi_tambahan.strip():
         system_prompt += f"\n\nINSTRUKSI TAMBAHAN PENGUJIAN (DEV TUNING):\n{instruksi_tambahan.strip()}"
 
@@ -914,7 +964,7 @@ def hasilkan_respon_bina(
         )
         if deteksi_ngasal:
             level_eskalasi = hitung_eskalasi_ngasal(riwayat_chat) + 1
-            return bangun_respon_marah_bina(deteksi_ngasal, target_role, pertanyaan_terakhir, level_eskalasi)
+            return bangun_respon_marah_bina(deteksi_ngasal, target_role, pertanyaan_terakhir, level_eskalasi, mode=mode or "teks")
 
     # Dynamic Few-Shot Retrieval: Ambil contoh koreksi paling relevan dari golden_examples.json
     contoh_latihan = cari_contoh_relevan(
@@ -1200,7 +1250,8 @@ def tanggapi_jawaban_kandidat(
     jawaban_kandidat: str,
     riwayat_chat: List[Dict[str, Any]],
     cv_data: Optional[Dict[str, Any]] = None,
-    is_oot: bool = False
+    is_oot: bool = False,
+    mode: Optional[str] = "teks"
 ) -> str:
     """
     Fungsi 3 (Menanggapi Jawaban): Memberikan respons adaptif berbasis 4 pilar praktisi:
@@ -1209,7 +1260,7 @@ def tanggapi_jawaban_kandidat(
     - Lensa Yova/Ridha: Menguji trade-off teknis dan menangkis dalih 'bukan ranah saya'.
     - Lensa Apri: Menolak lempar kesalahan ke tim dan menguji akuntabilitas mandiri.
     """
-    return hasilkan_respon_bina(target_role, jawaban_kandidat, riwayat_chat, cv_data, is_oot)
+    return hasilkan_respon_bina(target_role, jawaban_kandidat, riwayat_chat, cv_data, is_oot, mode=mode)
 
 def evaluasi_skor_wawancara_4pilar(
     riwayat_chat: List[Dict[str, Any]],

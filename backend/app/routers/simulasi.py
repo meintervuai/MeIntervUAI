@@ -105,6 +105,7 @@ class PermintaanKirimJawaban(BaseModel):
     target_role: str
     jawaban_kandidat: str
     riwayat_chat: List[Dict[str, Any]]
+    mode: Optional[str] = "teks" # teks (mode suara/video memakai /suara/proses)
 
 class PermintaanTTS(BaseModel):
     teks: str
@@ -353,7 +354,8 @@ async def tangani_jawaban_chat(data: PermintaanKirimJawaban):
         jawaban_kandidat=data.jawaban_kandidat,
         riwayat_chat=data.riwayat_chat,
         cv_data=konten_cv,
-        is_oot=not is_relevan
+        is_oot=not is_relevan,
+        mode=data.mode or "teks"
     )
 
     pesan_baru = {
@@ -378,7 +380,8 @@ async def proses_interaksi_suara(
     pengguna_id: str = Form(...),
     target_role: str = Form(...),
     live_transcript: str = Form(""),
-    riwayat_chat_json: str = Form("[]")
+    riwayat_chat_json: str = Form("[]"),
+    mode: str = Form("suara")
 ):
     """
     Mode Suara AI Interaktif (Voice Mode ala Gemini / GPT):
@@ -501,7 +504,8 @@ async def proses_interaksi_suara(
         jawaban_kandidat=teks_transkripsi_kandidat,
         riwayat_chat=riwayat_chat,
         cv_data=konten_cv,
-        is_oot=not is_relevan
+        is_oot=not is_relevan,
+        mode=mode or "suara"
     )
 
     # 5. Sintesis Suara Bina (Microsoft Neural Voice Ardi)
