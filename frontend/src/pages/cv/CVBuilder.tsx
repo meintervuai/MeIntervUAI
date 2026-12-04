@@ -491,10 +491,61 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
     );
   }
 
+  const renderTombolAksi = () => (
+    <>
+      <button
+        type="button"
+        onClick={tanganiUnduhPdf}
+        disabled={sedangMengunduh}
+        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-xs font-bold text-stone-700 hover:bg-stone-50 transition-colors min-h-[42px] disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+      >
+        {sedangMengunduh ? (
+          <>
+            <span className="w-3.5 h-3.5 border-2 border-stone-400 border-t-orange-700 rounded-full animate-spin" />
+            <span className="hidden xs:inline sm:inline">{t.cvBuilder.sedangMengunduhPdf}</span>
+          </>
+        ) : (
+          <>
+            <Download className="w-4 h-4 text-stone-600" />
+            <span className="hidden xs:inline sm:inline">{t.cvBuilder.cetakPdf}</span>
+          </>
+        )}
+      </button>
+
+      <Tombol
+        varian="primer"
+        ukuran="md"
+        onClick={tanganiSimpan}
+        disabled={sedangMenyimpan}
+        className={`font-bold text-xs min-h-[42px] px-4 shadow-sm transition-all duration-300 shrink-0 ${adaPerubahanBelumDisimpan
+            ? 'bg-orange-700 hover:bg-orange-800 text-white ring-2 ring-orange-500/20'
+            : 'bg-emerald-700 hover:bg-emerald-800 text-white'
+          }`}
+      >
+        {sedangMenyimpan ? (
+          <span className="flex items-center gap-1.5">
+            <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <span>{t.cvBuilder.sedangMenyimpan}</span>
+          </span>
+        ) : adaPerubahanBelumDisimpan ? (
+          <span className="flex items-center gap-1.5">
+            <Save className="w-4 h-4 mr-0.5" />
+            <span>{t.cvBuilder.tombolSimpanDraf}</span>
+          </span>
+        ) : (
+          <span className="flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4 mr-0.5" />
+            <span>{t.cvBuilder.statusTersimpan}</span>
+          </span>
+        )}
+      </Tombol>
+    </>
+  );
+
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 pb-28 md:pb-10 safe-padding-x print:p-0 print:m-0 font-sans">
-      {/* Top Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200 print:hidden">
+      {/* Top Header Bar (Khusus Mobile < lg) */}
+      <div className="flex lg:hidden flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200 print:hidden">
         <div className="flex items-center gap-2.5 flex-wrap">
           {skorAts > 0 && (
             <span className="text-xs font-mono font-bold text-orange-800">
@@ -509,10 +560,9 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
           )}
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2">
-          {/* Mobile View Toggle: Form Editor vs Pratinjau Kertas */}
-          <div className="flex lg:hidden bg-stone-100 p-1 rounded-xl">
+        {/* Mobile View Toggle & Action Controls */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex bg-stone-100 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setTabTampilanMobile('editor')}
@@ -532,53 +582,7 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
               <span>{t.cvBuilder.tabPratinjau}</span>
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={tanganiUnduhPdf}
-            disabled={sedangMengunduh}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-700 hover:bg-stone-50 transition-colors min-h-[42px] disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {sedangMengunduh ? (
-              <>
-                <span className="w-3.5 h-3.5 border-2 border-stone-400 border-t-orange-700 rounded-full animate-spin" />
-                <span className="hidden xs:inline sm:inline">{t.cvBuilder.sedangMengunduhPdf}</span>
-              </>
-            ) : (
-              <>
-                <Download className="w-4 h-4 text-stone-600" />
-                <span className="hidden xs:inline sm:inline">{t.cvBuilder.cetakPdf}</span>
-              </>
-            )}
-          </button>
-
-          <Tombol
-            varian="primer"
-            ukuran="md"
-            onClick={tanganiSimpan}
-            disabled={sedangMenyimpan}
-            className={`font-bold text-xs min-h-[42px] px-4 shadow-sm transition-all duration-300 ${adaPerubahanBelumDisimpan
-                ? 'bg-orange-700 hover:bg-orange-800 text-white ring-2 ring-orange-500/20'
-                : 'bg-emerald-700 hover:bg-emerald-800 text-white'
-              }`}
-          >
-            {sedangMenyimpan ? (
-              <span className="flex items-center gap-1.5">
-                <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                <span>{t.cvBuilder.sedangMenyimpan}</span>
-              </span>
-            ) : adaPerubahanBelumDisimpan ? (
-              <span className="flex items-center gap-1.5">
-                <Save className="w-4 h-4 mr-0.5" />
-                <span>{t.cvBuilder.tombolSimpanDraf}</span>
-              </span>
-            ) : (
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 mr-0.5" />
-                <span>{t.cvBuilder.statusTersimpan}</span>
-              </span>
-            )}
-          </Tombol>
+          {renderTombolAksi()}
         </div>
       </div>
 
@@ -592,6 +596,34 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
         />
       )}
 
+      {/* Desktop Unified Toolbar: Tab Navigasi di Kiri & Tombol Aksi di Kanan */}
+      <div className="hidden lg:flex items-center justify-between gap-4 print:hidden">
+        <div className="bg-stone-100/80 p-1.5 rounded-2xl border border-stone-200/80 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {tabsConfig.map((tab) => {
+            const Icon = tab.icon;
+            const aktif = tabFormAktif === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTabFormAktif(tab.id as TabEditor)}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all min-h-[40px] shrink-0 ${aktif
+                    ? 'bg-white text-orange-950 shadow-sm border border-stone-200/60 font-extrabold'
+                    : 'text-stone-600 hover:text-stone-900 hover:bg-white/60'
+                  }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${aktif ? 'text-orange-700' : 'text-stone-500'}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {renderTombolAksi()}
+        </div>
+      </div>
+
       {/* Workspace Grid Layout: Form Dominan Lega (lg:col-span-8) & Preview Ramping Kompak (lg:col-span-4) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
@@ -600,8 +632,8 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
         {/* ========================================================================= */}
         <div className={`lg:col-span-8 space-y-4 print:hidden ${tabTampilanMobile === 'pratinjau' ? 'hidden lg:block' : 'block'}`}>
 
-          {/* Horizontal Tab Navigation (Scrollable di Mobile, Clean di Desktop) */}
-          <div className="bg-stone-100/80 p-1.5 rounded-2xl border border-stone-200/80 flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {/* Horizontal Tab Navigation (Khusus Mobile < lg) */}
+          <div className="lg:hidden bg-stone-100/80 p-1.5 rounded-2xl border border-stone-200/80 flex items-center gap-1 overflow-x-auto no-scrollbar">
             {tabsConfig.map((tab) => {
               const Icon = tab.icon;
               const aktif = tabFormAktif === tab.id;
