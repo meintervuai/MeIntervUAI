@@ -285,66 +285,38 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
           </button>
         </div>
 
-        {/* Input Pencarian & Filter Portal + Chips Tipe Kerja */}
+        {/* Input Pencarian + Chip Tipe Kerja (Sejajar) & Portal Sumber (Dijabarkan) */}
         <div className="space-y-2.5">
-          <div className="relative">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={kataKunci}
-              onChange={(e) => setKataKunci(e.target.value)}
-              placeholder={t.lowongan.pencarianPlaceholder}
-              className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-300 text-xs sm:text-sm text-stone-900 bg-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] transition-all"
-            />
-            {kataKunci && (
-              <button
-                type="button"
-                onClick={() => setKataKunci('')}
-                aria-label="Batal mencari"
-                title="Batal mencari"
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
-            {/* Portal Sumber (Dijabarkan) */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
-              {[
-                { id: 'semua', label: t.lowongan.filterSumber },
-                { id: 'linkedin', label: 'LinkedIn' },
-                { id: 'indeed', label: 'Indeed' },
-                { id: 'kalibrr', label: 'Kalibrr' },
-              ].map((portal) => {
-                const aktif = filterSumber === portal.id;
-                return (
-                  <button
-                    key={portal.id}
-                    type="button"
-                    onClick={() => setFilterSumber(portal.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-[36px] shrink-0 cursor-pointer ${
-                      aktif
-                        ? 'bg-stone-900 text-white border-stone-900'
-                        : 'bg-white text-stone-700 border-stone-300 hover:border-stone-400'
-                    }`}
-                  >
-                    {portal.label}
-                  </button>
-                );
-              })}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={kataKunci}
+                onChange={(e) => setKataKunci(e.target.value)}
+                placeholder={t.lowongan.pencarianPlaceholder}
+                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-300 text-xs sm:text-sm text-stone-900 bg-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] transition-all"
+              />
+              {kataKunci && (
+                <button
+                  type="button"
+                  onClick={() => setKataKunci('')}
+                  aria-label="Batal mencari"
+                  title="Batal mencari"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
-            <span className="hidden sm:block w-px h-5 bg-stone-200 shrink-0" aria-hidden="true" />
-
-            {/* Tipe Kerja (1 Chip Ringkas) */}
-            <div className="relative inline-flex items-center shrink-0 self-start sm:self-auto">
+            {/* Tipe Kerja (1 Chip Ringkas di Sebelah Form Search) */}
+            <div className="relative inline-flex items-center shrink-0">
               <select
                 value={filterTipeKerja}
                 onChange={(e) => setFilterTipeKerja(e.target.value)}
                 aria-label={t.lowongan.filterTipeKerja}
-                className={`appearance-none pl-3.5 pr-8 py-1.5 rounded-full border text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[36px] cursor-pointer transition-colors ${
+                className={`appearance-none pl-3.5 pr-8 py-2 rounded-full border text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] cursor-pointer transition-colors ${
                   filterTipeKerja !== 'semua'
                     ? 'border-orange-600 text-orange-700'
                     : 'border-stone-300 text-stone-700 hover:border-stone-400'
@@ -357,6 +329,32 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
               </select>
               <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
+          </div>
+
+          {/* Portal Sumber (Dijabarkan) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {[
+              { id: 'semua', label: t.lowongan.filterSumber },
+              { id: 'linkedin', label: 'LinkedIn' },
+              { id: 'indeed', label: 'Indeed' },
+              { id: 'kalibrr', label: 'Kalibrr' },
+            ].map((portal) => {
+              const aktif = filterSumber === portal.id;
+              return (
+                <button
+                  key={portal.id}
+                  type="button"
+                  onClick={() => setFilterSumber(portal.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-[36px] shrink-0 cursor-pointer ${
+                    aktif
+                      ? 'bg-stone-900 text-white border-stone-900'
+                      : 'bg-white text-stone-700 border-stone-300 hover:border-stone-400'
+                  }`}
+                >
+                  {portal.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
