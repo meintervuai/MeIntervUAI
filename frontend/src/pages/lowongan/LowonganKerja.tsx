@@ -2,7 +2,7 @@
 // Modular SaaS Design: Palette #FAF8F5, Border #E5E7EB, Aksen Oranye #EA580C
 // Multi-Device Responsive (320px - 1920px+), Skeleton Loading (FE-07 / UX-17), NotifikasiToast (FE-02 / UX-16), Anti-Slop (No pulsing dots, no em-dash).
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { 
   Search, 
   MapPin, 
@@ -16,7 +16,8 @@ import {
   TrendingUp,
   ChevronLeft,
   ChevronRight,
-  ChevronDown,
+  SlidersHorizontal,
+  Check,
   X
 } from 'lucide-react';
 import { Kartu } from '../../components/ui/Kartu';
@@ -72,6 +73,18 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
   const [kataKunci, setKataKunci] = useState('');
   const [filterSumber, setFilterSumber] = useState('semua');
   const [filterTipeKerja, setFilterTipeKerja] = useState('semua');
+  const [menuTipeTerbuka, setMenuTipeTerbuka] = useState(false);
+  const tipeMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const tanganiKlikLuar = (e: MouseEvent) => {
+      if (tipeMenuRef.current && !tipeMenuRef.current.contains(e.target as Node)) {
+        setMenuTipeTerbuka(false);
+      }
+    };
+    document.addEventListener('mousedown', tanganiKlikLuar);
+    return () => document.removeEventListener('mousedown', tanganiKlikLuar);
+  }, []);
   const [halamanAktif, setHalamanAktif] = useState(1);
   const ITEM_PER_HALAMAN = 8;
   const [sedangMemuat, setSedangMemuat] = useState(() => daftarLowongan.length === 0);
@@ -310,24 +323,54 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
               )}
             </div>
 
-            {/* Tipe Kerja (1 Chip Ringkas di Sebelah Form Search) */}
-            <div className="relative inline-flex items-center shrink-0">
-              <select
-                value={filterTipeKerja}
-                onChange={(e) => setFilterTipeKerja(e.target.value)}
+            {/* Tipe Kerja (Tombol Ikon + Popover Ringkas di Sebelah Form Search) */}
+            <div className="relative shrink-0" ref={tipeMenuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuTipeTerbuka((prev) => !prev)}
                 aria-label={t.lowongan.filterTipeKerja}
-                className={`appearance-none pl-3.5 pr-8 py-2 rounded-full border text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] cursor-pointer transition-colors ${
-                  filterTipeKerja !== 'semua'
+                aria-expanded={menuTipeTerbuka}
+                title={t.lowongan.filterTipeKerja}
+                className={`w-[44px] h-[44px] rounded-xl border flex items-center justify-center transition-colors cursor-pointer bg-white ${
+                  filterTipeKerja !== 'semua' || menuTipeTerbuka
                     ? 'border-orange-600 text-orange-700'
-                    : 'border-stone-300 text-stone-700 hover:border-stone-400'
+                    : 'border-stone-300 text-stone-600 hover:border-stone-400 hover:text-stone-900'
                 }`}
               >
-                <option value="semua">{t.lowongan.filterTipeKerja}</option>
-                <option value="remote">{t.lowongan.tipeRemote}</option>
-                <option value="hybrid">{t.lowongan.tipeHybrid}</option>
-                <option value="onsite">{t.lowongan.tipeOnsite}</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+
+              {menuTipeTerbuka && (
+                <div className="absolute right-0 mt-2 w-44 rounded-xl bg-white border border-stone-200 shadow-lg py-1.5 z-30">
+                  <div className="px-3 py-1 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
+                    {t.lowongan.filterTipeKerja}
+                  </div>
+                  {[
+                    { id: 'semua', label: t.lowongan.filterSemua },
+                    { id: 'remote', label: t.lowongan.tipeRemote },
+                    { id: 'hybrid', label: t.lowongan.tipeHybrid },
+                    { id: 'onsite', label: t.lowongan.tipeOnsite },
+                  ].map((tipe) => {
+                    const aktif = filterTipeKerja === tipe.id;
+                    return (
+                      <button
+                        key={tipe.id}
+                        type="button"
+                        onClick={() => {
+                          setFilterTipeKerja(tipe.id);
+                          setMenuTipeTerbuka(false);
+                        }}
+                        className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-stone-50 transition-colors cursor-pointer ${
+                          aktif ? 'text-orange-700 font-bold' : 'text-stone-700 font-medium'
+                        }`}
+                      >
+                        <span>{tipe.label}</span>
+                        {aktif && <Check className="w-3.5 h-3.5 text-orange-600 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
 
