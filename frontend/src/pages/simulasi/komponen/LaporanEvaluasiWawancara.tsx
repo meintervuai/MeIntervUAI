@@ -184,9 +184,9 @@ export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
 
           {/* Judul & Deskripsi Utama */}
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-orange-100/70 text-[#EA580C] text-[11px] font-extrabold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-1.5 text-[#EA580C] text-[11px] font-extrabold uppercase tracking-wider">
               <FileText className="w-3.5 h-3.5" />
-              <span>Scorecard & Feedback Panel</span>
+              <span>Scorecard &amp; Feedback Panel</span>
             </div>
             <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-[#18181B] tracking-tight">
               {dict.header.judulLaporan}
@@ -196,24 +196,21 @@ export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
             </p>
           </div>
 
-          {/* Metadata Pills */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {/* Pill Posisi Target */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 shadow-2xs text-xs font-bold text-stone-800">
+          {/* Metadata Sesi (Bersih tanpa kotak/pill) */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-bold text-stone-800">
+            <div className="inline-flex items-center gap-1.5">
               <Briefcase className="w-3.5 h-3.5 text-stone-500" />
               <span className="text-stone-500 font-medium">{dict.header.labelPosisi}:</span>
               <span className="text-stone-900">{targetRole}</span>
             </div>
 
-            {/* Pill Mode Simulasi */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 shadow-2xs text-xs font-bold text-stone-800">
+            <div className="inline-flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-stone-500" />
               <span className="text-stone-500 font-medium">{dict.header.labelMode}:</span>
               <span className="text-[#EA580C]">{labelModeTeks}</span>
             </div>
 
-            {/* Pill Durasi Sesi */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 shadow-2xs text-xs font-bold text-stone-800">
+            <div className="inline-flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-stone-500" />
               <span className="text-stone-500 font-medium">{dict.header.labelDurasi}:</span>
               <span className="text-stone-900 font-mono">{metrik.durasiSesiFormatted}</span>

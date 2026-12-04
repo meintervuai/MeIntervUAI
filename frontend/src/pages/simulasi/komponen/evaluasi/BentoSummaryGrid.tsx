@@ -110,9 +110,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
       <div className="w-full bg-white rounded-2xl border border-[#E5E7EB] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
         <div className="flex items-center justify-between pb-3 border-b border-stone-100 mb-4">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-orange-50 text-[#EA580C]">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
+            <ShieldCheck className="w-4 h-4 text-[#EA580C] shrink-0" />
             <h3 className="text-xs sm:text-sm font-bold text-stone-900 tracking-tight">
               {dict.bento.pilarMetrikJudul}
             </h3>
@@ -165,7 +163,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
       <div className="w-full md:col-span-2 lg:col-span-1 bg-white rounded-2xl border border-[#E5E7EB] p-5 sm:p-6 shadow-2xs flex flex-col justify-between">
         {/* Header Kartu Bina */}
         <div className="flex items-center gap-3 pb-3 border-b border-stone-100">
-          <div className="relative w-11 h-11 rounded-full border-2 border-amber-300 overflow-hidden bg-amber-50 shrink-0 shadow-2xs">
+          <div className="relative w-11 h-11 rounded-full border border-stone-200 overflow-hidden bg-white shrink-0">
             <img
               src="/illustrations/bina-male-avatar.svg"
               alt="Bina Avatar"
@@ -180,15 +178,15 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
             <h3 className="text-xs sm:text-sm font-black text-stone-900 truncate">
               {dict.bento.binaExecutiveJudul}
             </h3>
-            <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200/60 mt-0.5">
+            <span className="block text-[11px] font-semibold text-stone-500 mt-0.5">
               {dict.bento.binaRoleBadge}
             </span>
           </div>
         </div>
 
         {/* Sharp Evaluation Quote */}
-        <div className="my-4 relative bg-[#FAF8F5] rounded-xl p-3.5 border border-stone-200/80">
-          <Quote className="w-4 h-4 text-amber-600/50 mb-1" />
+        <div className="my-4 border-l-2 border-orange-500 pl-3.5 py-1">
+          <Quote className="w-4 h-4 text-stone-300 mb-1" />
           <p className="text-xs sm:text-[13px] font-medium text-stone-800 leading-relaxed italic">
             "{kutipanBina}"
           </p>

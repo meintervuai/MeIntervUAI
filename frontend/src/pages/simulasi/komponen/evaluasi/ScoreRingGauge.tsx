@@ -28,26 +28,24 @@ export const ScoreRingGauge: React.FC<ScoreRingGaugeProps> = ({
   const warnaStroke = skor >= 75 ? '#16A34A' : skor >= 50 ? '#EA580C' : '#E11D48';
   const warnaBgRing = skor >= 75 ? '#DCFCE7' : skor >= 50 ? '#FFEDD5' : '#FFE4E6';
 
-  const badgeStyle =
+  const statusTextClass =
     skor >= 75
-      ? 'bg-emerald-50 border-emerald-200/80 text-emerald-800'
+      ? 'text-emerald-700'
       : skor >= 50
-      ? 'bg-amber-50 border-amber-200/80 text-amber-800'
-      : 'bg-rose-50 border-rose-200/80 text-rose-800';
+      ? 'text-amber-700'
+      : 'text-rose-700';
 
   return (
     <div className="flex flex-col items-center text-center p-5 sm:p-6 bg-white rounded-2xl border border-[#E5E7EB] shadow-2xs h-full justify-between">
       {/* Label Kicker Atas */}
       <div className="w-full flex items-center justify-between pb-3 border-b border-stone-100">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700">
-            <Award className="w-4 h-4" />
-          </div>
+          <Award className="w-4 h-4 text-emerald-700 shrink-0" />
           <span className="text-xs font-bold text-stone-700 uppercase tracking-wider">
             Hasil Evaluasi
           </span>
         </div>
-        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 text-[11px] font-semibold">
+        <div className="flex items-center gap-1 text-stone-600 text-[11px] font-semibold">
           <TrendingUp className="w-3 h-3 text-stone-500" />
           <span>Top {persentil}%</span>
         </div>
@@ -96,10 +94,10 @@ export const ScoreRingGauge: React.FC<ScoreRingGaugeProps> = ({
       </div>
 
       {/* Status Kelayakan & Tag Persentil */}
-      <div className="w-full space-y-2 pt-2">
-        <div className={`inline-flex items-center px-3.5 py-1.5 rounded-full border text-xs sm:text-sm font-extrabold shadow-2xs ${badgeStyle}`}>
-          <span>{statusLabel}</span>
-        </div>
+      <div className="w-full space-y-1.5 pt-2">
+        <p className={`text-xs sm:text-sm font-extrabold ${statusTextClass}`}>
+          {statusLabel}
+        </p>
         <p className="text-xs text-stone-600 font-medium">
           {tagPersentilText}
         </p>
