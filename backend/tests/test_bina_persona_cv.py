@@ -10,7 +10,13 @@ from app.services.bina_service import (
     tentukan_fase_wawancara,
     bangun_sapaan_awal_bina,
     bangun_system_prompt_bina,
-    hasilkan_respon_bina
+    hasilkan_respon_bina,
+    evaluasi_biner_relevansi_kerja,
+    deteksi_pertanyaan_klarifikasi_kandidat,
+    analisis_cv_4pilar,
+    buat_pertanyaan_fase,
+    tanggapi_jawaban_kandidat,
+    evaluasi_skor_wawancara_4pilar
 )
 
 DUMMY_CV_LENGKAP = {
@@ -379,4 +385,113 @@ class TestSimulasiRouterCVIntegration:
         mock_hasilkan.assert_called_once()
         _, kwargs = mock_hasilkan.call_args
         assert kwargs.get("cv_data") == DUMMY_CV_LENGKAP
+
+
+class TestMatriks4FungsiPraktisiHR:
+    def test_analisis_cv_4pilar(self):
+        res = analisis_cv_4pilar(DUMMY_CV_LENGKAP, "Senior Systems Engineer")
+        assert "Budi Pratama" in res["dossier_teks"]
+        assert "lensa_vina" in res
+        assert "lensa_eza" in res
+        assert "lensa_yova" in res
+        assert "lensa_apri" in res
+
+    def test_buat_pertanyaan_fase(self):
+        fase1 = buat_pertanyaan_fase("Senior Controller", 1)
+        assert fase1["giliran"] == 1
+        assert "Pembuka" in fase1["nama_fase"]
+
+        fase4 = buat_pertanyaan_fase("Senior Controller", 6)
+        assert fase4["giliran"] == 6
+        assert "Krisis" in fase4["nama_fase"]
+
+        fase5 = buat_pertanyaan_fase("Senior Controller", 8)
+        assert fase5["giliran"] == 8
+        assert "Verifikasi" in fase5["nama_fase"]
+
+    def test_evaluasi_skor_wawancara_4pilar(self):
+        chat_kuat = [
+            {"pengirim": "pewawancara", "teks": "Bagaimana Anda memimpin migrasi database?"},
+            {"pengirim": "kandidat", "teks": "Saya memimpin tim arsitek dalam migrasi SAP S/4HANA dan mengoptimalkan latensi query sebesar 40%."}
+        ]
+        eval_res = evaluasi_skor_wawancara_4pilar(chat_kuat, "Senior Controller")
+        assert eval_res["skor_dampak_car"] >= 75
+        assert eval_res["skor_keaslian_taktis"] >= 70
+        assert eval_res["skor_validitas_teknis"] >= 75
+        assert eval_res["skor_kepemimpinan_krisis"] >= 70
+        assert eval_res["skor_keseluruhan"] >= 70
+
+    def test_evaluasi_skor_wawancara_kandidat_mengelak(self):
+        chat_mengelak = [
+            {"pengirim": "pewawancara", "teks": "Bagaimana Anda mengukur efisiensi closing bulanan?"},
+            {"pengirim": "kandidat", "teks": "Hai eh no comment sih karena bukan ranah saya dan tinggal ditutup."}
+        ]
+        eval_res = evaluasi_skor_wawancara_4pilar(chat_mengelak, "Senior Controller")
+        # Skor harus anjlok jika kandidat mengelak
+        assert eval_res["skor_dampak_car"] <= 40
+        assert eval_res["skor_keaslian_taktis"] <= 40
+        assert eval_res["skor_keseluruhan"] <= 45
+
+
+class TestAntiEchoTandaKurungDanKlise:
+    @patch("app.services.bina_service.panggil_cohere_chat")
+    def test_pembersihan_bracketed_prefix_dan_klise_lanjutan(self, mock_cohere):
+        # Simulasi LLM mengeluarkan teks dengan tanda kurung dan kalimat klise kelanjutan
+        mock_cohere.return_value = (
+            "(Suara jawaban kandidat tidak menjawab pertanyaan). "
+            "Tentu saja, mari kita lanjutkan. "
+            "Bagaimana Anda mengukur efisiensi dan akurasi dalam proses closing bulanan?"
+        )
+        res = hasilkan_respon_bina(
+            target_role="Senior Controller",
+            jawaban_kandidat="jadi sebenarnya itu ya proseng yang tinggal ditutup",
+            riwayat_chat=[
+                {"pengirim": "pewawancara", "teks": "Bagaimana Anda mengukur efisiensi closing?"},
+                {"pengirim": "kandidat", "teks": "(Suara tidak tertangkap jelas)"}
+            ],
+            cv_data=DUMMY_CV_LENGKAP,
+            is_oot=True
+        )
+        # Harus bersih dari (Suara...) dan 'Tentu saja, mari kita lanjutkan.'
+        assert "(Suara" not in res
+        assert "tidak menjawab pertanyaan" not in res
+        assert "Tentu saja, mari kita lanjutkan" not in res
+        assert "Bagaimana Anda mengukur efisiensi" in res
+        assert res.count("?") == 1
+
+    def test_deteksi_pengelak_fast_path(self):
+        assert evaluasi_biner_relevansi_kerja("Hai eh no comment sih karena itu", "Controller", "Pertanyaan") is False
+        assert evaluasi_biner_relevansi_kerja("ini kan itu kayaknya bukan di lana saya", "Controller", "Pertanyaan") is False
+        assert evaluasi_biner_relevansi_kerja("menurut saya wajar ya karena itu ya karena itu itu itu", "Controller", "Pertanyaan") is False
+        assert evaluasi_biner_relevansi_kerja("jadi sebenarnya itu ya proseng yang tinggal ditutup", "Controller", "Pertanyaan") is False
+
+    def test_deteksi_dan_penanganan_pertanyaan_klarifikasi(self):
+        tanya_closing = "Boleh saya tanya proses closing bulanan itu seperti apa ya"
+        assert deteksi_pertanyaan_klarifikasi_kandidat(tanya_closing) is True
+        # Harus diterima sebagai input relevan (bukan OOT)
+        assert evaluasi_biner_relevansi_kerja(tanya_closing, "Senior Controller", "Pertanyaan closing") is True
+
+    @patch("app.services.bina_service.panggil_cohere_chat")
+    def test_bina_menjawab_dan_mengklarifikasi_pertanyaan_kandidat(self, mock_cohere):
+        # Fallback atau respons LLM harus ramah menjelaskan dan bertanya balik
+        mock_cohere.return_value = (
+            "Tentu. Proses closing bulanan adalah penutupan buku transaksi keuangan akhir bulan, "
+            "mencakup rekonsiliasi kas/bank, jurnal akrual, dan cut-off transaksi. "
+            "Dalam pengalaman Anda untuk posisi Senior Controller, bagaimana Anda mengukur akurasi proses tersebut?"
+        )
+        res = hasilkan_respon_bina(
+            target_role="Senior Controller",
+            jawaban_kandidat="Boleh saya tanya proses closing bulanan itu seperti apa ya",
+            riwayat_chat=[
+                {"pengirim": "pewawancara", "teks": "Bagaimana Anda mengukur efisiensi dan akurasi dalam proses closing bulanan?"}
+            ],
+            cv_data=DUMMY_CV_LENGKAP,
+            is_oot=False
+        )
+        assert "closing bulanan" in res.lower()
+        assert "relevan" not in res.lower()
+        assert "tidak menjawab" not in res.lower()
+        assert res.count("?") == 1
+
+
 

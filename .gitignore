@@ -58,6 +58,9 @@ wheels/
 .DS_Store
 Thumbs.db
 
+# Local Bina AI Test Logs (Dev Sandbox)
+backend/bina_test_logs/
+
 # Logs
 npm-debug.log*
 yarn-debug.log*

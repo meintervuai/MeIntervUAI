@@ -8,6 +8,7 @@ import { Pengaturan } from './pages/Pengaturan';
 import { HalamanGalat } from './pages/HalamanGalat';
 import { CVBuilder } from './pages/cv/CVBuilder';
 import { SimulasiWawancara } from './pages/simulasi/SimulasiWawancara';
+import { BinaLab } from './pages/bina-lab/BinaLab';
 import { LowonganKerja } from './pages/lowongan/LowonganKerja';
 import { Masuk } from './pages/auth/Masuk';
 import { Daftar } from './pages/auth/Daftar';
@@ -25,7 +26,7 @@ const KerangkaAplikasi: React.FC<{
 }> = ({ pengguna, onKeluar, children }) => {
   const location = useLocation();
   const isHalamanMandiri =
-    ['/csm', '/bantuan', '/masuk', '/daftar', '/otp', '/lupa-sandi', '/reset-sandi'].includes(location.pathname) ||
+    ['/csm', '/bantuan', '/masuk', '/daftar', '/otp', '/lupa-sandi', '/reset-sandi', '/bina-lab'].includes(location.pathname) ||
     (!pengguna && location.pathname === '/');
 
   if (isHalamanMandiri) {
@@ -286,6 +287,9 @@ export const App: React.FC = () => {
               )
             }
           />
+
+          {/* Rute Lab Pengetesan AI Bina (Khusus Dev, Tanpa Login/Kuota) */}
+          <Route path="/bina-lab" element={<BinaLab />} />
 
           {/* Rute Pusat Bantuan Mandiri MeIntervUAI */}
           <Route path="/csm" element={<CSMPublik />} />

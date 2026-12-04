@@ -11,7 +11,7 @@ Setiap endpoint wajib memiliki batasan kuota konkret untuk mencegah banjir bot d
 - Endpoint Berat AI (`/api/cv/analisis`, `/api/simulasi/*`): **10-20 request/menit per user** + verifikasi saldo token.
 - Saat kuota terlampaui: Mengembalikan kode status **HTTP 429 Too Many Requests** beserta header `Retry-After`.
 
-### BE-02: Pencegahan Injeksi SQL & Sanitasi Input
+### BE-02: Pencegahan Injeksi SQL, Sanitasi Input & Integritas ID Entitas
 - Gunakan kueri berparameter (*parameterized query*) melalui client Supabase; dilarang menggabungkan string kueri secara langsung (*string concatenation*).
 - Validasi seluruh skema input request menggunakan model **Pydantic v2** yang ketat.
 - Lindungi keluaran terhadap serangan Cross-Site Scripting (XSS).
@@ -21,25 +21,35 @@ Setiap endpoint wajib memiliki batasan kuota konkret untuk mencegah banjir bot d
 
 ### BE-03: Single Dynamic Cognitive HR Engine (CV Grounding, Multi-LLM Fallback & Anti-Jailbreak)
 Pada modul simulasi wawancara adaptif (`/api/simulasi/mulai`, `/api/simulasi/jawab`, `/api/simulasi/suara/proses`, dan `backend/app/services/bina_service.py`):
+- **Sintesis 6 Rujukan Praktisi HR & Pola Repo Open-Source**:
+  - Memadukan Vina Muliana, Eza Hazami, Yova Beltz & Ridha Poetri, Apri Rokhyadi, serta Samuel Ray & HRDBacot (`docs/research/hr-samuel-ray-hrdbacot.md`).
+  - Mengadopsi **State Ledger & Progresi Fase Substantif** (`tentukan_fase_wawancara`, `bangun_state_ledger_bina`) sehingga fase tidak melompat saat kandidat OOT atau meminta klarifikasi, **Shadow Signal Branching** (`analisis_sinyal_jawaban` untuk sinyal `DOMINAN_KAMI`, `KLISE_TEMPLATE`, `BLAMING`, `ELAK_RANAH`, `PASIF_BUNTU`, `RESIGN_EMOSI`), **Batas 3x OOT Ganti Pertanyaan** (`hitung_oot_beruntun`), serta **Isolasi Prefix Statis** pada `bangun_system_prompt_bina` agar ramah *Prompt Caching*.
+- **Sintesis 4 Matriks Fungsi Kerja Praktisi HR (Analisis CV, Buat Pertanyaan, Tanggapi Jawaban, Menilai)**:
+  1. **Menganalisis CV (`analisis_cv_4pilar`)**: Membedah CV dari kacamata CAR Vina Muliana, uji skimming 6-9s & link hygiene Eza Hazami, anti-overclaiming Yova Beltz & Ridha Poetri, dan benang merah karier Apri Rokhyadi.
+  2. **Membuat Pertanyaan (`buat_pertanyaan_fase`)**: Memetakan pertanyaan wawancara secara adaptif ke dalam 6 fase dialog terarah:
+     - *Fase 1 (Turn 1)*: Pembuka, Motivasi Posisi & Benang Merah (Eza Hazami & Vina Muliana).
+     - *Fase 2 (Turn 2-3)*: Eksplorasi Riwayat Kerja & Proyek Terakhir di CV (Eza & Vina).
+     - *Fase 3 (Turn 4-5)*: Deep Probing CAR/STAR & Pembuktian Metrik Mandiri (Vina Muliana).
+     - *Fase 4 (Turn 6-7)*: Simulasi Krisis Operasional BUMN & Integritas (Apri Rokhyadi).
+     - *Fase 5 (Turn 8-9)*: Verifikasi Klaim Keahlian, Tools & Konsistensi CV (Yova Beltz & Ridha Poetri).
+     - *Fase 6 (Turn 10+)*: Sintesis Evaluasi, Reverse Inquiry & Penutupan Reflektif (Vina Muliana).
+  3. **Menanggapi Jawaban (`tanggapi_jawaban_kandidat` / `hasilkan_respon_bina`)**:
+     - *Human-Like Mentorship (Klarifikasi Pertanyaan Kandidat)*: Menggunakan fungsi semantik `deteksi_pertanyaan_klarifikasi_kandidat` untuk mendeteksi pertanyaan balik atau permintaan penjelasan proses/istilah dari kandidat. Bina menjawab/menjelaskan konsep tersebut secara ringkas dan lugas (1-2 kalimat), lalu melakukan *bridging* elegan ke pertanyaan lanjutan posisi yang dilamar.
+     - *Anti-Echo Tanda Kurung & Meta-Deskripsi*: Menyaring pesan awalan kurung `(Suara...)` agar tidak mencemari memori LLM, dan menghapus secara tuntas teks kurung atau meta-komentar pada output teks respons.
+     - *Anti-Klise Lanjutan*: Menghilangkan kalimat klise robotik seperti *"Tentu saja, mari kita lanjutkan..."* atau *"Telah sharing..."*.
+     - *Penegasan Ulang Pertanyaan*: Jika kandidat mengelak (*"no comment"*, *"bukan ranah saya"*, berputar-putar), Bina langsung menegur lugas dan membacakan / menegaskan kembali pertanyaan inti posisi yang dilamar.
+  4. **Menilai / Scoring (`evaluasi_skor_wawancara_4pilar`)**: Menyajikan skor 4 dimensi: *Skor Dampak CAR* (Vina), *Skor Keaslian & Sikap Taktis* (Eza), *Skor Validitas Teknis & Resiliensi* (Yova & Ridha), dan *Skor Kepemimpinan Operasional* (Apri).
 - **CV Grounding & Ekstraksi Dossier Terstruktur**:
   - Fungsi `ekstraksi_ringkasan_cv_untuk_bina` mengekstrak intisari data kandidat (kontak, ringkasan eksekutif, riwayat edukasi, pengalaman kerja, portofolio proyek, tech stack, metrik, keahlian, sertifikasi) dari `cv_pengguna.konten_json`.
   - Disuntikkan langsung ke dalam system prompt Bina sehingga seluruh pertanyaan merujuk data konkret di CV kandidat.
 - **Sapaan Awal Personal Berbasis CV**:
   - `bangun_sapaan_awal_bina` menyerap nama lengkap dan riwayat kerja/studi kandidat (misal: "rekam jejak Anda sebagai Tech Lead di Fintech Nusantara") saat membuka sesi simulasi di `/api/simulasi/mulai`.
-- **State Machine 6 Fase Wawancara Adaptif**:
-  - Dipetakan secara dinamis berdasarkan turn percakapan pewawancara (`tentukan_fase_wawancara`):
-    1. *Fase 1 (Turn 1)*: Pembuka & Motivasi Posisi.
-    2. *Fase 2 (Turn 2-3)*: Eksplorasi Riwayat Kerja & Proyek Terakhir di CV.
-    3. *Fase 3 (Turn 4-5)*: Deep Probing CAR/STAR & Pembuktian Metrik Mandiri (Pilar Vina Muliana & Eza Hazami).
-    4. *Fase 4 (Turn 6-7)*: Simulasi Krisis Operasional & Tekanan Kerja (Pilar Apri Rokhyadi).
-    5. *Fase 5 (Turn 8-9)*: Verifikasi Klaim Keahlian, Tools & Konsistensi CV (Pilar Yova Beltz & Ridha Poetri).
-    6. *Fase 6 (Turn 10+)*: Sintesis Evaluasi, Reverse Inquiry & Penutupan Reflektif.
 - **Arsitektur Multi-LLM Resilient (Zero Downtime / Anti Rate-Limit)**:
   - **Primary Provider**: Cohere Command-R7B (dengan fallback otomatis antar endpoint v2 dan v1).
   - **Secondary Fallback**: Google Gemini 3.1 Flash Lite (`GEMINI_API_KEY` / `GOOGLE_API_KEY_1`) aktif seketika apabila Cohere kehabisan kuota, limit rate (HTTP 429), atau mengalami kendala koneksi.
   - **Tertiary Safety**: Fallback respons HR dinamis kontekstual berbasis fase wawancara dan target role kandidat.
-- **Universal Relevance Evaluator (Biner)**:
-  - Input pengguna diverifikasi secara semantik melalui model biner cepat untuk memastikan kandidat berada dalam koridor evaluasi profesional (kualifikasi diri, klarifikasi teknis, atau konfirmasi alur kerja).
+- **Universal Relevance Evaluator (Biner) & Fast-Path Deteksi Pengelak**:
+  - Input pengguna diverifikasi melalui fast-path deterministik dan model evaluasi semantik biner untuk membedakan antara penjelasan kerja nyata vs jawaban mengelak (*no comment*, berputar-putar, bukan ranah saya).
 - **Post-Processing Anti-Slop & Enforcer 1 Pertanyaan Tunggal**:
   - Pembersihan otomatis label struktural (`Tanggapan:`, `Pertanyaan:`).
   - Pembersihan ucapan klise dan basa-basi robotik ("terima kasih sudah sharing...", "jawaban yang luar biasa...", "tentu saja...", "senang mendengarnya...").
@@ -65,12 +75,12 @@ Pada modul persiapan wawancara (`/api/simulasi/kelayakan/{pengguna_id}`):
   - Tidak memotong token pengguna secara otomatis saat membuka menu simulasi. Pengguna mengendalikan sendiri analisis CV secara mandiri di kartu Beranda.
 
 ### BE-05: Modul Audio Interaktif & Multi-Language Voice Mode (Voice Mode Bina)
-Pada modul suara simulasi (`/api/simulasi/suara/proses` dan `/api/simulasi/tts`):
-- **Pemisahan Modular Service Audio**: Logika Text-To-Speech dan Speech-To-Text diisolasi mandiri pada `backend/app/services/audio_service.py` untuk menjaga keterbacaan router `backend/app/routers/simulasi.py`.
-- **Text-To-Speech (TTS) Berbasis Arsitektur Bilingual Multilingual**:
-  - **Tingkat 1 (LLM Contextual TTS)**: [Fish Audio Cloud API](https://fish.audio) (`fish-speech` / model `s2.1-pro-free`). Memahami struktur kalimat bilingual secara natural; istilah teknis bahasa Inggris di tengah kalimat Indonesia dilafalkan mulus tanpa mengeja per huruf. Dikonfigurasi melalui `FISH_AUDIO_API_KEY` dan `FISH_AUDIO_MODEL`.
-  - **Tingkat 2 (Microsoft Neural Multilingual)**: `en-US-BrianMultilingualNeural` via `edge-tts`. Mampu membaca Bahasa Indonesia dan istilah Bahasa Inggris secara native tanpa perlu kamus fonetik manual.
-  - Format Output: Base64 Data URL (`data:audio/mp3;base64,...`) siap putar di Web Audio API/HTML5 Audio elemen.
+Pada modul suara simulasi (`/api/simulasi/suara/proses`, `/api/simulasi/tts`, dan `backend/app/services/audio_service.py`):
+- **Pemisahan Modular Service Audio**: Logika Text-To-Speech dan Speech-To-Text diisolasi mandiri pada `backend/app/services/audio_service.py`.
+- **Text-To-Speech (TTS) Anti-Robot dengan Arahan Gaya Baca**:
+  - **Engine Utama**: Google Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts`) via Interactions API dengan anotasi `speech_metadata.style` layaknya mengarahkan aktor (siapa berbicara, tempo, jeda, emosi, dan pelafalan istilah asing seperti `MeIntervUAI` dan `CV`), menghasilkan audio WAV ekspresif.
+  - **Fallback Otomatis**: Microsoft Neural Multilingual `en-US-BrianMultilingualNeural` via `edge-tts` dengan normalisasi fonetik `KAMUS_FONETIK_INGGRIS_INDONESIA` jika Gemini TTS tidak tersedia atau limit.
+  - Format Output: Base64 Data URL (`data:audio/wav;base64,...` atau `data:audio/mp3;base64,...`) siap putar di browser.
 - **Speech-To-Text (STT) Zero-Latency & Resilient Whisper**:
   - **Jalur Utama**: Browser Web Speech API (`live_transcript`) yang dikirim langsung saat kandidat menyelesaikan rekaman (zero-latency STT, ~0 ms).
   - **Jalur Cadangan**: Groq API model `whisper-large-v3-turbo` (`language="id"` / ~300ms) untuk transkripsi audio biner raw.
@@ -95,5 +105,13 @@ Pada modul simulasi wawancara (`backend/app/routers/simulasi.py`):
 - **Sinkronisasi Routing Percakapan Lanjutan**:
   - Endpoint `/api/simulasi/jawab`: Mengambil data CV dari database dan menyuntikkannya ke `hasilkan_respon_bina(..., cv_data=konten_cv)`.
   - Endpoint `/api/simulasi/suara/proses`: Meneruskan transkripsi audio dan data CV ke `hasilkan_respon_bina(..., cv_data=konten_cv)` untuk menjaga konsistensi konteks wawancara.
+
+### BE-07: Sandbox Pengujian AI Bina (`/api/bina-lab/*`, Mode Dev Tanpa DB)
+Pada router `backend/app/routers/bina_lab.py`:
+- **Isolasi Pengembangan**: Endpoint `/api/bina-lab/mulai`, `/api/bina-lab/jawab`, `/api/bina-lab/suara/proses`, `/api/bina-lab/evaluasi/simpan`, dan `/api/bina-lab/logs` berjalan tanpa autentikasi, tanpa pemotongan saldo token, dan tanpa menulis ke database Supabase.
+- **Telemetri & Tuning Prompt**: Mengembalikan metadata internal (`fase`, `giliran`, `is_relevan`, `is_inquiry`, `kategori_guardrail`, `durasi_ms`) serta mendukung parameter opsional `instruksi_tambahan` pada `hasilkan_respon_bina`.
+- **Penyimpanan Folder Lokal**: Seluruh log hasil uji dan skor 4 pilar disimpan sebagai file JSON di `backend/bina_test_logs/` dengan validasi nama file anti path-traversal.
+- **Pelatihan Golden Examples & Dynamic Few-Shot (`bina_training_service.py`)**: Endpoint `/api/bina-lab/golden` (`GET`/`POST`/`DELETE`) dan `/api/bina-lab/golden/export?format=sft|dpo` menyimpan pasangan koreksi di `backend/bina_test_logs/golden_examples.json` dan menyuntikkan 2 contoh paling relevan secara otomatis ke `hasilkan_respon_bina`.
+
 
 

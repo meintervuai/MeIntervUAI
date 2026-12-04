@@ -316,6 +316,101 @@ export const api = {
     });
     return res.json();
   },
+
+  // Bina AI Lab (Dev Sandbox tanpa DB & tanpa Auth)
+  async mulaiBinaLab(data: {
+    target_role: string;
+    cv_dummy?: Record<string, any>;
+    tts_aktif?: boolean;
+  }): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/mulai`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+
+  async jawabBinaLab(data: {
+    sesi_id: string;
+    target_role: string;
+    jawaban_kandidat: string;
+    riwayat_chat: any[];
+    cv_dummy?: Record<string, any>;
+    instruksi_tambahan?: string;
+    tts_aktif?: boolean;
+  }): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/jawab`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+
+  async prosesSuaraBinaLab(formData: FormData): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/suara/proses`, {
+      method: 'POST',
+      body: formData,
+    });
+    return res.json();
+  },
+
+  async simpanLogBinaLab(data: Record<string, any>): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/evaluasi/simpan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+
+  async ambilLogBinaLab(): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/logs`);
+    return res.json();
+  },
+
+  async detailLogBinaLab(namaFile: string): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/logs/${encodeURIComponent(namaFile)}`);
+    return res.json();
+  },
+
+  async hapusLogBinaLab(namaFile: string): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/logs/${encodeURIComponent(namaFile)}`, {
+      method: 'DELETE',
+    });
+    return res.json();
+  },
+
+  // Pelatihan Golden Examples (Ajari Bina)
+  async ambilGoldenBina(): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/golden`);
+    return res.json();
+  },
+
+  async simpanGoldenBina(data: {
+    target_role: string;
+    kategori?: string;
+    pertanyaan_bina?: string;
+    input_kandidat: string;
+    respon_salah_bina?: string;
+    respon_ideal_bina: string;
+    catatan?: string;
+  }): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/golden`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    return res.json();
+  },
+
+  async hapusGoldenBina(exampleId: string): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/bina-lab/golden/${encodeURIComponent(exampleId)}`, {
+      method: 'DELETE',
+    });
+    return res.json();
+  },
 };
 
 

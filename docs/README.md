@@ -20,8 +20,9 @@ d:\MeIntervUAI\
 │   ├── app/
 │   │   ├── main.py               # Gateway FastAPI & middleware CORS/SlowAPI
 │   │   ├── config.py             # Parser environment & setting rate-limit
-│   │   ├── routers/              # Endpoint auth, csm_publik, profil, pengaturan, cv, simulasi
+│   │   ├── routers/              # Endpoint auth, csm_publik, profil, pengaturan, cv, simulasi, lowongan, bina_lab
 │   │   └── services/             # Supabase service, ID generator, bina_service.py (Engine Adaptif CV 6-Fase), & audio_service.py (Fish Audio & Edge-TTS)
+│   ├── bina_test_logs/           # Folder lokal penyimpanan hasil uji & skor Bina Lab (non-DB, diabaikan git)
 │   ├── tests/                    # Pengujian unit otomatis (pytest)
 │   └── requirements.txt
 ├── frontend/
@@ -31,7 +32,8 @@ d:\MeIntervUAI\
 │   │   ├── i18n/                 # Modul lokalisasi dwibahasa terpusat (types.ts, hook useBahasa, id.ts, en.ts)
 │   │   ├── components/ui/        # Komponen standar (Tombol, KotakInput + aksiKanan, Kartu, DialogModal, IndikatorToken, NotifikasiToast)
 │   │   ├── components/tata_letak/# Navbar responsif, Footer & Drawer
-│   │   ├── pages/                # CSMPublik, MasukDaftar, Beranda, Pengaturan, cv/, simulasi/
+│   │   ├── pages/                # CSMPublik, MasukDaftar, Beranda, Pengaturan, cv/, simulasi/, bina-lab/
+│   │   │   ├── bina-lab/         # BinaLab, BinaLabPersiapan, BinaLabRoom (Sandbox Uji Video + Skor 4 Pilar tanpa DB)
 │   │   │   ├── cv/               # CVBuilder (Orkestrator), komponen/ (FormKontak, Edukasi, Pengalaman, Proyek, Keahlian, PengaturanCV, PratinjauKertasATS)
 │   │   │   └── simulasi/         # SimulasiWawancara (Orkestrator)
 │   │   │       ├── hooks/        # usePostureAnalysis.ts (Analisis Bahasa Tubuh MediaPipe Vision WASM 18 FPS)
@@ -66,6 +68,8 @@ d:\MeIntervUAI\
   - [Riset Global & Evaluasi Atomik Metode Jev](research/standar-evaluasi-cv-rekruter.md)
   - [Panduan Dialog Wawancara Adaptif (Branching & Probing)](research/panduan-dialog-wawancara-adaptif.md)
   - [Spesifikasi Karakter Orisinal: Bina (Head of Talent Acquisition)](research/karakter-bina.md)
+  - [Studi Komparasi Arsitektur AI Interviewer GitHub](research/studi-komparasi-ai-interviewer-github.md)
+  - [Strategi Rekayasa Kognitif & Efisiensi Token LLM](research/strategi-kognisi-dan-efisiensi-token-bina.md)
 
 ## Format Mode Simulasi Wawancara Aktif
 1. **Mode Teks Interaktif (10 Token)**: Tanya jawab cepat berbasis teks dengan verifikasi substansi jawaban dan umpan balik adaptif.

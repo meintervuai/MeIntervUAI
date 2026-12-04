@@ -11,7 +11,15 @@ from typing import Optional, Dict, Any, List
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, status
 from pydantic import BaseModel
 from app.services.supabase_service import get_supabase_client, buat_id_terstruktur
-from app.services.bina_service import hasilkan_respon_bina, evaluasi_biner_relevansi_kerja, bangun_sapaan_awal_bina
+from app.services.bina_service import (
+    hasilkan_respon_bina,
+    evaluasi_biner_relevansi_kerja,
+    bangun_sapaan_awal_bina,
+    analisis_cv_4pilar,
+    buat_pertanyaan_fase,
+    tanggapi_jawaban_kandidat,
+    evaluasi_skor_wawancara_4pilar
+)
 from app.services.audio_service import (
     sintesis_suara_bina_base64,
     transkripsi_suara_groq
@@ -373,26 +381,54 @@ async def proses_interaksi_suara(
     except Exception:
         riwayat_chat = []
 
-    # 1. Prioritaskan Live Transcript dari Browser (Zero-Latency STT)
+    # 1. Prioritaskan Groq Whisper untuk akurasi transkripsi campuran ID+EN
     teks_transkripsi_kandidat = ""
-    if live_transcript and live_transcript.strip() and not live_transcript.startswith("🎙️"):
+    audio_bytes = await audio_file.read()
+    if audio_bytes and len(audio_bytes) >= 3500:
+        try:
+            fname = audio_file.filename if audio_file.filename and "." in audio_file.filename else "rekaman.webm"
+            hasil_whisper = transkripsi_suara_groq(
+                audio_bytes,
+                filename=fname,
+                context_prompt=f"Wawancara kerja Bahasa Indonesia untuk posisi {target_role}.",
+            )
+            halusinasi_hening = {
+                "terima kasih.", "terima kasih", "terima kasih telah menonton.",
+                "terima kasih sudah menonton.", "thank you.", "thanks for watching.",
+            }
+            if hasil_whisper.strip().lower() not in halusinasi_hening or len(audio_bytes) > 15000:
+                teks_transkripsi_kandidat = hasil_whisper
+        except Exception as e:
+            print("Transkripsi suara Groq error/unreachable:", e)
+
+    # Fallback ke live_transcript browser jika Whisper gagal/offline
+    if not teks_transkripsi_kandidat and live_transcript and live_transcript.strip() and not live_transcript.startswith("🎙️"):
         teks_transkripsi_kandidat = live_transcript.strip()
 
-    # Jika live transcript browser tidak tersedia, baru fallback transkripsi file audio via Whisper Groq
-    if not teks_transkripsi_kandidat:
-        audio_bytes = await audio_file.read()
-        if audio_bytes and len(audio_bytes) >= 100:
-            try:
-                fname = audio_file.filename if audio_file.filename and "." in audio_file.filename else "rekaman.webm"
-                teks_transkripsi_kandidat = transkripsi_suara_groq(
-                    audio_bytes,
-                    filename=fname
-                )
-            except Exception as e:
-                print("Transkripsi suara Groq error/unreachable:", e)
+    # Jika suara tidak tertangkap jelas (kosong/hening), Bina cukup mengulang pertanyaan terakhir secara natural
+    if not teks_transkripsi_kandidat or not teks_transkripsi_kandidat.strip() or "tidak tertangkap jelas" in teks_transkripsi_kandidat:
+        # Ambil pertanyaan terakhir pewawancara
+        pertanyaan_terakhir = "Ceritakan tentang diri, latar belakang, dan motivasi kerja Anda."
+        for msg in reversed(riwayat_chat):
+            if msg.get("pengirim") == "pewawancara":
+                pertanyaan_terakhir = msg.get("teks", "")
+                break
 
-    if not teks_transkripsi_kandidat or not teks_transkripsi_kandidat.strip():
-        teks_transkripsi_kandidat = "(Suara jawaban kandidat tidak tertangkap jelas)"
+        respon_bina = f"Maaf, suara Anda tadi belum tertangkap jelas. Boleh diulangi kembali? {pertanyaan_terakhir}"
+        audio_bina = await sintesis_suara_bina_base64(respon_bina)
+        return {
+            "status": "sukses",
+            "transkripsi_kandidat": "(Suara tidak tertangkap)",
+            "pesan_pewawancara": {
+                "id": f"msg_{int(time.time()*1000)}",
+                "pengirim": "pewawancara",
+                "nama": "Bina",
+                "peran": "Head of Talent Acquisition",
+                "teks": respon_bina,
+                "audio_url": audio_bina,
+                "waktu": "Baru saja"
+            }
+        }
 
     # 2. Filter Guardrail Fisik
     kategori_fisik, respon_fisik = deteksi_anomali_input(teks_transkripsi_kandidat, target_role)

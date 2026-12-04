@@ -26,9 +26,12 @@ Sebelum menganalisis, merancang, atau memodifikasi kode, Agent **WAJIB** membaca
 | - *Riset HR: Eza Hazami* | [docs/research/hr-eza-hazami.md](file:///d:/MeIntervUAI/docs/research/hr-eza-hazami.md) |
 | - *Riset HR: Yova Beltz & Ridha Poetri* | [docs/research/hr-yova-ridha.md](file:///d:/MeIntervUAI/docs/research/hr-yova-ridha.md) |
 | - *Riset BUMN: Apri Rokhyadi* | [docs/research/hr-apri-rokhyadi.md](file:///d:/MeIntervUAI/docs/research/hr-apri-rokhyadi.md) |
+| - *Riset HR: Samuel Ray & HRDBacot* | [docs/research/hr-samuel-ray-hrdbacot.md](file:///d:/MeIntervUAI/docs/research/hr-samuel-ray-hrdbacot.md) |
 | - *Riset Global & Evaluasi Atomik Jev* | [docs/research/standar-evaluasi-cv-rekruter.md](file:///d:/MeIntervUAI/docs/research/standar-evaluasi-cv-rekruter.md) |
 | - *Engine Dialog Wawancara Adaptif* | [docs/research/panduan-dialog-wawancara-adaptif.md](file:///d:/MeIntervUAI/docs/research/panduan-dialog-wawancara-adaptif.md) |
 | - *Karakter Orisinal Bina (AI HR Lead)* | [docs/research/karakter-bina.md](file:///d:/MeIntervUAI/docs/research/karakter-bina.md) |
+| - *Studi Komparasi AI Interviewer GitHub* | [docs/research/studi-komparasi-ai-interviewer-github.md](file:///d:/MeIntervUAI/docs/research/studi-komparasi-ai-interviewer-github.md) |
+| - *Strategi Kognisi & Efisiensi Token Bina* | [docs/research/strategi-kognisi-dan-efisiensi-token-bina.md](file:///d:/MeIntervUAI/docs/research/strategi-kognisi-dan-efisiensi-token-bina.md) |
 | **Service Karakter AI Bina (Backend Engine)** | [backend/app/services/bina_service.py](file:///d:/MeIntervUAI/backend/app/services/bina_service.py) |
 | **Pengujian & Keamanan File Sensitif** | [docs/others.md](file:///d:/MeIntervUAI/docs/others.md) |
 

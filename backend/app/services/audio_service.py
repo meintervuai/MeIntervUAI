@@ -2,26 +2,33 @@
 # Standar: BE-01, BE-02, BE-03, BE-05
 # Mengelola:
 # 1. Text-To-Speech (TTS):
-#    - Prioritas 1: Fish Audio Cloud API (fish-speech / s2.1-pro) berbasis LLM contextual understanding
-#    - Prioritas 2: Google Gemini Flash Lite TTS ('Charon' - Suara Pria Eksekutif Bilingual)
-#    - Prioritas 3 (Fallback Cepat): Microsoft Neural 'id-ID-ArdiNeural' via edge-tts
+#    - Model Resmi: Microsoft Neural Multilingual 'en-US-BrianMultilingualNeural' via edge-tts (Gratis, Cepat <1s, Native ID-EN)
 # 2. Speech-To-Text (STT): Menggunakan Groq Whisper Large V3 Turbo (~300ms) atau Direct Web Speech API.
 
 import os
 import io
 import re
+import json
 import wave
 import base64
 import asyncio
+import urllib.request
 from typing import Optional
-import httpx
 from groq import Groq
 
 # Model Suara Resmi Karakter Bina MeIntervUAI
-# Menggunakan Microsoft Neural Multilingual 'en-US-BrianMultilingualNeural'
-# Mampu melafalkan teks Bahasa Indonesia dengan lancar sekaligus mengeksekusi istilah bahasa Inggris secara native tanpa perlu kamus manual.
+# Primary: Gemini 3.8 Flash TTS dengan arahan gaya baca (Anti-Robot Style Direction)
+# Fallback: Microsoft Neural Multilingual 'en-US-BrianMultilingualNeural' via edge-tts
+SUARA_GEMINI_DEFAULT = "Charon"
 SUARA_EDGE_DEFAULT = "en-US-BrianMultilingualNeural"
-FISH_API_BASE_URL = "https://api.fish.audio/v1/tts"
+
+ARAHAN_GAYA_BINA_DEFAULT = (
+    "Bacakan sebagai Head of Talent Acquisition senior yang hangat, tenang, dan berwibawa saat mewawancarai kandidat secara langsung. "
+    "Gunakan gaya bicara percakapan tatap muka yang natural, bukan seperti membaca iklan atau berita. "
+    "Tempo sedang dengan jeda pendek yang alami antar kalimat. "
+    "Nadanya ramah saat menyapa atau merespons, lalu sedikit tegas dan penasaran saat mengajukan pertanyaan. "
+    "Ucapkan 'MeIntervUAI' sebagai 'Mi Intervyu Ey Ay', 'CV' sebagai 'si-vi', dan 'AI' sebagai 'ei-ai'."
+)
 
 # Kamus Normalisasi Fonetik Profesional (Grapheme-to-Phoneme / G2P)
 # Menyelaraskan istilah kerja, jabatan, dan istilah teknis bahasa Inggris agar diucapkan
@@ -155,90 +162,146 @@ def normalisasi_teks_untuk_suara(teks: str) -> str:
 
     return teks_hasil
 
-def sintesis_suara_fish_audio_bytes(teks: str) -> Optional[bytes]:
-    """
-    Sintesis suara menggunakan Fish Audio Cloud API (fish-speech / s2.1-pro-free).
-    LLM-based TTS memahami konteks kalimat dan pelafalan istilah asing (English)
-    di tengah kalimat bahasa Indonesia secara otomatis tanpa kamus fonetik manual.
-    """
-    api_key = os.environ.get("FISH_AUDIO_API_KEY", "").strip()
-    if not api_key:
-        return None
-
-    voice_id = os.environ.get("FISH_AUDIO_VOICE_ID", "").strip()
-    model_name = os.environ.get("FISH_AUDIO_MODEL", "s2.1-pro-free").strip()
-
-    payload = {
-        "text": teks.strip(),
-        "format": "mp3"
-    }
-    if voice_id:
-        payload["reference_id"] = voice_id
-
-    headers = {
-        "Authorization": f"Bearer {api_key}",
-        "Content-Type": "application/json",
-        "model": model_name
-    }
-
-    try:
-        with httpx.Client(timeout=10.0) as client:
-            resp = client.post(FISH_API_BASE_URL, json=payload, headers=headers)
-            if resp.status_code == 200 and resp.content:
-                return resp.content
-            print(f"[FishAudio] Status {resp.status_code}: {resp.text[:150]}")
-    except Exception as e:
-        print("[FishAudio] Error:", e)
-
-    return None
-
 async def sintesis_suara_edgetts_bytes(teks: str, voice: str = SUARA_EDGE_DEFAULT) -> bytes:
     """
-    Sintesis suara menggunakan Microsoft Neural Multilingual (en-US-BrianMultilingualNeural).
-    Mampu membaca teks campuran Bahasa Indonesia dan Bahasa Inggris secara natural dan mulus.
+    Sintesis suara fallback menggunakan Microsoft Neural Multilingual (en-US-BrianMultilingualNeural).
+    Menerapkan normalisasi fonetik agar pelafalan istilah teknis & bahasa Inggris lebih natural.
     """
     import edge_tts
-    # Untuk model Multilingual Neural, kirim teks bersih tanpa memaksakan modifikasi ejaan kasar
-    teks_bersih = teks.replace("**", "").replace("*", "").replace("`", "").replace("#", "").strip()
-    communicate = edge_tts.Communicate(teks_bersih, voice=voice, rate="+0%", pitch="+0Hz")
+    teks_bersih = normalisasi_teks_untuk_suara(teks)
+
+    communicate = edge_tts.Communicate(teks_bersih, voice=voice, rate="+4%", pitch="+0Hz")
     audio_buffer = bytearray()
     async for chunk in communicate.stream():
         if chunk["type"] == "audio":
             audio_buffer.extend(chunk["data"])
     return bytes(audio_buffer)
 
-async def sintesis_suara_bina_base64(teks: str) -> str:
+
+def _sintesis_gemini_tts_sync(
+    teks: str,
+    style_arahan: str = ARAHAN_GAYA_BINA_DEFAULT,
+    voice: str = SUARA_GEMINI_DEFAULT,
+) -> Optional[bytes]:
     """
-    Mengubah teks ucapan Bina menjadi string Base64 Data URL audio yang siap diputar di browser.
-    Hierarki Eksekusi:
-    1. Fish Audio Cloud API (fish-speech LLM) - jika FISH_AUDIO_API_KEY terpasang.
-    2. Microsoft Neural Multilingual 'en-US-BrianMultilingualNeural' (edge-tts) - native multilingual (ID-EN) cepat & stabil.
+    Sintesis suara ekspresif anti-robot menggunakan Gemini 3.8 Flash TTS (Interactions API)
+    dengan speech_metadata style instruction layaknya mengarahkan aktor.
+    Mencoba rotasi GEMINI_API_KEY / GOOGLE_API_KEY_1 / GOOGLE_API_KEY_2 agar suara konsisten.
+    """
+    kandidat_keys = [
+        os.environ.get("GEMINI_API_KEY", "").strip(),
+        os.environ.get("GOOGLE_API_KEY_1", "").strip(),
+        os.environ.get("GOOGLE_API_KEY_2", "").strip(),
+    ]
+    daftar_key = []
+    for k in kandidat_keys:
+        if k and k not in daftar_key:
+            daftar_key.append(k)
+    if not daftar_key:
+        return None
+
+    teks_bersih = teks.replace("**", "").replace("*", "").replace("`", "").replace("#", "").strip()
+    if not teks_bersih:
+        return None
+
+    url = "https://generativelanguage.googleapis.com/v1beta/interactions"
+    payload = {
+        "model": "gemini-3.8-flash-tts",
+        "input": [
+            {
+                "type": "user_input",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": teks_bersih,
+                        "annotations": [
+                            {
+                                "type": "speech_metadata",
+                                "style": style_arahan,
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
+        "response_format": {"type": "audio"},
+        "generation_config": {
+            "speech_config": [{"voice": voice}]
+        },
+    }
+
+    res = None
+    last_err = None
+    for api_key in daftar_key:
+        try:
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "x-goog-api-key": api_key,
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+            break
+        except Exception as exc:
+            last_err = exc
+            continue
+
+    if not res:
+        if last_err:
+            raise last_err
+        return None
+
+    # Ekstrak audio base64 dari output_audio atau steps[].content[]
+    audio_b64 = ""
+    if isinstance(res.get("output_audio"), dict):
+        audio_b64 = res["output_audio"].get("data", "")
+
+    if not audio_b64:
+        for step in res.get("steps", []):
+            for item in step.get("content", []):
+                if item.get("type") == "audio" and item.get("data"):
+                    audio_b64 = item["data"]
+                    break
+            if audio_b64:
+                break
+
+    if not audio_b64:
+        return None
+    return base64.b64decode(audio_b64)
+
+
+async def sintesis_suara_bina_base64(
+    teks: str,
+    style_arahan: str = ARAHAN_GAYA_BINA_DEFAULT,
+) -> str:
+    """
+    Mengubah teks ucapan Bina menjadi string Base64 Data URL audio siap putar di browser.
+    Menggunakan 1 suara tunggal yang 100% konsisten ('en-US-BrianMultilingualNeural' via edge-tts)
+    dengan normalisasi fonetik agar karakter suara tidak pernah berubah-ubah di tengah sesi.
     """
     if not teks or not teks.strip():
         return ""
 
-    # 1. Coba Fish Audio jika API key tersedia
-    if os.environ.get("FISH_AUDIO_API_KEY", "").strip():
-        try:
-            fish_bytes = await asyncio.to_thread(sintesis_suara_fish_audio_bytes, teks)
-            if fish_bytes:
-                encoded = base64.b64encode(fish_bytes).decode("utf-8")
-                return f"data:audio/mp3;base64,{encoded}"
-        except Exception as e_fish:
-            print("[FishAudio] Fallback:", e_fish)
-
-    # 2. Microsoft Neural Multilingual (en-US-BrianMultilingualNeural)
     try:
-        mp3_bytes = await sintesis_suara_edgetts_bytes(teks)
+        mp3_bytes = await sintesis_suara_edgetts_bytes(teks, voice=SUARA_EDGE_DEFAULT)
         encoded = base64.b64encode(mp3_bytes).decode("utf-8")
         return f"data:audio/mp3;base64,{encoded}"
     except Exception as e_edge:
         print("[EdgeTTS] Error:", e_edge)
         return ""
 
-def transkripsi_suara_groq(file_bytes: bytes, filename: str = "kandidat_audio.webm") -> str:
+def transkripsi_suara_groq(
+    file_bytes: bytes,
+    filename: str = "kandidat_audio.webm",
+    context_prompt: str = "",
+) -> str:
     """
     Mengubah audio kandidat menjadi teks menggunakan Groq API (whisper-large-v3-turbo).
+    Menyertakan prompt konteks wawancara agar istilah campuran Indonesia-Inggris akurat.
     """
     groq_api_key = os.environ.get("GROQ_API_KEY")
     if not groq_api_key:
@@ -246,13 +309,19 @@ def transkripsi_suara_groq(file_bytes: bytes, filename: str = "kandidat_audio.we
 
     client = Groq(api_key=groq_api_key)
     file_obj = (filename, io.BytesIO(file_bytes))
-    
+    prompt_default = (
+        "Wawancara kerja profesional dalam Bahasa Indonesia. "
+        "Istilah umum: CV, MeIntervUAI, Senior Accounting, Financial Controller, "
+        "audit, budget, closing, SAP, CAR, STAR."
+    )
+
     transcription = client.audio.transcriptions.create(
         file=file_obj,
         model="whisper-large-v3-turbo",
         response_format="verbose_json",
         language="id",
+        prompt=context_prompt or prompt_default,
         temperature=0.0
     )
-    
+
     return transcription.text.strip()

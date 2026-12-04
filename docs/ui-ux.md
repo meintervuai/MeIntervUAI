@@ -140,18 +140,21 @@ Pada modul laporan evaluasi purna wawancara (`src/pages/simulasi/komponen/Lapora
   2. *Rincian 4 Pilar Metrik*: Rincian progres bar terkalibrasi (Metode CAR: 88%, Komunikasi: 85%, Penguasaan Teknis: 82%, Bahasa Tubuh & Postur MediaPipe: 78%).
   3. *Ringkasan Eksekutif Bina AI*: Avatar resmi Bina, kutipan evaluasi tajam berbobot (bebas kalimat klise AI), dan catatan gestur dominan kandidat.
 - **Accordion Evaluasi Per Pertanyaan**:
-  - Header Accordion: Pertanyaan nyata posisi profesional, skor numerik individual, badge kontak mata MediaPipe, dan chevron pembuka.
+  - Header Accordion: Pertanyaan nyata posisi profesional, skor numerik individual, badge kontak mata MediaPipe (hanya pada mode video), dan chevron pembuka.
+  - **Deduplikasi Pertanyaan Berulang**: Menyatukan pertanyaan dengan substansi serupa ke dalam 1 entitas accordion dengan jawaban kandidat paling relevan/terakhir agar tidak redundan.
   - Body Accordion:
     * Transkrip jawaban kandidat dilengkapi pemutar audio simulasi frekuensi suara.
-    * Grid Komparasi 2 Sisi: Kotak hijau kekuatan jawaban vs Kotak oranye catatan kritis dan koreksi postur MediaPipe bertanda waktu konkret (misal: `[01:14] Sudut kemiringan kepala 12°`, `[07:40] Tangan menyentuh leher 2x`).
+    * Grid Komparasi 2 Sisi: Kotak hijau kekuatan jawaban vs Kotak oranye catatan kritis dan koreksi postur MediaPipe bertanda waktu konkret (khusus mode video).
     * Kotak Rekomendasi Jawaban Ideal dari Bina: Polesan formulasi STAR/CAR untuk meningkatkan daya saing kandidat.
+    * **Kotak Hijau Emerald: Contoh Jawaban Konkret yang Benar (Benchmark STAR/CAR)**: Menampilkan skrip jawaban komprehensif berstandar eksekutif dengan breakdown Konteks (masalah), Aksi (sistem/inisiatif), dan Hasil (metrik kuantitatif terukur).
+- **Adaptasi Mode Non-Video (Mode Suara & Teks)**:
+  - Pada mode suara, pilar ke-4 dialihkan dari "Bahasa Tubuh MediaPipe" menjadi "Artikulasi & Pacing Vokal" (analisis kejelasan lafal, tempo bicara, dan ketegasan suara melalui rekaman mikrofon), sedangkan pada mode teks menjadi "Kepemimpinan & Tata Kelola".
+  - Catatan gestur visual dominan dan badge kontak mata otomatis ditiadakan demi menjaga relevansi konteks interaksi audio.
 - **Responsivitas Mobile (< 768px)**:
   - Bento kartu 3-kolom bertransformasi menjadi susunan vertikal 1-kolom.
   - Komparasi 2-sisi bertumpuk rapi secara vertikal tanpa pergeseran horizontal.
   - Tombol tindakan utama disajikan dalam format sticky footer bar bawah dengan target sentuh ergonomis minimum 44px (`min-h-[44px]`).
   - Mode cetak PDF (`window.print()`) otomatis mengekspansi seluruh accordion agar dokumen tercetak utuh dan menyembunyikan navigasi interaktif melalui stylesheet `@media print`.
-
-
 
 ### UX-21: Standar Halaman Pengaturan, Navbar, & IndikatorToken Bebas Kotak Teks Berwarna
 Pada halaman Pengaturan (`src/pages/Pengaturan.tsx`), bilah navigasi utama (`src/components/tata_letak/Navbar.tsx`), dan indikator saldo (`src/components/ui/IndikatorToken.tsx`):
@@ -161,5 +164,7 @@ Pada halaman Pengaturan (`src/pages/Pengaturan.tsx`), bilah navigasi utama (`src
   - Indikator kode bahasa (`ID` / `EN`) pada baris menu dan kartu pemilih bahasa ditampilkan murni sebagai teks kontras tinggi dengan ikon `Globe` dan `CheckCircle2` resmi (bebas emoji bendera dan bebas kotak latar berwarna).
   - Tab aktif pada `Navbar` desktop serta pemicu `IndikatorToken` di header atas tampil langsung di atas permukaan header netral tanpa latar kotak/pill berwarna (`bg-orange-100` / `bg-amber-50` dihapus), mengandalkan garis indikator bawah tipis (`2px`) pada tab aktif dan tipografi monospasi tebal untuk angka saldo token.
 - **Anti Nested Card pada Area Foto Profil**: Area unggah foto profil di bagian atas form Informasi Pribadi ditempatkan langsung di atas kanvas kartu putih `#FFFFFF` dengan pemisah `border-b border-stone-200`, tanpa kartu abu-abu bersarang (*zero box-in-box*).
+
+
 
 

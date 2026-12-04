@@ -139,6 +139,7 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const ujungChatRef = useRef<HTMLDivElement>(null);
   const speechRecognitionRef = useRef<any>(null);
+  const waktuMulaiRekamRef = useRef<number>(0);
 
   // Putar audio otomatis dari pesan terbaru jika mode suara
   const putarAudioBina = (audioUrl?: string) => {
@@ -364,11 +365,17 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
       };
 
       mediaRecorder.onstop = async () => {
+        const durasiRekamMs = Date.now() - waktuMulaiRekamRef.current;
         const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         stream.getTracks().forEach((track) => track.stop());
+        if (durasiRekamMs < 900 && audioBlob.size < 3500) {
+          setNotif({ teks: 'Rekaman terlalu singkat (< 1 detik). Tahan tombol lebih lama saat berbicara.', tipe: 'info' });
+          return;
+        }
         await prosesAudioKandidat(audioBlob);
       };
 
+      waktuMulaiRekamRef.current = Date.now();
       mediaRecorder.start();
       setSedangMerekam(true);
 
@@ -446,13 +453,24 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
     setSedangMerespon(true);
 
     try {
+      // Sanitasi riwayat pesan: buang audio_url base64 besar sebelum dikirim ke backend
+      // Mencegah error 'Part exceeded maximum size of 1024KB'
+      const riwayatSanitasi = daftarPesan.map(({ id, pengirim, nama, peran, teks, waktu }) => ({
+        id,
+        pengirim,
+        nama,
+        peran,
+        teks,
+        waktu
+      }));
+
       const formData = new FormData();
       formData.append('audio_file', blob, 'rekaman_kandidat.webm');
       formData.append('sesi_id', sesiId);
       formData.append('pengguna_id', pengguna.pengguna_id);
       formData.append('target_role', targetRole);
       formData.append('live_transcript', teksAwalKandidat);
-      formData.append('riwayat_chat_json', JSON.stringify(daftarPesan));
+      formData.append('riwayat_chat_json', JSON.stringify(riwayatSanitasi));
 
       const res = await api.prosesInteraksiSuara(formData);
       if (res.status === 'sukses' && res.pesan_pewawancara) {

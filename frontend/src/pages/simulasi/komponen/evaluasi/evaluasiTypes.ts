@@ -19,6 +19,7 @@ export interface EvaluasiPertanyaanItem {
   }[];
   rekomendasiJawabanBina: string;
   poinKunciBina: string[];
+  contohJawabanKonkret?: string;
 }
 
 export interface SkorTelemetriInput {

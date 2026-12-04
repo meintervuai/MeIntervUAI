@@ -21,7 +21,7 @@ async def kirim_tiket_bantuan(data: PermintaanTiketPublik):
     """
     sb = get_supabase_client()
     try:
-        tiket_id = buat_id_terstruktur("tikt")
+        tiket_id = buat_id_terstruktur("tikt", "tiket_bantuan_csm", "tiket_id")
         sb.table("tiket_bantuan_csm").insert({
             "tiket_id": tiket_id,
             "nama_pengirim": data.nama_pengirim,

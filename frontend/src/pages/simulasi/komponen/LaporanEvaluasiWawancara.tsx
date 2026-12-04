@@ -117,6 +117,30 @@ export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
     return dict.bento.tagPersentil(metrik.persentilKandidat, bidang);
   }, [metrik.persentilKandidat, dict, bahasa]);
 
+  // Subjudul yang adaptif terhadap mode simulasi (tanpa referensi MediaPipe jika mode suara/teks)
+  const subjudulLaporanTeks = useMemo(() => {
+    if (modeSimulasi === 'suara') {
+      return bahasa === 'en'
+        ? 'Comprehensive analysis of CAR structure, technical competency, vocal articulation, and answer substance.'
+        : 'Analisis komprehensif struktur CAR, kompetensi teknis, artikulasi vokal, dan kedalaman substansi jawaban.';
+    }
+    if (modeSimulasi === 'teks') {
+      return bahasa === 'en'
+        ? 'Comprehensive analysis of CAR structure, technical competency, and written communication clarity.'
+        : 'Analisis komprehensif struktur CAR, kompetensi teknis, dan kejelasan komunikasi tertulis.';
+    }
+    return dict.header.subjudulLaporan;
+  }, [modeSimulasi, bahasa, dict]);
+
+  const subjudulAccordionTeks = useMemo(() => {
+    if (modeSimulasi !== 'video') {
+      return bahasa === 'en'
+        ? 'Comparative breakdown of candidate responses, CAR metric validation, and concrete answer benchmarks.'
+        : 'Bedah komparatif respon kandidat, validasi metrik CAR, dan benchmark contoh jawaban konkret.';
+    }
+    return dict.accordion.subjudulBagian;
+  }, [modeSimulasi, bahasa, dict]);
+
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#18181B] font-sans antialiased pb-28 md:pb-16 print:bg-white print:pb-0">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
@@ -168,7 +192,7 @@ export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
               {dict.header.judulLaporan}
             </h1>
             <p className="text-xs sm:text-sm text-stone-600 max-w-3xl leading-relaxed">
-              {dict.header.subjudulLaporan}
+              {subjudulLaporanTeks}
             </p>
           </div>
 
@@ -213,6 +237,7 @@ export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
             kutipanBina={metrik.kutipanEvaluasiBina}
             catatanPostur={metrik.catatanPosturDominan}
             dict={dict}
+            modeSimulasi={modeSimulasi}
           />
         </section>
 
@@ -227,7 +252,7 @@ export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
                 {dict.accordion.judulBagian}
               </h2>
               <p className="text-xs text-stone-600 leading-normal">
-                {dict.accordion.subjudulBagian}
+                {subjudulAccordionTeks}
               </p>
             </div>
 
@@ -261,6 +286,7 @@ export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
                 isOpen={!!openIds[item.id]}
                 onToggle={() => handleToggle(item.id)}
                 dict={dict}
+                modeSimulasi={modeSimulasi}
               />
             ))}
           </div>

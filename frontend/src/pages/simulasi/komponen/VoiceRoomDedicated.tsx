@@ -190,7 +190,7 @@ export const VoiceRoomDedicated: React.FC<PropertiVoiceRoom> = ({
               )}
 
               <p className="text-[11px] text-stone-400">
-                Karakter Suara: Bina (en-US-BrianMultilingualNeural - Microsoft Neural)
+                Karakter Suara: Bina (Microsoft Brian Multilingual)
               </p>
             </div>
           </div>

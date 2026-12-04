@@ -84,11 +84,28 @@ Pada modul telemetri visi real-time (`src/pages/simulasi/hooks/usePostureAnalysi
     2. Rincian 4 Pilar Metrik (Metode CAR: 88%, Komunikasi: 85%, Teknis: 82%, Bahasa Tubuh MediaPipe: 78%).
     3. Ringkasan Eksekutif Bina AI (Kutipan evaluasi tajam tanpa basa-basi klise, dan catatan gestur dominan).
   - *Accordion Evaluasi Per Pertanyaan*:
-    - Menampilkan pertanyaan nyata, skor individual, badge kontak mata MediaPipe, transkrip jawaban, dan pemutar audio simulasi frekuensi gelombang.
-    - Komparasi 2 sisi: Kotak hijau kekuatan vs Kotak oranye perbaikan kritis beserta koreksi postur bertanda waktu (timestamped MediaPipe telemetry).
+    - Menampilkan pertanyaan nyata, skor individual, badge kontak mata MediaPipe (khusus video), transkrip jawaban, dan pemutar audio simulasi frekuensi gelombang.
+    - **Deduplikasi Pertanyaan Berulang**: Pertanyaan yang ditanyakan berulang kali oleh sistem digabungkan secara otomatis menjadi 1 kartu accordion yang memuat respon terbaru kandidat.
+    - **Contoh Jawaban Konkret yang Benar (Benchmark STAR/CAR)**: Dilengkapi kotak hijau emerald yang menyajikan formula jawaban ideal riil lengkap dengan unsur Konteks (masalah/lingkup), Aksi (inisiatif mandiri & sistem), dan Hasil terukur (metrik/PSAK).
+    - Komparasi 2 sisi: Kotak hijau kekuatan vs Kotak oranye perbaikan kritis beserta koreksi postur bertanda waktu (timestamped MediaPipe telemetry khusus mode video).
     - Rekomendasi jawaban ideal dari Bina dengan formula STAR/CAR yang dipoles.
+  - *Adaptasi Mode Non-Video (Suara / Teks)*:
+    - Jika `modeSimulasi !== 'video'`, seluruh elemen visual kamera dan bahasa tubuh MediaPipe disembunyikan.
+    - Pilar ke-4 dialihkan menjadi "Artikulasi & Pacing Vokal" (pada mode suara) atau "Kepemimpinan & Tata Kelola" (pada mode teks), dan subjudul laporan secara adaptif tidak menyebutkan telemetri MediaPipe.
   - *Tindakan Multi-Device & Ekspor PDF*:
     - Tombol "Latih Ulang Sesi" dan "Unduh Laporan PDF" tersedia di header desktop dan floating bottom bar mobile.
     - Fungsi unduh PDF secara otomatis membuka seluruh accordion sebelum memanggil `window.print()` dengan stylesheet cetak bersih (`@media print`).
+
+### FE-11: Halaman Lab Pengetesan AI Bina (`/bina-lab`)
+Pada modul `src/pages/bina-lab/` (`BinaLab.tsx`, `BinaLabPersiapan.tsx`, `BinaLabRoom.tsx`):
+- **Akses Pengembangan Tanpa Login**: Rute `/bina-lab` dapat diakses langsung untuk menguji perilaku Bina dalam mode Video + Skor Simulasi menggunakan ulang `VideoRoomDedicated` dan `LaporanEvaluasiWawancara`.
+- **Panel Uji Cepat & Telemetri**: Menyediakan strip telemetri internal (fase, status relevan/OOT, tanya balik, guardrail, latensi ms), preset CV dummy, kotak `instruksi_tambahan`, tombol skenario uji cepat, panel **Ajari / Koreksi Respon Bina** langsung dari ruang uji, tab **Bank Pelatihan Bina (`BinaLabLatihan.tsx`)** + ekspor JSONL SFT/DPO, serta daftar log dari folder lokal `backend/bina_test_logs/`.
+
+### FE-12: Standar Halaman Pengaturan, Navbar, & IndikatorToken (Zero Colored Text Box & Full i18n)
+Pada modul `src/pages/Pengaturan.tsx`, `src/components/tata_letak/Navbar.tsx`, dan `src/components/ui/IndikatorToken.tsx`:
+- **Bebas Garis Samping & Kotak Teks Berwarna**: Item menu aktif sidebar desktop tidak menggunakan `border-l-4` maupun latar pastel `bg-orange-50`. Status karir kandidat, indikator bahasa `ID`/`EN`, tab navigasi aktif, dan tombol kredit `IndikatorToken` dirender bersih di atas latar putih/netral dengan bobot teks tegas dan ikon SVG `lucide-react` satu warna tanpa kotak pembungkus berwarna.
+- **Aksesibilitas Keyboard & Popover**: Popover rincian saldo pada `IndikatorToken` mendukung penutupan via tombol `Escape` dan klik di luar area (*outside click*), serta seluruh elemen interaktif memiliki target sentuh minimum 44px (`min-h-[44px]`) dan `:focus-visible` yang kontras.
+- **Lokalisasi Penuh (`FE-04`)**: Seluruh judul halaman, grup menu, deskripsi mobile/desktop, label form terkunci, serta rincian `IndikatorToken` terhubung ke kamus dwibahasa `src/i18n/` (`id.ts` dan `en.ts`) tanpa teks hardcoded maupun emoji dekoratif.
+
 
 

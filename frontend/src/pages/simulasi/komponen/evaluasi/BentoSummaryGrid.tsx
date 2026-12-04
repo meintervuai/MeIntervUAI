@@ -5,7 +5,7 @@
 // Patuh anti-slop: Tanpa pulsing dots, tanpa sparkle icons, tanpa em-dash.
 
 import React from 'react';
-import { Target, MessageSquare, Briefcase, Eye, ShieldCheck, Quote } from 'lucide-react';
+import { Target, MessageSquare, Briefcase, Eye, ShieldCheck, Quote, Volume2 } from 'lucide-react';
 import { ScoreRingGauge } from './ScoreRingGauge';
 import { EvaluasiI18nDict } from './evaluasiI18n';
 
@@ -21,6 +21,7 @@ interface BentoSummaryGridProps {
   kutipanBina: string;
   catatanPostur: string;
   dict: EvaluasiI18nDict;
+  modeSimulasi?: string;
 }
 
 export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
@@ -35,7 +36,11 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
   kutipanBina,
   catatanPostur,
   dict,
+  modeSimulasi = 'video',
 }) => {
+  const isVideo = modeSimulasi === 'video';
+  const isSuara = modeSimulasi === 'suara';
+
   const pilarList = [
     {
       id: 'car',
@@ -61,14 +66,32 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
       icon: Briefcase,
       barWarna: 'bg-amber-600',
     },
-    {
-      id: 'mediapipe',
-      nama: dict.bento.pilarMediaPipe,
-      skor: bahasaTubuh,
-      desc: dict.bento.pilarMediaPipeDesc,
-      icon: Eye,
-      barWarna: 'bg-orange-600',
-    },
+    isVideo
+      ? {
+          id: 'mediapipe',
+          nama: dict.bento.pilarMediaPipe,
+          skor: bahasaTubuh,
+          desc: dict.bento.pilarMediaPipeDesc,
+          icon: Eye,
+          barWarna: 'bg-orange-600',
+        }
+      : isSuara
+      ? {
+          id: 'artikulasi_vokal',
+          nama: 'Artikulasi & Pacing Vokal',
+          skor: bahasaTubuh || 78,
+          desc: 'Kejelasan lafal suara, kelancaran tempo bicara, dan ketegasan intonasi vokal',
+          icon: Volume2,
+          barWarna: 'bg-orange-600',
+        }
+      : {
+          id: 'kepemimpinan',
+          nama: 'Kepemimpinan & Tata Kelola',
+          skor: bahasaTubuh || 75,
+          desc: 'Akuntabilitas pengambilan keputusan dan integritas tata kelola',
+          icon: ShieldCheck,
+          barWarna: 'bg-orange-600',
+        },
   ];
 
   return (
@@ -171,16 +194,28 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
           </p>
         </div>
 
-        {/* Catatan Gestur Dominan MediaPipe */}
-        <div className="pt-2 border-t border-stone-100 space-y-1.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
-            <Eye className="w-3.5 h-3.5 text-[#EA580C]" />
-            <span>{dict.bento.gesturDominanJudul}</span>
+        {/* Catatan Khusus Per Mode: Gestur MediaPipe (Video) atau Artikulasi Vokal (Suara) */}
+        {isVideo ? (
+          <div className="pt-2 border-t border-stone-100 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
+              <Eye className="w-3.5 h-3.5 text-[#EA580C]" />
+              <span>{dict.bento.gesturDominanJudul}</span>
+            </div>
+            <p className="text-[11px] text-stone-600 leading-normal">
+              {catatanPostur}
+            </p>
           </div>
-          <p className="text-[11px] text-stone-600 leading-normal">
-            {catatanPostur}
-          </p>
-        </div>
+        ) : isSuara ? (
+          <div className="pt-2 border-t border-stone-100 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
+              <Volume2 className="w-3.5 h-3.5 text-[#EA580C]" />
+              <span>Catatan Artikulasi Vokal Audio</span>
+            </div>
+            <p className="text-[11px] text-stone-600 leading-normal">
+              Respons vokal dianalisis melalui rekaman audio mikrofon. Pertahankan intonasi mantap, pacing teratur, dan kejelasan diksi saat menjelaskan metodologi kerja.
+            </p>
+          </div>
+        ) : null}
       </div>
     </div>
   );

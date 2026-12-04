@@ -25,6 +25,7 @@ interface QuestionAccordionItemProps {
   isOpen: boolean;
   onToggle: () => void;
   dict: EvaluasiI18nDict;
+  modeSimulasi?: string;
 }
 
 export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
@@ -32,7 +33,9 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
   isOpen,
   onToggle,
   dict,
+  modeSimulasi = 'video',
 }) => {
+  const isVideo = modeSimulasi === 'video';
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [currentAudioProgress, setCurrentAudioProgress] = useState(0);
 
@@ -93,14 +96,16 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
 
         {/* Skor & Badges */}
         <div className="flex items-center gap-2 shrink-0 self-start sm:self-center mt-1 sm:mt-0">
-          {/* Badge Kontak Mata MediaPipe */}
-          <div
-            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 text-[#EA580C] border border-orange-200 text-xs font-bold"
-            title={`${dict.accordion.kontakMataLabel}: ${item.kontakMataPersen}%`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>{item.kontakMataPersen}%</span>
-          </div>
+          {/* Badge Kontak Mata MediaPipe (Hanya ditampilkan pada Mode Video) */}
+          {isVideo && (
+            <div
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 text-[#EA580C] border border-orange-200 text-xs font-bold"
+              title={`${dict.accordion.kontakMataLabel}: ${item.kontakMataPersen}%`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>{item.kontakMataPersen}%</span>
+            </div>
+          )}
 
           {/* Badge Skor Jawaban */}
           <div
@@ -137,9 +142,11 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                 <span className="text-xs font-extrabold text-stone-800 uppercase tracking-wider">
                   {dict.accordion.transkripJawaban}
                 </span>
-                <span className="inline-block sm:hidden px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-[#EA580C] border border-orange-200">
-                  Mata: {item.kontakMataPersen}%
-                </span>
+                {isVideo && (
+                  <span className="inline-block sm:hidden px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-[#EA580C] border border-orange-200">
+                    Mata: {item.kontakMataPersen}%
+                  </span>
+                )}
               </div>
 
               {/* Pemutar Audio Interaktif (Hanya jika rekaman audio tersedia) */}
@@ -223,12 +230,12 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
               </ul>
             </div>
 
-            {/* Kotak Oranye: Area Peningkatan & Koreksi Postur MediaPipe */}
+            {/* Kotak Oranye: Area Peningkatan & Catatan Kritis */}
             <div className="bg-[#FFFBEB] rounded-xl p-4 border border-[#FEF3C7] shadow-2xs space-y-2.5">
               <div className="flex items-center gap-2 pb-1 border-b border-amber-200/60">
                 <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
                 <h5 className="text-xs font-extrabold text-amber-900 tracking-tight">
-                  {dict.accordion.kotakPeningkatanJudul}
+                  {isVideo ? dict.accordion.kotakPeningkatanJudul : 'Area Peningkatan & Catatan Kritis'}
                 </h5>
               </div>
               <ul className="space-y-2 text-xs text-amber-950">
@@ -240,8 +247,8 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                 ))}
               </ul>
 
-              {/* Koreksi Postur Real-Time MediaPipe */}
-              {item.koreksiPosturMediaPipe.length > 0 && (
+              {/* Koreksi Postur Real-Time MediaPipe (Hanya ditampilkan pada Mode Video) */}
+              {isVideo && item.koreksiPosturMediaPipe && item.koreksiPosturMediaPipe.length > 0 && (
                 <div className="pt-2 border-t border-amber-200/60 space-y-1.5">
                   <span className="text-[11px] font-bold text-amber-800 uppercase tracking-wide flex items-center gap-1.5">
                     <Eye className="w-3 h-3 text-amber-700" />
@@ -304,6 +311,44 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
               </div>
             )}
           </div>
+
+          {/* Kotak Contoh Jawaban Ideal Konkret (Benchmark STAR/CAR) */}
+          {item.contohJawabanKonkret && (
+            <div className="bg-[#F0FDF4] rounded-xl p-4 sm:p-5 border border-emerald-300 shadow-2xs space-y-2.5">
+              <div className="flex items-center justify-between pb-2 border-b border-emerald-200/80">
+                <div className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-emerald-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 shadow-2xs">
+                    CAR
+                  </span>
+                  <h5 className="text-xs sm:text-sm font-extrabold text-emerald-950 tracking-tight">
+                    Contoh Jawaban Konkret yang Benar (Benchmark STAR/CAR)
+                  </h5>
+                </div>
+                <span className="text-[10.5px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded border border-emerald-300/60 hidden sm:inline-block">
+                  Standar Eksekutif
+                </span>
+              </div>
+
+              <p className="text-xs sm:text-[13px] text-emerald-950 leading-relaxed font-sans bg-white/90 p-3.5 rounded-xl border border-emerald-200 shadow-2xs italic">
+                "{item.contohJawabanKonkret}"
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2 text-[10.5px] font-semibold text-emerald-800">
+                <span className="inline-flex items-center gap-1 bg-emerald-100/60 px-2 py-0.5 rounded">
+                  <Check className="w-3 h-3 text-emerald-600" />
+                  Konteks: Lingkup masalah & entitas
+                </span>
+                <span className="inline-flex items-center gap-1 bg-emerald-100/60 px-2 py-0.5 rounded">
+                  <Check className="w-3 h-3 text-emerald-600" />
+                  Aksi: Inisiatif mandiri & sistem kerja
+                </span>
+                <span className="inline-flex items-center gap-1 bg-emerald-100/60 px-2 py-0.5 rounded">
+                  <Check className="w-3 h-3 text-emerald-600" />
+                  Hasil: Metrik terukur & akurasi
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

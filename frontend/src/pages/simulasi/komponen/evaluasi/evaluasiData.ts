@@ -284,10 +284,17 @@ export function hitungMetrikTelemetri(
 } {
   // Hitung rata-rata skor riil
   const totalSkor = daftarSoal.reduce((acc, q) => acc + q.skor, 0);
-  const avgSkor = daftarSoal.length > 0 ? Math.round(totalSkor / daftarSoal.length) : 0;
-  
+  const avgSkorMentah = daftarSoal.length > 0 ? totalSkor / daftarSoal.length : 0;
+
+  // Penalti proporsional jika sesi diakhiri terlalu cepat (< 3 pertanyaan terjawab)
+  let faktorKelengkapan = 1.0;
+  if (daftarSoal.length === 1) faktorKelengkapan = 0.65;
+  else if (daftarSoal.length === 2) faktorKelengkapan = 0.85;
+
+  const avgSkor = Math.round(avgSkorMentah * faktorKelengkapan);
+
   const totalKontakMata = daftarSoal.reduce((acc, q) => acc + q.kontakMataPersen, 0);
-  const avgKontakMata = daftarSoal.length > 0 ? Math.round(totalKontakMata / daftarSoal.length) : 75;
+  const avgKontakMata = daftarSoal.length > 0 ? Math.round(totalKontakMata / daftarSoal.length) : 65;
 
   // Persentil realistis berdasarkan skor keseluruhan
   let persentil = 50;
@@ -298,10 +305,11 @@ export function hitungMetrikTelemetri(
   else persentil = 90;
 
   // Evaluasi pilar disesuaikan dengan rerata skor riil jika tidak diinput manual
-  const carScore = inputKandidat?.metodeCar ?? Math.min(95, Math.max(15, avgSkor - 5));
-  const komScore = inputKandidat?.komunikasi ?? Math.min(95, Math.max(20, avgSkor));
-  const tekScore = inputKandidat?.penguasaanTeknis ?? Math.min(95, Math.max(15, avgSkor - 3));
-  const posturScore = inputKandidat?.bahasaTubuh ?? (inputKandidat?.kontakMataRataRata ?? avgKontakMata);
+  const carScore = inputKandidat?.metodeCar ?? Math.min(95, Math.max(10, avgSkor - 4));
+  const komScore = inputKandidat?.komunikasi ?? Math.min(95, Math.max(15, avgSkor));
+  const tekScore = inputKandidat?.penguasaanTeknis ?? Math.min(95, Math.max(10, avgSkor - 2));
+  const posturDefault = avgSkor < 45 ? Math.min(avgKontakMata, 58) : avgKontakMata;
+  const posturScore = inputKandidat?.bahasaTubuh ?? (inputKandidat?.kontakMataRataRata ?? posturDefault);
 
   const catatanPostur = inputKandidat?.catatanPosturDominan ?? (
     avgSkor < 50
@@ -331,45 +339,206 @@ export function hitungMetrikTelemetri(
   };
 }
 
+export function buatContohJawabanKonkret(pertanyaan: string, bahasa: 'id' | 'en' = 'id'): string {
+  const p = pertanyaan.toLowerCase();
+
+  // 1. Pertanyaan seputar closing bulanan / akurasi / rekonsiliasi
+  if (p.includes('closing') || p.includes('bulanan') || p.includes('rekonsiliasi') || p.includes('laporan keuangan') || p.includes('tutup buku')) {
+    if (bahasa === 'en') {
+      return (
+        'At my previous firm overseeing 4 entities, I established a strict transaction cutoff on the 25th and automated subledger-to-GL matching in SAP S/4HANA. ' +
+        'I also enforced a mandatory pre-close accrual checklist 48 hours prior to closing. ' +
+        'As a result, we reduced the monthly close cycle from 8 business days down to 3 days (62% efficiency improvement), while maintaining 99.8% reconciliation accuracy and zero statutory audit adjustments.'
+      );
+    }
+    return (
+      'Di perusahaan sebelumnya yang mengelola 4 entitas, saya memimpin proses closing bulanan dengan menetapkan cut-off transaksi ketat setiap tanggal 25 dan mengotomatisasi rekonsiliasi subledger ke general ledger di SAP S/4HANA. ' +
+      'Saya juga memberlakukan checklist akrual wajib 48 jam sebelum penutupan buku. ' +
+      'Hasilnya, cycle time closing bulanan terpangkas dari 8 hari kerja menjadi 3 hari kerja (efisiensi 62%), dengan tingkat akurasi rekonsiliasi 99.8% dan nol salah saji pada audit tahunan.'
+    );
+  }
+
+  // 2. Pertanyaan seputar integrasi ERP / SAP S/4HANA / migrasi database
+  if (p.includes('sap') || p.includes('s/4hana') || p.includes('erp') || p.includes('migrasi') || p.includes('database')) {
+    if (bahasa === 'en') {
+      return (
+        'As Functional Lead for a 5-year GL/AP/AR historical migration to SAP S/4HANA Cloud, I mapped legacy COA schemes and executed 3 trial cutovers in a sandbox environment. ' +
+        'During the live cutover weekend, we ran parallel validation scripts to eliminate reconciliation drift. ' +
+        'The go-live succeeded with zero business downtime and 100% opening balance verification on day one.'
+      );
+    }
+    return (
+      'Sebagai Functional Lead pada proyek migrasi data historis GL/AP/AR 5 tahun ke SAP S/4HANA Cloud, saya memetakan skema Chart of Accounts (COA) legacy dan melakukan 3 kali simulasi cutover di sandbox. ' +
+      'Selama akhir pekan cutover, kami menjalankan skrip validasi paralel otomatis untuk mencegah selisih pembukuan. ' +
+      'Sistem berhasil go-live tepat waktu tanpa downtime operasional dengan verifikasi saldo pembukaan 100% akurat.'
+    );
+  }
+
+  // 3. Pertanyaan pembuka / perkenalan diri / motivasi posisi
+  if (p.includes('ceritakan') || p.includes('motivasi') || p.includes('perjalanan') || p.includes('benang merah') || p.includes('latar belakang')) {
+    if (bahasa === 'en') {
+      return (
+        'I have over 6 years of progressive corporate finance and controllership experience, specializing in IFRS compliance and automated accounting systems. ' +
+        'In my last role as Senior Analyst, I led multi-entity reporting and delivered Rp 3.2 Billion in operational savings via zero-based budgeting. ' +
+        'My primary motivation for this Senior Accounting & Financial Controller role is to bring that controllership rigour to support your upcoming expansion.'
+      );
+    }
+    return (
+      'Saya memiliki lebih dari 6 tahun rekam jejak di bidang akuntansi korporat dan financial controllership, dengan spesialisasi tata kelola PSAK/IFRS dan otomatisasi ERP. ' +
+      'Di peran terakhir saya sebagai Senior Financial Analyst, saya mengelola pelaporan konsolidasi dan merealisasikan penghematan OPEX sebesar Rp 3,2 Miliar melalui zero-based budgeting. ' +
+      'Motivasi utama saya melamar posisi Senior Accounting & Financial Controller ini adalah membawa kepemimpinan kontrol internal dan otomatisasi pelaporan untuk mengawal ekspansi perusahaan.'
+    );
+  }
+
+  // 4. Pertanyaan seputar krisis operasional / pemotongan anggaran / deadline
+  if (p.includes('anggaran') || p.includes('krisis') || p.includes('budget') || p.includes('deadline') || p.includes('tekanan')) {
+    if (bahasa === 'en') {
+      return (
+        'When our operating expenditure budget was unexpectedly cut by 25% alongside an accelerated audit deadline, I initiated an immediate Zero-Based Budgeting review. ' +
+        'I renegotiated non-essential software subscriptions, deferred non-critical capex, and established 4-hour daily task sprints for high-risk accounts. ' +
+        'We achieved a 26.4% realized expenditure reduction while preserving 100% of our team headcount and completing the audit on schedule.'
+      );
+    }
+    return (
+      'Ketika anggaran operasional dipotong darurat 25% bersamaan dengan deadline laporan yang dimajukan, saya segera menerapkan review zero-based budgeting. ' +
+      'Saya menegosiasikan ulang kontrak vendor non-kritis, menunda belanja modal diskresioner, dan membagi tim ke dalam sprint harian 4 jam untuk pos akun berisiko tinggi. ' +
+      'Kami berhasil mencapai penghematan riil 26.4% tanpa memangkas headcount anggota tim dan menyelesaikan laporan audit tepat waktu.'
+    );
+  }
+
+  // 5. Pertanyaan seputar usulan ditolak / dinamika tim / konflik
+  if (p.includes('ditolak') || p.includes('usulan') || p.includes('konflik') || p.includes('tim') || p.includes('rekan')) {
+    if (bahasa === 'en') {
+      return (
+        'When my automated invoice approval matrix was initially rejected by operational unit heads over workflow concerns, I hosted focused 30-minute interactive walkthroughs. ' +
+        'I incorporated their operational thresholds and simplified approval steps to two clear levels. ' +
+        'The modified system achieved unanimous adoption, cutting vendor invoice approval cycles by 45% within 60 days.'
+      );
+    }
+    return (
+      'Ketika usulan matriks approval invoice otomatis saya sempat ditolak kepala divisi operasional karena kekhawatiran alur kerja terhambat, saya mengadakan sesi demo interaktif 30 menit. ' +
+      'Saya menampung masukan user lapangan dan menyederhanakan approval menjadi dua batas limit materialitas. ' +
+      'Hasilnya, sistem disetujui secara mufakat oleh seluruh divisi, dan cycle time approval pembayaran vendor terpangkas 45% dalam 60 hari pertama.'
+    );
+  }
+
+  // Default General Benchmark
+  if (bahasa === 'en') {
+    return (
+      'Facing this challenge in my previous financial controllership position, I diagnosed root causes through historical ledger audits, aligned cross-functional department heads, and instituted structured internal control checkpoints. ' +
+      'This improved operational turnaround time by 35% while ensuring 100% compliance with corporate governance standards.'
+    );
+  }
+  return (
+    'Dalam menghadapi tantangan tersebut di posisi controllership sebelumnya, saya mengidentifikasi akar masalah melalui audit buku besar historis, menyelaraskan pemangku kepentingan kunci, dan mengeksekusi checklist kontrol internal terstandarisasi. ' +
+    'Langkah ini meningkatkan efisiensi proses sebesar 35% serta memastikan kepatuhan 100% terhadap standar tata kelola perusahaan.'
+  );
+}
+
+function bersihkanPertanyaanKey(teks: string): string {
+  const lower = teks.toLowerCase();
+  const bagianTanya = lower.includes('?') ? lower.split('?')[0] : lower;
+  const kataKunci = bagianTanya
+    .replace(/[^a-z0-9\s]/gi, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 3 && !['saya', 'anda', 'kami', 'kita', 'halo', 'bina', 'head', 'talent', 'acquisition', 'meintervuai', 'apakah', 'bagaimana', 'terima', 'kasih'].includes(w));
+  return kataKunci.slice(0, 6).join('_');
+}
+
 export function adaptasiRiwayatChatKeEvaluasi(
   riwayatChat?: PesanChat[],
   bahasa: 'id' | 'en' = 'id'
 ): EvaluasiPertanyaanItem[] {
-  const defaultList = getDaftarPertanyaanEvaluasiDefault(bahasa);
+  const defaultList = getDaftarPertanyaanEvaluasiDefault(bahasa).map(item => ({
+    ...item,
+    contohJawabanKonkret: buatContohJawabanKonkret(item.pertanyaan, bahasa),
+  }));
   if (!riwayatChat || riwayatChat.length === 0) {
     return defaultList;
   }
 
-  // Cari pasangan pesan pewawancara -> jawaban kandidat
-  const pasangTanyaJawab: { pertanyaan: string; jawaban: string }[] = [];
+  // Cari pasangan pesan pewawancara -> jawaban kandidat (+ respon Bina berikutnya untuk deteksi OOT)
+  const pasangTanyaJawab: { pertanyaan: string; jawaban: string; responBinaBerikutnya: string }[] = [];
   let pertanyaanTerakhir = '';
 
-  for (const pesan of riwayatChat) {
+  for (let i = 0; i < riwayatChat.length; i++) {
+    const pesan = riwayatChat[i];
     if (pesan.pengirim === 'pewawancara') {
       pertanyaanTerakhir = pesan.teks;
     } else if (pesan.pengirim === 'kandidat') {
-      // Pasangkan dengan pertanyaan terakhir, atau jika belum ada pertanyaan, pasangkan dengan pembuka
+      const pesanSetelah = riwayatChat[i + 1];
+      const responBina = pesanSetelah && pesanSetelah.pengirim === 'pewawancara' ? pesanSetelah.teks : '';
       pasangTanyaJawab.push({
         pertanyaan: pertanyaanTerakhir || (bahasa === 'en' ? 'Tell me about yourself and your professional background.' : 'Ceritakan tentang diri, latar belakang, dan motivasi profesional Anda.'),
         jawaban: pesan.teks,
+        responBinaBerikutnya: responBina,
       });
       pertanyaanTerakhir = '';
     }
   }
 
+  // Deduplikasi & Pengelompokan Pertanyaan Berulang Menjadi 1 Item
+  const pasangTanyaJawabUnik: { pertanyaan: string; jawaban: string; responBinaBerikutnya: string; key: string }[] = [];
+  for (const ptj of pasangTanyaJawab) {
+    const key = bersihkanPertanyaanKey(ptj.pertanyaan);
+    const existingIdx = pasangTanyaJawabUnik.findIndex((item) => item.key === key && key.length > 5);
+
+    if (existingIdx >= 0) {
+      if (ptj.pertanyaan.length > pasangTanyaJawabUnik[existingIdx].pertanyaan.length) {
+        pasangTanyaJawabUnik[existingIdx].pertanyaan = ptj.pertanyaan;
+      }
+      pasangTanyaJawabUnik[existingIdx].jawaban = ptj.jawaban;
+      pasangTanyaJawabUnik[existingIdx].responBinaBerikutnya = ptj.responBinaBerikutnya;
+    } else {
+      pasangTanyaJawabUnik.push({
+        pertanyaan: ptj.pertanyaan,
+        jawaban: ptj.jawaban,
+        responBinaBerikutnya: ptj.responBinaBerikutnya,
+        key,
+      });
+    }
+  }
+
   // Jika ada jawaban kandidat dalam sesi simulasi, evaluasi secara cerdas dan jujur
-  if (pasangTanyaJawab.length > 0) {
-    return pasangTanyaJawab.map((ptj, index) => {
+  if (pasangTanyaJawabUnik.length > 0) {
+    return pasangTanyaJawabUnik.map((ptj, index) => {
       const teksBersih = ptj.jawaban.trim();
       const kataKandidat = teksBersih.split(/\s+/).filter(Boolean).length;
       const lower = teksBersih.toLowerCase();
 
-      // Cek indikasi jawaban ngawur / terlalu singkat / tidak bermakna / basa-basi
+      // Cek indikasi jawaban ngawur / terlalu singkat / tidak bermakna / basa-basi / mengelak
       const isSangatSingkat = kataKandidat < 6;
       const isSingkat = kataKandidat >= 6 && kataKandidat < 15;
       const isBasaBasi = /^(terima kasih|makasih|thanks|thank you|selamat siang|selamat pagi|selamat sore|halo|hai|tes|test|oke|siap)/i.test(lower);
       const isAsalAsalan = /^(ya|tidak|gak tau|tidak tahu|apa|ngawur|asdf|qwerty)/i.test(lower) && kataKandidat < 10;
       
+      const frasaMengelak = [
+        'no comment',
+        'bukan ranah saya',
+        'bukan di lana saya',
+        'bukan bidang saya',
+        'karena ya itu itu',
+        'itu itu dan ya',
+        'proseng yang tinggal',
+        'tinggal ditutup',
+        'kegiatan saya yang menyenangkan',
+        'kegiatan saya yang mungkin',
+        'bagaimana saya berkuliah',
+        'seperti itulah',
+        'karena ya karena',
+        'suara belum tertangkap',
+        'tidak tertangkap',
+      ];
+      const isMengelak = frasaMengelak.some((f) => lower.includes(f));
+      const responBinaLower = (ptj.responBinaBerikutnya || '').toLowerCase();
+      const ditandaiOotOlehBina =
+        responBinaLower.includes('belum menjawab pertanyaan') ||
+        responBinaLower.includes('belum menyentuh substansi') ||
+        responBinaLower.includes('tidak menjawab pertanyaan') ||
+        responBinaLower.includes('simulasi wawancara profesional');
+      const isNgacoTrolling = /(10\s*abad|1000\s*tahun|ribu\s*tahun|mencari\s*cinta|cipas\s*jadi|planet\s*mars|mengada-ada)/i.test(lower);
+      const isPertanyaanKlarifikasi = /(boleh(\s+saya)?\s+tanya|bisa(\s+tolong)?\s+dijelaskan|maksud(nya| dari)?|seperti apa|apa itu|kurang paham maksud|artinya apa)/i.test(lower);
+
       // Hitung skor objektif (0 - 100)
       let dinamisSkor = 50;
       let kekuatan: string[] = [];
@@ -377,7 +546,67 @@ export function adaptasiRiwayatChatKeEvaluasi(
       let rekomendasiBina = '';
       let poinKunci: string[] = [];
 
-      if (isAsalAsalan || isSangatSingkat || (isBasaBasi && kataKandidat < 8)) {
+      if (ditandaiOotOlehBina || isNgacoTrolling) {
+        // Jawaban OOT atau ngaco/trolling -> skor jatuh tajam
+        dinamisSkor = 18;
+        if (bahasa === 'en') {
+          kekuatan = ['None - Answer was off-topic or did not address the interview question seriously.'];
+          peningkatan = [
+            'The response failed to answer the interviewer question and contained unrealistic or off-topic claims.',
+            'Maintain professional focus and answer directly using real work experience.',
+          ];
+          rekomendasiBina = 'Avoid off-topic remarks or jokes during an evaluation. Answer directly with concrete CAR/STAR examples from your CV.';
+          poinKunci = ['Off-topic or non-serious answers immediately fail recruiter screening.'];
+        } else {
+          kekuatan = ['Tidak ada - Jawaban melenceng (OOT) atau tidak menjawab pertanyaan secara serius.'];
+          peningkatan = [
+            'Jawaban dinilai tidak menjawab pertanyaan pewawancara atau memuat klaim yang tidak realistis.',
+            'Jaga fokus profesional dan jawab langsung menggunakan pengalaman kerja nyata.',
+          ];
+          rekomendasiBina = 'Hindari jawaban ngawur atau melenceng di meja wawancara. Jawab langsung dengan contoh nyata CAR/STAR sesuai pengalaman Anda.';
+          poinKunci = ['Jawaban melenceng atau tidak serius langsung menggugurkan penilaian rekruter.'];
+        }
+      } else if (isPertanyaanKlarifikasi) {
+        // Kandidat mengajukan pertanyaan klarifikasi konteks teknis secara proaktif
+        dinamisSkor = 70;
+        if (bahasa === 'en') {
+          kekuatan = ['Proactive two-way communication: Candidate sought clarification on the technical scope before attempting an answer.'];
+          peningkatan = ['Ensure that after receiving clarification, you immediately follow up with a concrete STAR example from your track record.'];
+          rekomendasiBina = 'Good initiative asking for clarification. Synthesize the interviewer’s explanation and anchor your answer with personal operational experience.';
+          poinKunci = ['Asking smart clarifying questions demonstrates maturity and prevents misaligned assumptions.'];
+        } else {
+          kekuatan = ['Komunikasi dua arah yang proaktif: Kandidat berinisiatif meminta klarifikasi konteks teknis sebelum memberikan respon.'];
+          peningkatan = ['Setelah mendapatkan penjelasan konteks, pastikan segera menyambungkan dengan studi kasus konkret dari rekam jejak kerja Anda.'];
+          rekomendasiBina = 'Inisiatif yang baik dalam meminta klarifikasi. Jadikan penjelasan pewawancara sebagai pijakan untuk menceritakan implementasi nyata di perusahaan sebelumnya.';
+          poinKunci = ['Mengajukan pertanyaan klarifikasi terarah mencerminkan kematangan profesional dan mencegah asumsi yang keliru.'];
+        }
+      } else if (isMengelak) {
+        // Jawaban mengelak, berputar-putar, atau melantur tidak menjawab pertanyaan
+        dinamisSkor = 20;
+        if (bahasa === 'en') {
+          kekuatan = ['None - Candidate deflected or gave an evasive, non-substantive response.'];
+          peningkatan = [
+            'Candidate gave an evasive response ("no comment", "not my domain", or circular non-answers). This is a critical red flag in professional interviews.',
+            'Failed to demonstrate accountability, problem-solving, or operational ownership.',
+          ];
+          rekomendasiBina = 'Never deflect or answer with "no comment" to questions regarding your CV. Clearly explain your personal contribution and how you manage cross-functional boundaries.';
+          poinKunci = [
+            'Evasive responses directly disqualify candidates at executive recruitment tables.',
+            'Demonstrate proactive ownership and accountability instead of passing responsibility.',
+          ];
+        } else {
+          kekuatan = ['Tidak ada - Jawaban mengelak atau tidak menjawab inti pertanyaan.'];
+          peningkatan = [
+            'Kandidat memberikan jawaban mengelak ("no comment", "bukan ranah saya", atau berputar-putar tanpa substansi). Ini merupakan bendera merah serius di meja rekrutmen profesional.',
+            'Gagal membuktikan akuntabilitas mandiri, inisiatif pemecahan masalah, dan kepemilikan tanggung jawab peran.',
+          ];
+          rekomendasiBina = 'Jangan pernah mengelak atau berdalih "bukan ranah saya" untuk aspek pekerjaan yang Anda lamar. Jelaskan kontribusi mandiri Anda dan bagaimana Anda berkolaborasi menyelesaikan kendala tersebut.';
+          poinKunci = [
+            'Jawaban mengelak atau berputar-putar langsung menggugurkan kandidat pada tahap seleksi.',
+            'Tunjukkan sikap akuntabel dan kepemimpinan solusi alih-alih melempar tanggung jawab.',
+          ];
+        }
+      } else if (isAsalAsalan || isSangatSingkat || (isBasaBasi && kataKandidat < 8)) {
         // Jawaban ngawur, basa-basi kosong, atau 1-5 kata (misal "Terima kasih.")
         dinamisSkor = Math.min(25, Math.max(10, kataKandidat * 3));
         if (bahasa === 'en') {
@@ -434,12 +663,14 @@ export function adaptasiRiwayatChatKeEvaluasi(
         // Hitung kelengkapan indikator STAR (kata kunci aksi, dampak, angka)
         const hasNumbers = /\d+/.test(teksBersih);
         const hasActionWords = /(memimpin|mengembangkan|mengelola|mengoptimalkan|menganalisis|menyelesaikan|menerapkan|lead|built|managed|optimized|analyzed|solved)/i.test(teksBersih);
-        
+        const adaSedikitNgaco = /(sambil|ngopi|tidur|main\s*game|santai\s*aja|lucu|iseng|menurut\s*zodiak|pakai\s*feeling|asal\s*tebak)/i.test(lower);
+
         let bonus = 0;
         if (hasNumbers) bonus += 8;
         if (hasActionWords) bonus += 7;
-        
-        dinamisSkor = Math.min(94, Math.max(65, Math.round(55 + Math.min(25, kataKandidat / 3) + bonus)));
+        if (adaSedikitNgaco) bonus -= 18;
+
+        dinamisSkor = Math.min(94, Math.max(42, Math.round(55 + Math.min(25, kataKandidat / 3) + bonus)));
 
         if (bahasa === 'en') {
           kekuatan = [
@@ -487,6 +718,7 @@ export function adaptasiRiwayatChatKeEvaluasi(
         koreksiPosturMediaPipe: [],
         rekomendasiJawabanBina: rekomendasiBina,
         poinKunciBina: poinKunci,
+        contohJawabanKonkret: buatContohJawabanKonkret(ptj.pertanyaan, bahasa),
       };
     });
   }

@@ -4,7 +4,12 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from app.routers import auth, csm_publik, profil, pengaturan, cv, simulasi, lowongan
+import starlette.formparsers
+from app.routers import auth, csm_publik, profil, pengaturan, cv, simulasi, lowongan, bina_lab
+
+# Naikkan batas aman multipart part size menjadi 10MB (mencegah error 'Part exceeded maximum size of 1024KB')
+starlette.formparsers.MultiPartParser.max_part_size = 10 * 1024 * 1024
+starlette.formparsers.MultiPartParser.max_file_size = 15 * 1024 * 1024
 
 app = FastAPI(
     title="MeIntervUAI Backend API",
@@ -29,6 +34,7 @@ app.include_router(pengaturan.router)
 app.include_router(cv.router)
 app.include_router(simulasi.router)
 app.include_router(lowongan.router)
+app.include_router(bina_lab.router)
 
 @app.get("/")
 async def root():
