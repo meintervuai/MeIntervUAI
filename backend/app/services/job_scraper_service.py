@@ -5,7 +5,7 @@ import ssl
 import json
 import html
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FuturesTimeoutError
 from typing import List, Dict, Any
 
 ctx = ssl.create_default_context()
@@ -215,8 +215,8 @@ def fetch_indeed_live(keyword="accounting", location="Indonesia", limit=6) -> Li
     return results
 
 
-def _fetch_jobspy_portal(site_key: str, sumber_label: str, id_prefix: str, keyword="accounting", location="Indonesia", limit=6) -> List[Dict[str, Any]]:
-    """Helper terpadu untuk mengambil lowongan via library JobSpy (Indeed, JobStreet/SEEK, Glassdoor)."""
+def _fetch_jobspy_portal(site_key: str, sumber_label: str, id_prefix: str, keyword="accounting", location="Indonesia", limit=6, country_indeed="Indonesia") -> List[Dict[str, Any]]:
+    """Helper terpadu untuk mengambil lowongan via library JobSpy (Indeed, Glassdoor)."""
     kw_clean = (keyword or "professional").strip()
     loc_clean = (location or "Indonesia").strip()
     if loc_clean.lower() == "semua":
@@ -230,7 +230,7 @@ def _fetch_jobspy_portal(site_key: str, sumber_label: str, id_prefix: str, keywo
             search_term=kw_clean,
             location=loc_clean,
             results_wanted=limit,
-            country_indeed='Indonesia'
+            country_indeed=country_indeed
         )
         if df is not None and not df.empty:
             for i, row in df.iterrows():
@@ -278,14 +278,10 @@ def _fetch_jobspy_portal(site_key: str, sumber_label: str, id_prefix: str, keywo
     return results
 
 
-def fetch_jobstreet_live(keyword="accounting", location="Indonesia", limit=6) -> List[Dict[str, Any]]:
-    """Scraper live dari JobStreet Indonesia via jaringan SEEK pada JobSpy."""
-    return _fetch_jobspy_portal("seek", "JobStreet", "js", keyword=keyword, location=location, limit=limit)
-
-
 def fetch_glassdoor_live(keyword="accounting", location="Indonesia", limit=6) -> List[Dict[str, Any]]:
-    """Scraper live dari Glassdoor via library JobSpy."""
-    return _fetch_jobspy_portal("glassdoor", "Glassdoor", "gd", keyword=keyword, location=location, limit=limit)
+    """Scraper live dari Glassdoor via library JobSpy (memakai region Singapore untuk cakupan SEA)."""
+    gd_loc = "Singapore" if (location or "").strip().lower() in ["", "indonesia", "semua"] else location
+    return _fetch_jobspy_portal("glassdoor", "Glassdoor", "gd", keyword=keyword, location=gd_loc, limit=limit, country_indeed="Singapore")
 
 
 def fetch_remotive_live(keyword="developer", limit=6) -> List[Dict[str, Any]]:
@@ -450,7 +446,7 @@ def fetch_arbeitnow_live(keyword="developer", limit=6) -> List[Dict[str, Any]]:
 def aggregate_live_jobs(keyword="accounting", location="Indonesia", portal="semua", limit=25) -> List[Dict[str, Any]]:
     """
     Agregasi multi-portal secara 100% Live dengan eksekusi paralel:
-    - Indonesia & Global: LinkedIn, Kalibrr, Indeed, JobStreet, Glassdoor
+    - Indonesia & Global: LinkedIn, Kalibrr, Indeed, Glassdoor
     - Remote & ATS Publik: Remotive, RemoteOK, Himalayas, Arbeitnow
     """
     portal_filter = (portal or "semua").strip().lower()
@@ -459,7 +455,6 @@ def aggregate_live_jobs(keyword="accounting", location="Indonesia", portal="semu
         "linkedin": lambda: fetch_linkedin_live(keyword=keyword, location=location, limit=10),
         "kalibrr": lambda: fetch_kalibrr_live(keyword=keyword, location=location, limit=8),
         "indeed": lambda: fetch_indeed_live(keyword=keyword, location=location, limit=6),
-        "jobstreet": lambda: fetch_jobstreet_live(keyword=keyword, location=location, limit=6),
         "glassdoor": lambda: fetch_glassdoor_live(keyword=keyword, location=location, limit=5),
         "remotive": lambda: fetch_remotive_live(keyword=keyword, limit=5),
         "remoteok": lambda: fetch_remoteok_live(keyword=keyword, limit=5),
@@ -476,14 +471,19 @@ def aggregate_live_jobs(keyword="accounting", location="Indonesia", portal="semu
     if not tasks:
         return all_jobs
 
-    with ThreadPoolExecutor(max_workers=len(tasks)) as executor:
-        futures = [executor.submit(fn) for fn in tasks]
+    executor = ThreadPoolExecutor(max_workers=len(tasks))
+    futures = [executor.submit(fn) for fn in tasks]
+    try:
         for fut in as_completed(futures, timeout=10):
             try:
-                res = fut.result(timeout=6)
+                res = fut.result(timeout=2)
                 if res:
                     all_jobs.extend(res)
             except Exception as e:
                 print("[JobScraper] Parallel Fetch Notice:", e)
+    except FuturesTimeoutError:
+        print("[JobScraper] Sebagian portal melewati batas waktu 10 detik, hasil yang selesai tetap dipakai.")
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
 
     return all_jobs

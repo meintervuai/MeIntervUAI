@@ -210,8 +210,6 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
         return 'text-indigo-700';
       case 'Kalibrr':
         return 'text-emerald-700';
-      case 'JobStreet':
-        return 'text-blue-700';
       case 'Glassdoor':
         return 'text-teal-700';
       case 'Remotive':
@@ -390,7 +388,6 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
               { id: 'linkedin', label: 'LinkedIn' },
               { id: 'indeed', label: 'Indeed' },
               { id: 'kalibrr', label: 'Kalibrr' },
-              { id: 'jobstreet', label: 'JobStreet' },
               { id: 'glassdoor', label: 'Glassdoor' },
               { id: 'remotive', label: 'Remotive' },
               { id: 'remoteok', label: 'RemoteOK' },
