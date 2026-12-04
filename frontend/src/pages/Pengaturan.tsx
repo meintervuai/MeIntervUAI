@@ -1006,14 +1006,14 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                 </button>
               </div>
 
-              <div className="min-w-0">
-                <h2 className="text-base font-bold text-stone-900 truncate">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base font-bold text-stone-900 leading-snug break-words">
                   {namaTampilanHeader}
                 </h2>
-                <p className="text-xs text-stone-600 truncate">{pengguna.email}</p>
-                <div className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-orange-800 max-w-full">
-                  <Briefcase className="w-3.5 h-3.5 text-orange-700 shrink-0" />
-                  <span className="truncate">{statusLabelMap[statusPekerjaan] || t.pengaturan.kandidatDefault}</span>
+                <p className="text-xs text-stone-600 leading-snug break-all">{pengguna.email}</p>
+                <div className="mt-1 flex items-start gap-1.5 text-xs font-semibold text-orange-800 leading-snug">
+                  <Briefcase className="w-3.5 h-3.5 text-orange-700 shrink-0 mt-0.5" />
+                  <span>{statusLabelMap[statusPekerjaan] || t.pengaturan.kandidatDefault}</span>
                 </div>
               </div>
             </div>
@@ -1051,10 +1051,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                     activeDesktopMenu === 'personal' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
                   }`} />
                   <div className="min-w-0">
-                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'personal' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                    <div className={`text-sm lg:text-xs leading-snug ${activeDesktopMenu === 'personal' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
                       {t.pengaturan.menuPersonalJudul}
                     </div>
-                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                    <div className="text-xs text-stone-500 leading-snug lg:hidden">
                       {t.pengaturan.menuPersonalDescMobile}
                     </div>
                   </div>
@@ -1077,10 +1077,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                     activeDesktopMenu === 'career' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
                   }`} />
                   <div className="min-w-0">
-                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'career' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                    <div className={`text-sm lg:text-xs leading-snug ${activeDesktopMenu === 'career' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
                       {t.pengaturan.menuKarirJudul}
                     </div>
-                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                    <div className="text-xs text-stone-500 leading-snug lg:hidden">
                       {roleImpian || t.pengaturan.menuKarirPosisiDefault} • {statusLabelMap[statusPekerjaan]}
                     </div>
                   </div>
@@ -1111,10 +1111,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                     activeDesktopMenu === 'security' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
                   }`} />
                   <div className="min-w-0">
-                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'security' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                    <div className={`text-sm lg:text-xs leading-snug ${activeDesktopMenu === 'security' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
                       {t.pengaturan.menuKeamananJudul}
                     </div>
-                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                    <div className="text-xs text-stone-500 leading-snug lg:hidden">
                       {t.pengaturan.menuKeamananDescMobile}
                     </div>
                   </div>
@@ -1137,10 +1137,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                     activeDesktopMenu === 'language' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
                   }`} />
                   <div className="min-w-0">
-                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'language' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                    <div className={`text-sm lg:text-xs leading-snug ${activeDesktopMenu === 'language' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
                       {t.pengaturan.menuBahasaJudul}
                     </div>
-                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                    <div className="text-xs text-stone-500 leading-snug lg:hidden">
                       {t.pengaturan.menuBahasaDescMobile}
                     </div>
                   </div>
@@ -1176,10 +1176,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                     activeDesktopMenu === 'review' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
                   }`} />
                   <div className="min-w-0">
-                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'review' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                    <div className={`text-sm lg:text-xs leading-snug ${activeDesktopMenu === 'review' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
                       {t.pengaturan.menuUlasanJudul}
                     </div>
-                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                    <div className="text-xs text-stone-500 leading-snug lg:hidden">
                       {t.pengaturan.menuUlasanDescMobile}
                     </div>
                   </div>
@@ -1197,10 +1197,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   <div className="flex items-center gap-3 min-w-0">
                     <LogOut className="w-5 h-5 lg:w-4 lg:h-4 text-rose-600 shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-sm lg:text-xs font-semibold lg:font-medium truncate">
+                      <div className="text-sm lg:text-xs font-semibold lg:font-medium leading-snug">
                         {t.pengaturan.menuKeluarJudul}
                       </div>
-                      <div className="text-xs text-rose-600 truncate lg:hidden">
+                      <div className="text-xs text-rose-600 leading-snug lg:hidden">
                         {t.pengaturan.menuKeluarDescMobile}
                       </div>
                     </div>
