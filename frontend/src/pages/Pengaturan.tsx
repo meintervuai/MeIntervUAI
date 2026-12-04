@@ -74,10 +74,29 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
   const [sedangMemuatData, setSedangMemuatData] = useState(true);
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
   const [sedangResetPassword, setSedangResetPassword] = useState(false);
+  const [dialogKonfirmasiKeamanan, setDialogKonfirmasiKeamanan] = useState<'email' | 'reset' | null>(null);
   const [notifikasi, setNotifikasi] = useState<{ tipe: 'sukses' | 'gagal'; teks: string } | null>(null);
 
   const kunciCacheProfil = pengguna?.pengguna_id ? `profil_cache_${pengguna.pengguna_id}` : null;
   const kunciCacheUlasan = pengguna?.pengguna_id ? `ulasan_cache_${pengguna.pengguna_id}` : null;
+  const kunciLimitEmail = pengguna?.pengguna_id ? `limit_ubah_email_${pengguna.pengguna_id}` : null;
+  const kunciLimitReset = pengguna?.pengguna_id ? `limit_reset_sandi_${pengguna.pengguna_id}` : null;
+  const tanggalHariIni = new Date().toISOString().slice(0, 10);
+
+  const [sudahGantiEmailHariIni, setSudahGantiEmailHariIni] = useState<boolean>(() => {
+    try {
+      return kunciLimitEmail ? localStorage.getItem(kunciLimitEmail) === tanggalHariIni : false;
+    } catch {
+      return false;
+    }
+  });
+  const [sudahResetSandiHariIni, setSudahResetSandiHariIni] = useState<boolean>(() => {
+    try {
+      return kunciLimitReset ? localStorage.getItem(kunciLimitReset) === tanggalHariIni : false;
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     setBahasaDipilih(bahasa);
@@ -357,13 +376,21 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
     }
   };
 
-  const tanganiGantiEmail = async (e: React.FormEvent) => {
+  const tanganiSubmitGantiEmail = (e: React.FormEvent) => {
     e.preventDefault();
+    if (sudahGantiEmailHariIni) {
+      setNotifikasi({ tipe: 'gagal', teks: 'Perubahan email hanya dapat diajukan 1 kali per hari.' });
+      return;
+    }
     if (!emailBaru || emailBaru === pengguna.email) {
       setNotifikasi({ tipe: 'gagal', teks: 'Silakan masukkan alamat email baru yang berbeda.' });
       return;
     }
+    setDialogKonfirmasiKeamanan('email');
+  };
 
+  const eksekusiGantiEmail = async () => {
+    setDialogKonfirmasiKeamanan(null);
     setSedangMenyimpan(true);
     setNotifikasi(null);
 
@@ -374,6 +401,12 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
       });
 
       if (res.status === 'sukses') {
+        if (kunciLimitEmail) {
+          try {
+            localStorage.setItem(kunciLimitEmail, tanggalHariIni);
+          } catch {}
+        }
+        setSudahGantiEmailHariIni(true);
         setNotifikasi({
           tipe: 'sukses',
           teks: 'Permohonan berhasil. Silakan periksa tautan verifikasi pada email baru Anda.',
@@ -389,8 +422,18 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
     }
   };
 
-  const tanganiMintaResetPassword = async () => {
+  const tanganiKlikResetPassword = () => {
     if (!pengguna.email) return;
+    if (sudahResetSandiHariIni) {
+      setNotifikasi({ tipe: 'gagal', teks: 'Reset kata sandi hanya dapat diajukan 1 kali per hari.' });
+      return;
+    }
+    setDialogKonfirmasiKeamanan('reset');
+  };
+
+  const eksekusiResetPassword = async () => {
+    if (!pengguna.email) return;
+    setDialogKonfirmasiKeamanan(null);
     setSedangResetPassword(true);
     setNotifikasi(null);
 
@@ -400,6 +443,12 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
       });
 
       if (error) throw error;
+      if (kunciLimitReset) {
+        try {
+          localStorage.setItem(kunciLimitReset, tanggalHariIni);
+        } catch {}
+      }
+      setSudahResetSandiHariIni(true);
       setNotifikasi({
         tipe: 'sukses',
         teks: 'Tautan pemulihan kata sandi telah dikirimkan ke email terdaftar Anda.',
@@ -701,7 +750,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                 />
               </div>
 
-              <form onSubmit={tanganiGantiEmail} className="space-y-4">
+              <form onSubmit={tanganiSubmitGantiEmail} className="space-y-4">
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1.5">
                     {t.pengaturan.keamanan.labelEmailBaru}
@@ -709,11 +758,12 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   <input
                     type="email"
                     required
+                    disabled={sudahGantiEmailHariIni}
                     autoComplete="email"
                     placeholder={t.pengaturan.keamanan.placeholderEmailBaru}
                     value={emailBaru}
                     onChange={(e) => setEmailBaru(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-base sm:text-sm font-normal text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[46px] focus:outline-none focus:ring-2 focus:ring-orange-600"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm font-normal text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[46px] focus:outline-none focus:ring-2 focus:ring-orange-600 disabled:opacity-60"
                   />
                 </div>
 
@@ -721,10 +771,11 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   <Tombol
                     type="submit"
                     varian="primer"
+                    disabled={sudahGantiEmailHariIni}
                     sedangMemuat={sedangMenyimpan}
                     className={`${isDesktop ? 'px-6' : 'w-full'} bg-orange-700 hover:bg-orange-800 text-white font-bold min-h-[46px] rounded-xl text-sm`}
                   >
-                    {t.pengaturan.keamanan.tombolGantiEmail}
+                    {sudahGantiEmailHariIni ? 'Sudah Diajukan Hari Ini (Maks. 1x/Hari)' : t.pengaturan.keamanan.tombolGantiEmail}
                   </Tombol>
                 </div>
               </form>
@@ -743,12 +794,13 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                 <Tombol
                   type="button"
                   varian="sekunder"
-                  onClick={tanganiMintaResetPassword}
+                  disabled={sudahResetSandiHariIni}
+                  onClick={tanganiKlikResetPassword}
                   sedangMemuat={sedangResetPassword}
                   className={`${isDesktop ? 'px-6' : 'w-full'} min-h-[46px] rounded-xl font-bold text-sm border-stone-300`}
                 >
                   <Lock className="w-4 h-4 mr-2 text-stone-600" />
-                  <span>{t.pengaturan.keamanan.tombolKirimReset}</span>
+                  <span>{sudahResetSandiHariIni ? 'Sudah Dikirim Hari Ini (Maks. 1x/Hari)' : t.pengaturan.keamanan.tombolKirimReset}</span>
                 </Tombol>
               </div>
             </div>
@@ -1004,16 +1056,52 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
       )}
 
       {/* ========================================================= */}
-      {/* DESKTOP PAGE HEADER (Hanya Tampil di Layar Desktop >= 1024px) */}
+      {/* MODAL KONFIRMASI KEAMANAN (YA / TIDAK)                    */}
       {/* ========================================================= */}
-      <div className="hidden lg:block pb-4 border-b border-stone-200">
-        <h1 className="text-2xl font-extrabold text-stone-900 tracking-tight">
-          {t.pengaturan.judul}
-        </h1>
-        <p className="text-xs sm:text-sm text-stone-600 mt-1">
-          {t.pengaturan.subjudul}
-        </p>
-      </div>
+      {dialogKonfirmasiKeamanan && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setDialogKonfirmasiKeamanan(null)}
+        >
+          <div
+            className="bg-white rounded-2xl border border-stone-200 max-w-sm w-full p-5 sm:p-6 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="space-y-1.5">
+              <h3 className="text-base font-bold text-stone-900">
+                {dialogKonfirmasiKeamanan === 'email'
+                  ? 'Ajukan Perubahan Email?'
+                  : 'Kirim Tautan Reset Kata Sandi?'}
+              </h3>
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
+                {dialogKonfirmasiKeamanan === 'email'
+                  ? `Tautan konfirmasi perubahan akan dikirim ke ${emailBaru}. Pengajuan dibatasi 1 kali per hari.`
+                  : `Tautan pemulihan kata sandi akan dikirim ke ${pengguna?.email}. Pengajuan dibatasi 1 kali per hari.`}
+              </p>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setDialogKonfirmasiKeamanan(null)}
+                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold min-h-[40px] cursor-pointer transition"
+              >
+                Tidak
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  dialogKonfirmasiKeamanan === 'email'
+                    ? eksekusiGantiEmail()
+                    : eksekusiResetPassword()
+                }
+                className="px-4 py-2 rounded-xl bg-orange-700 hover:bg-orange-800 text-white text-xs font-bold min-h-[40px] cursor-pointer transition"
+              >
+                Ya, Lanjutkan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================= */}
       {/* RESPONSIVE LAYOUT CONTAINER                              */}

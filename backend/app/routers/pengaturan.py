@@ -1,12 +1,14 @@
 # Router Pengaturan Pengguna: kelola identitas profil, ganti email/password, preferensi bahasa, dan ulasan.
 # Mendukung feedback ulasan aplikasi bintang 1-5 untuk tim Customer Success.
 
-from typing import Optional
+from datetime import datetime, timezone
+from typing import Optional, Dict
 from fastapi import APIRouter, HTTPException, status, UploadFile, File, Form
 from pydantic import BaseModel, EmailStr
 from app.services.supabase_service import get_supabase_client, buat_id_terstruktur
 
 router = APIRouter(prefix="/api/pengaturan", tags=["Pengaturan"])
+_batas_harian_keamanan: Dict[str, str] = {}
 
 class PermintaanUbahIdentitas(BaseModel):
     pengguna_id: str
@@ -169,12 +171,22 @@ async def hapus_foto_profil(data: PermintaanHapusFoto):
 async def ajukan_ubah_email(data: PermintaanUbahEmail):
     """
     Mengajukan perubahan email ke Supabase Auth dengan verifikasi email baru.
+    Dibatasi maksimal 1 kali per hari per pengguna.
     """
+    hari_ini = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    kunci_limit = f"email:{data.pengguna_id.strip()}"
+    if _batas_harian_keamanan.get(kunci_limit) == hari_ini:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Perubahan email hanya dapat diajukan 1 kali per hari."
+        )
+
     sb = get_supabase_client()
     try:
         # Update user email via Supabase
         sb.auth.update_user({"email": data.email_baru})
         sb.table("pengguna").update({"email": data.email_baru}).eq("pengguna_id", data.pengguna_id).execute()
+        _batas_harian_keamanan[kunci_limit] = hari_ini
 
         return {
             "status": "sukses",
@@ -190,10 +202,20 @@ async def ajukan_ubah_email(data: PermintaanUbahEmail):
 async def ajukan_reset_password(data: PermintaanLupaPassword):
     """
     Memicu email instruksi pemulihan kata sandi via Supabase Auth.
+    Dibatasi maksimal 1 kali per hari per email.
     """
+    hari_ini = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    kunci_limit = f"reset:{data.email.strip().lower()}"
+    if _batas_harian_keamanan.get(kunci_limit) == hari_ini:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Permintaan reset kata sandi hanya dapat dilakukan 1 kali per hari."
+        )
+
     sb = get_supabase_client()
     try:
         sb.auth.reset_password_email(data.email)
+        _batas_harian_keamanan[kunci_limit] = hari_ini
         return {
             "status": "sukses",
             "pesan": "Tautan pemulihan kata sandi telah dikirimkan ke email Anda."
