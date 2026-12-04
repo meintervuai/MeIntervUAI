@@ -146,8 +146,8 @@ MeIntervUAI/
 ├── docs/                         # Dokumentasi arsitektur, standar coding & riset HR
 │   ├── README.md                 # Indeks aturan antislop & panduan dokumen
 │   ├── backend.md                # Standar backend BE-01 s.d BE-06 (Bina Engine, Audio, Token Rate)
-│   ├── frontend.md               # Standar frontend FE-01 s.d FE-10 (Vision Hook, Video Room, Scorecard)
-│   ├── ui-ux.md                  # Standar UI/UX UX-01 s.d UX-20 (Studio Video, Telemetri, Scorecard)
+│   ├── frontend.md               # Standar frontend FE-01 s.d FE-12 (Vision Hook, Video Room, Scorecard, Pengaturan)
+│   ├── ui-ux.md                  # Standar UI/UX UX-01 s.d UX-21 (Studio Video, Telemetri, Scorecard, Zero Colored Text Box)
 │   ├── database.md               # Standar basis data DB-01 s.d DB-07 (Audit Buku Besar Mutasi Saldo)
 │   └── research/                 # Riset praktisi HR & panduan wawancara adaptif
 ├── backend/                      # Layanan API FastAPI

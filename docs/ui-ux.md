@@ -1,4 +1,4 @@
-# Standar UI/UX, Multi-Device & Studio Vision: MeIntervUAI (UX-01 s.d UX-20)
+# Standar UI/UX, Multi-Device & Studio Vision: MeIntervUAI (UX-01 s.d UX-21)
 
 Ruang lingkup: Kualitas visual premium, responsivitas semua perangkat (320px–1920px), ketahanan rotasi layar, aksesibilitas kontras, voice controller, video studio split-view, telemetri bahasa tubuh MediaPipe, dan laporan evaluasi purna wawancara (Scorecard).
 
@@ -61,7 +61,7 @@ Tata letak wajib diuji dan bertahan pada seluruh ukuran standar:
 ### UX-13: Standardisasi Formulir & Pengalaman Layar Sentuh Mobile
 - **Target Sentuh Ergonomis**: Seluruh tombol, tab selector, checkbox, dan toggle visibilitas wajib memiliki target sentuh minimum 44px (`min-h-[44px]` dan `min-w-[44px]`).
 - **Pencegahan Saltik (Fat-Finger Prevention)**: Kolom kata sandi pada formulir autentikasi wajib menyediakan toggle mata (`Eye` / `EyeOff`) agar pengguna dapat memeriksa teks sebelum submit.
-- **Pencegahan Slop Side-Tab**: Dilarang menggunakan border tebal sepihak (`border-l-2`, `border-l-4`) pada kartu alert/status. Gunakan alert box bersih dengan warna latar tint halus (`bg-rose-50`, `bg-emerald-50`), border tipis seragam, dan ikon semantik status.
+- **Pencegahan Slop Side-Tab & Kotak Teks Berwarna**: Dilarang menggunakan border tebal sepihak (`border-l-2`, `border-l-4`) pada item navigasi, kartu, maupun alert. Dilarang pula membungkus teks non-tombol (status karir, kode bahasa `ID`/`EN`, kredit token, atau label) di dalam kotak/pill berlatar warna pastel (`bg-orange-50`, `bg-amber-50`, `bg-rose-50`, `bg-emerald-50`). Tampilkan teks secara bersih langsung di atas latar putih (`#FFFFFF`) atau kanvas netral melalui bobot font, warna teks semantik berasio kontras WCAG AA, dan ikon SVG `lucide-react` satu warna.
 - **Dwibahasa Terpadu**: Di halaman alur mandiri (seperti autentikasi), sediakan pemilih bahasa cepat (`[ ID | EN ]`) di bagian header atas agar pengguna dapat memilih bahasa sebelum berinteraksi dengan input.
 
 ### UX-14: Pola Autentikasi Split-Screen Standar Industri (Rujukan GitHub >75k Stars)
@@ -152,5 +152,14 @@ Pada modul laporan evaluasi purna wawancara (`src/pages/simulasi/komponen/Lapora
   - Mode cetak PDF (`window.print()`) otomatis mengekspansi seluruh accordion agar dokumen tercetak utuh dan menyembunyikan navigasi interaktif melalui stylesheet `@media print`.
 
 
+
+### UX-21: Standar Halaman Pengaturan, Navbar, & IndikatorToken Bebas Kotak Teks Berwarna
+Pada halaman Pengaturan (`src/pages/Pengaturan.tsx`), bilah navigasi utama (`src/components/tata_letak/Navbar.tsx`), dan indikator saldo (`src/components/ui/IndikatorToken.tsx`):
+- **Sidebar Navigasi Tanpa Garis Samping**: Item menu aktif di sidebar desktop menggunakan permukaan putih bersih (`#FFFFFF`) tanpa border samping (`border-l-4` dilarang mutlak), ditandai murni dengan bobot huruf `font-bold`, teks semantik `text-orange-800`, dan ikon `lucide-react` satu warna (`text-orange-700`) tanpa kotak pembungkus ikon berwarna.
+- **Zero Teks dalam Pill/Box Berwarna**:
+  - Label tahap karir kandidat di kartu profil mobile ditampilkan langsung sebagai teks semantik `text-xs font-semibold text-orange-800` beserta ikon `Briefcase` satu warna di atas kartu `#FFFFFF` tanpa pill berlatar warna.
+  - Indikator kode bahasa (`ID` / `EN`) pada baris menu dan kartu pemilih bahasa ditampilkan murni sebagai teks kontras tinggi dengan ikon `Globe` dan `CheckCircle2` resmi (bebas emoji bendera dan bebas kotak latar berwarna).
+  - Tab aktif pada `Navbar` desktop serta pemicu `IndikatorToken` di header atas tampil langsung di atas permukaan header netral tanpa latar kotak/pill berwarna (`bg-orange-100` / `bg-amber-50` dihapus), mengandalkan garis indikator bawah tipis (`2px`) pada tab aktif dan tipografi monospasi tebal untuk angka saldo token.
+- **Anti Nested Card pada Area Foto Profil**: Area unggah foto profil di bagian atas form Informasi Pribadi ditempatkan langsung di atas kanvas kartu putih `#FFFFFF` dengan pemisah `border-b border-stone-200`, tanpa kartu abu-abu bersarang (*zero box-in-box*).
 
 

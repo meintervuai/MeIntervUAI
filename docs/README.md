@@ -10,8 +10,8 @@ d:\MeIntervUAI\
 │   ├── principles.md             # Prinsip dasar & tingkatan aturan (Hard, Purpose, Quality)
 │   ├── workflow.md               # Alur kerja WF-01 s.d WF-09 (baca dokumen & perbarui saat kode berubah)
 │   ├── backend.md                # Standar backend BE-01 s.d BE-06 (Rate limit, Keamanan, Bina Engine, Audio, Token Rate)
-│   ├── frontend.md               # Standar frontend FE-01 s.d FE-10 (Render, DRY, Tokens, i18n, Form Mobile, Skeleton, Vision Hook, Video Room, Scorecard)
-│   ├── ui-ux.md                  # Standar UI/UX UX-01 s.d UX-20 (Mobile-first, Rotasi, Kontras, Studio Video, Telemetri MediaPipe, Scorecard Bento)
+│   ├── frontend.md               # Standar frontend FE-01 s.d FE-12 (Render, DRY, Tokens, i18n, Form Mobile, Skeleton, Vision Hook, Video Room, Scorecard, Pengaturan)
+│   ├── ui-ux.md                  # Standar UI/UX UX-01 s.d UX-21 (Mobile-first, Rotasi, Kontras, Studio Video, Telemetri MediaPipe, Scorecard Bento, Zero Colored Text Box)
 │   ├── database.md               # Standar basis data DB-01 s.d DB-07 (Skema, ID, Indeks, Buku Besar & Audit Mutasi Saldo)
 │   └── others.md                 # Aturan testing OT-01 dan gitignore OT-02
 ├── db/
@@ -49,8 +49,8 @@ d:\MeIntervUAI\
 - [Prinsip & Definisi Slop](principles.md)
 - [Alur Kerja (Workflow WF-01 - WF-09)](workflow.md)
 - [Standar Backend (BE-01 - BE-06)](backend.md)
-- [Standar Frontend (FE-01 - FE-10)](frontend.md)
-- [Standar UI/UX, Multi-Device & Studio Vision (UX-01 - UX-20)](ui-ux.md)
+- [Standar Frontend (FE-01 - FE-12)](frontend.md)
+- [Standar UI/UX, Multi-Device & Studio Vision (UX-01 - UX-21)](ui-ux.md)
 - [Standar Basis Data & Audit Mutasi (DB-01 - DB-07)](database.md)
 - [Standar Pengujian & Keamanan (OT-01 - OT-02)](others.md)
 - [ADR-001: Alur Autentikasi & Verifikasi OTP](adr-auth-otp.md)

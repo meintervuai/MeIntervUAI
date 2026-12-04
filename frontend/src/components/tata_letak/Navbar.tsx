@@ -89,16 +89,16 @@ export const Navbar: React.FC<PropertiNavbar> = ({ pengguna, onKeluar }) => {
                     <Link
                       key={item.path}
                       to={item.path}
-                      className={`px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 min-h-[38px] relative whitespace-nowrap shrink-0 ${
+                      className={`px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-colors flex items-center gap-2 min-h-[44px] relative whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-orange-700 ${
                         aktif
-                          ? 'text-orange-950 bg-orange-100/70 shadow-sm border border-orange-200/60 font-bold'
-                          : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/80'
+                          ? 'text-orange-800 font-bold'
+                          : 'text-stone-600 hover:text-stone-900 font-semibold'
                       }`}
                     >
                       <Icon className={`w-4 h-4 shrink-0 ${aktif ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'}`} />
                       <span className="whitespace-nowrap">{item.label}</span>
                       {aktif && (
-                        <span className="absolute -bottom-[9px] sm:-bottom-[13px] left-3 right-3 h-[2.5px] bg-orange-700 rounded-full" />
+                        <span className="absolute -bottom-[6px] sm:-bottom-[10px] left-3 right-3 h-[2px] bg-orange-700 rounded-full" />
                       )}
                     </Link>
                   );
@@ -118,7 +118,7 @@ export const Navbar: React.FC<PropertiNavbar> = ({ pengguna, onKeluar }) => {
                   <button
                     type="button"
                     onClick={onKeluar}
-                    className="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 rounded-lg transition-colors min-h-[36px]"
+                    className="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-700 hover:text-rose-900 rounded-lg transition-colors min-h-[44px] focus-visible:outline-2 focus-visible:outline-rose-700"
                     title={t.nav.keluar}
                   >
                     <LogOut className="w-4 h-4" />

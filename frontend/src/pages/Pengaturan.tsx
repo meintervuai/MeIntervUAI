@@ -28,7 +28,8 @@ import {
   ChevronRight,
   ArrowLeft,
   LogOut,
-  Edit3
+  Edit3,
+  CheckCircle2
 } from 'lucide-react';
 
 interface PropertiPengaturan {
@@ -422,10 +423,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
       case 'personal':
         return (
           <form onSubmit={simpanProfil} className="space-y-5 animate-fadeIn">
-            {/* Foto Profil Card */}
-            <div className={`bg-stone-50 rounded-xl border border-stone-200/90 p-4 sm:p-5 flex ${isDesktop ? 'flex-row items-center gap-6 text-left' : 'flex-col items-center justify-center text-center gap-3.5'}`}>
+            {/* Area Foto Profil (Langsung di atas permukaan putih tanpa nested card) */}
+            <div className={`pb-5 border-b border-stone-200 flex ${isDesktop ? 'flex-row items-center gap-6 text-left' : 'flex-col items-center justify-center text-center gap-3.5'}`}>
               <div className="relative shrink-0">
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-stone-100 border-2 border-stone-200 overflow-hidden flex items-center justify-center text-stone-600 font-bold text-2xl shadow-inner">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white border border-stone-300 overflow-hidden flex items-center justify-center text-stone-700 font-bold text-2xl">
                   {urlFoto ? (
                     <img src={urlFoto} alt="Foto Profil" className="w-full h-full object-cover" />
                   ) : (
@@ -442,7 +443,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
               <div className="space-y-2">
                 <div>
                   <h4 className="text-sm sm:text-base font-bold text-stone-900">{namaTampilanHeader}</h4>
-                  <p className="text-xs text-stone-500 mt-0.5">Format JPG, PNG, atau WebP (Maks. 5MB)</p>
+                  <p className="text-xs text-stone-600 mt-0.5">{t.pengaturan.profil.infoFormatFoto}</p>
                 </div>
 
                 <div className="flex items-center gap-2 pt-0.5 justify-center sm:justify-start">
@@ -450,10 +451,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                     type="button"
                     disabled={sedangUnggahFoto}
                     onClick={() => inputBerkasRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold shadow-sm transition-colors min-h-[34px] active:scale-95"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-stone-300 bg-white hover:border-stone-400 text-stone-800 text-xs font-semibold transition-colors min-h-[44px] active:scale-95"
                   >
-                    <Camera className="w-3.5 h-3.5 text-stone-500" />
-                    <span>Ubah Foto</span>
+                    <Camera className="w-4 h-4 text-stone-600" />
+                    <span>{t.pengaturan.profil.tombolUbahFoto}</span>
                   </button>
 
                   {urlFoto && (
@@ -461,10 +462,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                       type="button"
                       disabled={sedangUnggahFoto}
                       onClick={tanganiHapusFoto}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors min-h-[34px] active:scale-95"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-rose-700 hover:text-rose-900 text-xs font-semibold transition-colors min-h-[44px] active:scale-95"
                     >
-                      <Trash2 className="w-3.5 h-3.5 text-rose-500" />
-                      <span>Hapus</span>
+                      <Trash2 className="w-4 h-4 text-rose-600" />
+                      <span>{t.pengaturan.profil.tombolHapusFoto}</span>
                     </button>
                   )}
                 </div>
@@ -484,15 +485,16 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 <div>
                   <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                    {t.pengaturan.profil.labelNama} <span className="text-rose-500">*</span>
+                    {t.pengaturan.profil.labelNama} <span className="text-rose-600">*</span>
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="Contoh: Budi Santoso"
+                    autoComplete="name"
+                    placeholder={t.pengaturan.profil.placeholderNama}
                     value={namaLengkap}
                     onChange={(e) => setNamaLengkap(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm font-normal text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[46px] focus:outline-none focus:ring-2 focus:ring-orange-600 placeholder:text-stone-400"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm font-normal text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[46px] focus:outline-none focus:ring-2 focus:ring-orange-600 placeholder:text-stone-400"
                   />
                 </div>
 
@@ -500,16 +502,17 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   <label className="block text-xs font-semibold text-stone-700 mb-1.5">
                     {t.pengaturan.profil.labelNomorHp}
                   </label>
-                  <div className="flex rounded-xl border border-stone-300 overflow-hidden focus-within:ring-2 focus-within:ring-orange-600">
-                    <span className="inline-flex items-center px-3.5 bg-stone-100 text-stone-600 text-xs font-semibold border-r border-stone-300">
+                  <div className="flex rounded-xl border border-stone-300 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-orange-600">
+                    <span className="inline-flex items-center px-3.5 bg-white text-stone-700 text-xs font-semibold border-r border-stone-200">
                       +62
                     </span>
                     <input
                       type="tel"
+                      autoComplete="tel-national"
                       placeholder="81234567890"
                       value={nomorTelepon}
                       onChange={(e) => setNomorTelepon(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm font-normal text-stone-900 bg-white border-0 min-h-[46px] focus:outline-none placeholder:text-stone-400"
+                      className="w-full px-3.5 py-2.5 text-base sm:text-sm font-normal text-stone-900 bg-white border-0 min-h-[46px] focus:outline-none placeholder:text-stone-400"
                     />
                   </div>
                 </div>
@@ -517,13 +520,13 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
 
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1.5">
-                  Email Akun (Terkunci)
+                  {t.pengaturan.profil.labelEmailTerkunci}
                 </label>
                 <input
                   type="email"
                   disabled
                   value={pengguna?.email || ''}
-                  className="w-full px-3.5 py-2.5 text-sm bg-stone-100 text-stone-500 border border-stone-300 rounded-xl min-h-[46px] cursor-not-allowed"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white text-stone-500 border border-stone-200 rounded-xl min-h-[46px] cursor-not-allowed"
                 />
               </div>
             </div>
@@ -554,10 +557,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   </label>
                   <input
                     type="text"
-                    placeholder="Contoh: Frontend Developer, Product Manager"
+                    placeholder={t.pengaturan.profil.placeholderRoleImpian}
                     value={roleImpian}
                     onChange={(e) => setRoleImpian(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm font-normal text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[46px] focus:outline-none focus:ring-2 focus:ring-orange-600 placeholder:text-stone-400"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm font-normal text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[46px] focus:outline-none focus:ring-2 focus:ring-orange-600 placeholder:text-stone-400"
                   />
                 </div>
 
@@ -638,12 +641,12 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
               <p className="text-xs text-stone-500 leading-relaxed">{t.pengaturan.keamanan.subjudulEmail}</p>
 
               <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1.5">Email Saat Ini</label>
+                <label className="block text-xs font-semibold text-stone-700 mb-1.5">{t.pengaturan.keamanan.labelEmailSaatIni}</label>
                 <input
                   type="email"
                   disabled
                   value={pengguna?.email || ''}
-                  className="w-full px-3.5 py-2.5 text-sm bg-stone-100 text-stone-500 border border-stone-300 rounded-xl min-h-[46px] cursor-not-allowed"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-sm bg-white text-stone-500 border border-stone-200 rounded-xl min-h-[46px] cursor-not-allowed"
                 />
               </div>
 
@@ -655,10 +658,11 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   <input
                     type="email"
                     required
-                    placeholder="emailbaru@domain.com"
+                    autoComplete="email"
+                    placeholder={t.pengaturan.keamanan.placeholderEmailBaru}
                     value={emailBaru}
                     onChange={(e) => setEmailBaru(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm font-normal text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[46px] focus:outline-none focus:ring-2 focus:ring-orange-600"
+                    className="w-full px-3.5 py-2.5 text-base sm:text-sm font-normal text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[46px] focus:outline-none focus:ring-2 focus:ring-orange-600"
                   />
                 </div>
 
@@ -718,23 +722,26 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   setBahasaDipilih('id');
                   setBahasa('id');
                 }}
-                className={`flex items-center justify-between p-4 rounded-xl border text-left transition-all min-h-[56px] active:scale-98 ${
+                className={`flex items-center justify-between p-4 rounded-xl bg-white text-left transition-all min-h-[56px] active:scale-98 focus-visible:outline-2 focus-visible:outline-orange-700 ${
                   bahasaDipilih === 'id'
-                    ? 'border-orange-600 bg-orange-50/50 shadow-sm'
-                    : 'border-stone-200 hover:bg-stone-50'
+                    ? 'border-2 border-orange-700'
+                    : 'border border-stone-200 hover:border-stone-300'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl" role="img" aria-label="Bendera Indonesia">🇮🇩</span>
+                  <Globe className={`w-5 h-5 shrink-0 ${bahasaDipilih === 'id' ? 'text-orange-700' : 'text-stone-400'}`} />
                   <div>
-                    <div className="text-sm font-semibold text-stone-900">{t.pengaturan.bahasa.labelId}</div>
-                    <div className="text-xs text-stone-500">{t.pengaturan.bahasa.descId}</div>
+                    <div className={`text-sm ${bahasaDipilih === 'id' ? 'font-bold text-orange-800' : 'font-semibold text-stone-900'}`}>
+                      {t.pengaturan.bahasa.labelId}
+                    </div>
+                    <div className="text-xs text-stone-600">{t.pengaturan.bahasa.descId}</div>
                   </div>
                 </div>
-                <span className={`text-xs font-bold px-2.5 py-1 rounded-md ${
-                  bahasaDipilih === 'id' ? 'bg-orange-700 text-white' : 'bg-stone-100 text-stone-600'
+                <span className={`inline-flex items-center gap-1.5 text-xs ${
+                  bahasaDipilih === 'id' ? 'font-bold text-orange-800' : 'font-semibold text-stone-500'
                 }`}>
-                  ID
+                  <span>ID</span>
+                  {bahasaDipilih === 'id' && <CheckCircle2 className="w-4 h-4 text-orange-700 shrink-0" />}
                 </span>
               </button>
 
@@ -745,23 +752,26 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   setBahasaDipilih('en');
                   setBahasa('en');
                 }}
-                className={`flex items-center justify-between p-4 rounded-xl border text-left transition-all min-h-[56px] active:scale-98 ${
+                className={`flex items-center justify-between p-4 rounded-xl bg-white text-left transition-all min-h-[56px] active:scale-98 focus-visible:outline-2 focus-visible:outline-orange-700 ${
                   bahasaDipilih === 'en'
-                    ? 'border-orange-600 bg-orange-50/50 shadow-sm'
-                    : 'border-stone-200 hover:bg-stone-50'
+                    ? 'border-2 border-orange-700'
+                    : 'border border-stone-200 hover:border-stone-300'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-2xl" role="img" aria-label="English flag">🌐</span>
+                  <Globe className={`w-5 h-5 shrink-0 ${bahasaDipilih === 'en' ? 'text-orange-700' : 'text-stone-400'}`} />
                   <div>
-                    <div className="text-sm font-semibold text-stone-900">{t.pengaturan.bahasa.labelEn}</div>
-                    <div className="text-xs text-stone-500">{t.pengaturan.bahasa.descEn}</div>
+                    <div className={`text-sm ${bahasaDipilih === 'en' ? 'font-bold text-orange-800' : 'font-semibold text-stone-900'}`}>
+                      {t.pengaturan.bahasa.labelEn}
+                    </div>
+                    <div className="text-xs text-stone-600">{t.pengaturan.bahasa.descEn}</div>
                   </div>
                 </div>
-                <span className={`text-xs font-bold px-2.5 py-1 rounded-md ${
-                  bahasaDipilih === 'en' ? 'bg-orange-700 text-white' : 'bg-stone-100 text-stone-600'
+                <span className={`inline-flex items-center gap-1.5 text-xs ${
+                  bahasaDipilih === 'en' ? 'font-bold text-orange-800' : 'font-semibold text-stone-500'
                 }`}>
-                  EN
+                  <span>EN</span>
+                  {bahasaDipilih === 'en' && <CheckCircle2 className="w-4 h-4 text-orange-700 shrink-0" />}
                 </span>
               </button>
             </div>
@@ -858,29 +868,29 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
   // Metadata Panel Kanan Desktop
   const headerPanelMap: Record<SubPagePengaturan, { judul: string; desc: string; icon: React.ReactNode }> = {
     personal: {
-      judul: 'Informasi Pribadi & Kontak',
-      desc: 'Perbarui nama lengkap, nomor WhatsApp, dan foto profil akun Anda.',
-      icon: <User className="w-5 h-5 text-orange-700" />,
+      judul: t.pengaturan.menuPersonalJudul,
+      desc: t.pengaturan.menuPersonalDescDesktop,
+      icon: <User className="w-5 h-5 text-orange-700 shrink-0" />,
     },
     career: {
-      judul: 'Profil Karir & Target Wawancara',
-      desc: 'Tentukan posisi impian, tahap karir, dan data demografis untuk simulasi AI.',
-      icon: <Target className="w-5 h-5 text-orange-700" />,
+      judul: t.pengaturan.menuKarirJudul,
+      desc: t.pengaturan.menuKarirDescDesktop,
+      icon: <Target className="w-5 h-5 text-orange-700 shrink-0" />,
     },
     security: {
-      judul: 'Keamanan & Kata Sandi',
-      desc: 'Kelola email akun resmi dan permintaan pemulihan kata sandi.',
-      icon: <ShieldCheck className="w-5 h-5 text-orange-700" />,
+      judul: t.pengaturan.menuKeamananJudul,
+      desc: t.pengaturan.menuKeamananDescDesktop,
+      icon: <ShieldCheck className="w-5 h-5 text-orange-700 shrink-0" />,
     },
     language: {
-      judul: 'Bahasa Aplikasi',
-      desc: 'Sesuaikan bahasa navigasi antarmuka dan interaksi simulasi.',
-      icon: <Globe className="w-5 h-5 text-orange-700" />,
+      judul: t.pengaturan.menuBahasaJudul,
+      desc: t.pengaturan.menuBahasaDescDesktop,
+      icon: <Globe className="w-5 h-5 text-orange-700 shrink-0" />,
     },
     review: {
-      judul: 'Beri Ulasan Aplikasi',
-      desc: 'Kritik dan saran konstruktif untuk pengembangan berkelanjutan platform.',
-      icon: <Star className="w-5 h-5 text-orange-700" />,
+      judul: t.pengaturan.menuUlasanJudul,
+      desc: t.pengaturan.menuUlasanDescDesktop,
+      icon: <Star className="w-5 h-5 text-orange-700 shrink-0" />,
     },
   };
 
@@ -947,10 +957,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
       {/* ========================================================= */}
       <div className="hidden lg:block pb-4 border-b border-stone-200">
         <h1 className="text-2xl font-extrabold text-stone-900 tracking-tight">
-          Pengaturan Akun & Karir
+          {t.pengaturan.judul}
         </h1>
         <p className="text-xs sm:text-sm text-stone-600 mt-1">
-          Kelola identitas profil, target karir wawancara, dan preferensi akun Anda.
+          {t.pengaturan.subjudul}
         </p>
       </div>
 
@@ -966,12 +976,12 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
         {/* Di mobile: Tersembunyi saat sub-page aktif                 */}
         {/* Di desktop: Selalu tampil sebagai sidebar navigasi sticky */}
         {/* ========================================================= */}
-        <div className={`lg:col-span-3 lg:sticky lg:top-24 space-y-4 ${activeMobileSubPage !== null ? 'hidden lg:block' : 'block'}`}>
+        <div className={`lg:col-span-3 lg:sticky lg:top-24 space-y-5 ${activeMobileSubPage !== null ? 'hidden lg:block' : 'block'}`}>
           {/* A. Compact Profile Card: HANYA TAMPIL DI MOBILE (< lg) UNTUK MENCEGAH DUPLIKASI KEMBAR DI DESKTOP */}
           <div className="lg:hidden bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm flex items-center justify-between gap-3">
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="relative shrink-0">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-stone-100 border-2 border-stone-200 overflow-hidden flex items-center justify-center text-stone-600 font-bold text-lg shadow-inner">
+                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white border border-stone-300 overflow-hidden flex items-center justify-center text-stone-700 font-bold text-lg">
                   {urlFoto ? (
                     <img src={urlFoto} alt="Foto Profil" className="w-full h-full object-cover" />
                   ) : (
@@ -988,11 +998,11 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   type="button"
                   disabled={sedangUnggahFoto}
                   onClick={() => inputBerkasRef.current?.click()}
-                  aria-label="Ubah foto profil"
-                  title="Pilih foto profil"
-                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-orange-700 hover:bg-orange-800 text-white flex items-center justify-center shadow-md active:scale-95 transition-transform"
+                  aria-label={t.pengaturan.profil.tombolUbahFoto}
+                  title={t.pengaturan.profil.tombolUbahFoto}
+                  className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-orange-700 hover:bg-orange-800 text-white flex items-center justify-center shadow-sm active:scale-95 transition-transform"
                 >
-                  <Camera className="w-3 h-3" />
+                  <Camera className="w-3.5 h-3.5" />
                 </button>
               </div>
 
@@ -1000,12 +1010,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                 <h2 className="text-base font-bold text-stone-900 truncate">
                   {namaTampilanHeader}
                 </h2>
-                <p className="text-xs text-stone-500 truncate">{pengguna.email}</p>
-                <div className="mt-1">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-medium bg-orange-50 text-orange-900 border border-orange-200/80">
-                    <Briefcase className="w-2.5 h-2.5 text-orange-700 shrink-0" />
-                    <span className="truncate max-w-[150px]">{statusLabelMap[statusPekerjaan] || 'Kandidat'}</span>
-                  </span>
+                <p className="text-xs text-stone-600 truncate">{pengguna.email}</p>
+                <div className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-orange-800 max-w-full">
+                  <Briefcase className="w-3.5 h-3.5 text-orange-700 shrink-0" />
+                  <span className="truncate">{statusLabelMap[statusPekerjaan] || t.pengaturan.kandidatDefault}</span>
                 </div>
               </div>
             </div>
@@ -1014,39 +1022,41 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
             <button
               type="button"
               onClick={() => pilihMenu('personal')}
-              className="shrink-0 p-2 text-stone-500 hover:text-orange-700 hover:bg-orange-50 rounded-xl transition-all active:scale-95 flex items-center gap-1 text-xs font-semibold"
-              title="Edit Profil"
+              className="shrink-0 p-2.5 text-stone-600 hover:text-orange-800 rounded-xl transition-colors active:scale-95 inline-flex items-center justify-center gap-1.5 text-xs font-semibold min-h-[44px] min-w-[44px]"
+              title={t.pengaturan.tombolEdit}
             >
               <Edit3 className="w-4 h-4 text-orange-700" />
-              <span className="hidden sm:inline">Edit</span>
+              <span className="hidden sm:inline">{t.pengaturan.tombolEdit}</span>
             </button>
           </div>
 
           {/* B. Grup Menu 1: PROFIL & KARIR */}
-          <div className="space-y-1 sm:space-y-1.5">
-            <span className="px-1 text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
-              Profil & Karir
+          <div className="space-y-1.5">
+            <span className="px-1 text-xs font-bold uppercase tracking-wider text-stone-500 block">
+              {t.pengaturan.grupProfilKarir}
             </span>
-            <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none border lg:border-none border-stone-200/90 overflow-hidden shadow-sm lg:shadow-none divide-y lg:divide-y-0 divide-stone-100 lg:space-y-1">
+            <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none border lg:border-0 border-stone-200/90 overflow-hidden shadow-sm lg:shadow-none divide-y lg:divide-y-0 divide-stone-100 lg:space-y-1">
               {/* Item 1: Informasi Pribadi & Kontak */}
               <button
                 type="button"
                 onClick={() => pilihMenu('personal')}
-                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-all min-h-[50px] lg:min-h-[42px] lg:rounded-xl ${
+                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-colors min-h-[52px] lg:min-h-[44px] lg:rounded-xl focus-visible:outline-2 focus-visible:outline-orange-700 ${
                   activeDesktopMenu === 'personal'
-                    ? 'lg:bg-orange-50 lg:border-l-4 lg:border-orange-700 lg:text-orange-950 font-bold'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50/80 lg:hover:bg-stone-100/70 font-medium'
+                    ? 'lg:bg-white lg:text-orange-800 font-bold text-stone-900'
+                    : 'text-stone-600 hover:text-stone-900 lg:hover:bg-white/70 font-medium'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className={`w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg flex items-center justify-center shrink-0 ${
-                    activeDesktopMenu === 'personal' ? 'bg-orange-100 text-orange-800' : 'bg-orange-50 text-orange-700'
-                  }`}>
-                    <User className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
-                  </div>
+                  <User className={`w-5 h-5 lg:w-4 lg:h-4 shrink-0 ${
+                    activeDesktopMenu === 'personal' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
+                  }`} />
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-semibold lg:font-normal lg:text-xs truncate">Informasi Pribadi & Kontak</div>
-                    <div className="text-[11px] text-stone-500 truncate lg:hidden">Nama, foto profil, nomor WhatsApp</div>
+                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'personal' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                      {t.pengaturan.menuPersonalJudul}
+                    </div>
+                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                      {t.pengaturan.menuPersonalDescMobile}
+                    </div>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-stone-400 shrink-0 ml-2 lg:hidden" />
@@ -1056,22 +1066,22 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
               <button
                 type="button"
                 onClick={() => pilihMenu('career')}
-                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-all min-h-[50px] lg:min-h-[42px] lg:rounded-xl ${
+                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-colors min-h-[52px] lg:min-h-[44px] lg:rounded-xl focus-visible:outline-2 focus-visible:outline-orange-700 ${
                   activeDesktopMenu === 'career'
-                    ? 'lg:bg-orange-50 lg:border-l-4 lg:border-orange-700 lg:text-orange-950 font-bold'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50/80 lg:hover:bg-stone-100/70 font-medium'
+                    ? 'lg:bg-white lg:text-orange-800 font-bold text-stone-900'
+                    : 'text-stone-600 hover:text-stone-900 lg:hover:bg-white/70 font-medium'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className={`w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg flex items-center justify-center shrink-0 ${
-                    activeDesktopMenu === 'career' ? 'bg-orange-100 text-orange-800' : 'bg-orange-50 text-orange-700'
-                  }`}>
-                    <Target className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
-                  </div>
+                  <Target className={`w-5 h-5 lg:w-4 lg:h-4 shrink-0 ${
+                    activeDesktopMenu === 'career' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
+                  }`} />
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-semibold lg:font-normal lg:text-xs truncate">Profil Karir & Target Wawancara</div>
-                    <div className="text-[11px] text-stone-500 truncate lg:hidden">
-                      {roleImpian || 'Posisi impian'} • {statusLabelMap[statusPekerjaan]}
+                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'career' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                      {t.pengaturan.menuKarirJudul}
+                    </div>
+                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                      {roleImpian || t.pengaturan.menuKarirPosisiDefault} • {statusLabelMap[statusPekerjaan]}
                     </div>
                   </div>
                 </div>
@@ -1081,30 +1091,32 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
           </div>
 
           {/* C. Grup Menu 2: PENGATURAN AKUN */}
-          <div className="space-y-1 sm:space-y-1.5">
-            <span className="px-1 text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
-              Pengaturan Akun
+          <div className="space-y-1.5">
+            <span className="px-1 text-xs font-bold uppercase tracking-wider text-stone-500 block">
+              {t.pengaturan.grupPengaturanAkun}
             </span>
-            <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none border lg:border-none border-stone-200/90 overflow-hidden shadow-sm lg:shadow-none divide-y lg:divide-y-0 divide-stone-100 lg:space-y-1">
+            <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none border lg:border-0 border-stone-200/90 overflow-hidden shadow-sm lg:shadow-none divide-y lg:divide-y-0 divide-stone-100 lg:space-y-1">
               {/* Item 3: Keamanan & Kata Sandi */}
               <button
                 type="button"
                 onClick={() => pilihMenu('security')}
-                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-all min-h-[50px] lg:min-h-[42px] lg:rounded-xl ${
+                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-colors min-h-[52px] lg:min-h-[44px] lg:rounded-xl focus-visible:outline-2 focus-visible:outline-orange-700 ${
                   activeDesktopMenu === 'security'
-                    ? 'lg:bg-orange-50 lg:border-l-4 lg:border-orange-700 lg:text-orange-950 font-bold'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50/80 lg:hover:bg-stone-100/70 font-medium'
+                    ? 'lg:bg-white lg:text-orange-800 font-bold text-stone-900'
+                    : 'text-stone-600 hover:text-stone-900 lg:hover:bg-white/70 font-medium'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className={`w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg flex items-center justify-center shrink-0 ${
-                    activeDesktopMenu === 'security' ? 'bg-orange-100 text-orange-800' : 'bg-orange-50 text-orange-700'
-                  }`}>
-                    <ShieldCheck className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
-                  </div>
+                  <ShieldCheck className={`w-5 h-5 lg:w-4 lg:h-4 shrink-0 ${
+                    activeDesktopMenu === 'security' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
+                  }`} />
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-semibold lg:font-normal lg:text-xs truncate">Keamanan & Kata Sandi</div>
-                    <div className="text-[11px] text-stone-500 truncate lg:hidden">Ubah email dan pemulihan kata sandi</div>
+                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'security' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                      {t.pengaturan.menuKeamananJudul}
+                    </div>
+                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                      {t.pengaturan.menuKeamananDescMobile}
+                    </div>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-stone-400 shrink-0 ml-2 lg:hidden" />
@@ -1114,25 +1126,27 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
               <button
                 type="button"
                 onClick={() => pilihMenu('language')}
-                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-all min-h-[50px] lg:min-h-[42px] lg:rounded-xl ${
+                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-colors min-h-[52px] lg:min-h-[44px] lg:rounded-xl focus-visible:outline-2 focus-visible:outline-orange-700 ${
                   activeDesktopMenu === 'language'
-                    ? 'lg:bg-orange-50 lg:border-l-4 lg:border-orange-700 lg:text-orange-950 font-bold'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50/80 lg:hover:bg-stone-100/70 font-medium'
+                    ? 'lg:bg-white lg:text-orange-800 font-bold text-stone-900'
+                    : 'text-stone-600 hover:text-stone-900 lg:hover:bg-white/70 font-medium'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className={`w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg flex items-center justify-center shrink-0 ${
-                    activeDesktopMenu === 'language' ? 'bg-orange-100 text-orange-800' : 'bg-orange-50 text-orange-700'
-                  }`}>
-                    <Globe className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
-                  </div>
+                  <Globe className={`w-5 h-5 lg:w-4 lg:h-4 shrink-0 ${
+                    activeDesktopMenu === 'language' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
+                  }`} />
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-semibold lg:font-normal lg:text-xs truncate">Bahasa Aplikasi</div>
-                    <div className="text-[11px] text-stone-500 truncate lg:hidden">Pilihan bahasa antarmuka</div>
+                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'language' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                      {t.pengaturan.menuBahasaJudul}
+                    </div>
+                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                      {t.pengaturan.menuBahasaDescMobile}
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 ml-2">
-                  <span className="text-[11px] font-bold text-orange-800 bg-orange-50 px-2 py-0.5 rounded-md border border-orange-200">
+                  <span className="text-xs font-bold text-orange-800 tracking-wide">
                     {bahasa === 'id' ? 'ID' : 'EN'}
                   </span>
                   <ChevronRight className="w-4 h-4 text-stone-400 lg:hidden" />
@@ -1142,30 +1156,32 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
           </div>
 
           {/* D. Grup Menu 3: LAINNYA */}
-          <div className="space-y-1 sm:space-y-1.5">
-            <span className="px-1 text-[11px] font-bold uppercase tracking-wider text-stone-500 block">
-              Lainnya
+          <div className="space-y-1.5">
+            <span className="px-1 text-xs font-bold uppercase tracking-wider text-stone-500 block">
+              {t.pengaturan.grupLainnya}
             </span>
-            <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none border lg:border-none border-stone-200/90 overflow-hidden shadow-sm lg:shadow-none divide-y lg:divide-y-0 divide-stone-100 lg:space-y-1">
+            <div className="bg-white lg:bg-transparent rounded-2xl lg:rounded-none border lg:border-0 border-stone-200/90 overflow-hidden shadow-sm lg:shadow-none divide-y lg:divide-y-0 divide-stone-100 lg:space-y-1">
               {/* Item 5: Beri Ulasan Aplikasi */}
               <button
                 type="button"
                 onClick={() => pilihMenu('review')}
-                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-all min-h-[50px] lg:min-h-[42px] lg:rounded-xl ${
+                className={`w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left transition-colors min-h-[52px] lg:min-h-[44px] lg:rounded-xl focus-visible:outline-2 focus-visible:outline-orange-700 ${
                   activeDesktopMenu === 'review'
-                    ? 'lg:bg-orange-50 lg:border-l-4 lg:border-orange-700 lg:text-orange-950 font-bold'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50/80 lg:hover:bg-stone-100/70 font-medium'
+                    ? 'lg:bg-white lg:text-orange-800 font-bold text-stone-900'
+                    : 'text-stone-600 hover:text-stone-900 lg:hover:bg-white/70 font-medium'
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className={`w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg flex items-center justify-center shrink-0 ${
-                    activeDesktopMenu === 'review' ? 'bg-orange-100 text-orange-800' : 'bg-orange-50 text-orange-700'
-                  }`}>
-                    <Star className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
-                  </div>
+                  <Star className={`w-5 h-5 lg:w-4 lg:h-4 shrink-0 ${
+                    activeDesktopMenu === 'review' ? 'text-orange-700 stroke-[2.2px]' : 'text-stone-500'
+                  }`} />
                   <div className="min-w-0">
-                    <div className="text-xs sm:text-sm font-semibold lg:font-normal lg:text-xs truncate">Beri Ulasan Aplikasi</div>
-                    <div className="text-[11px] text-stone-500 truncate lg:hidden">Rating dan masukan platform</div>
+                    <div className={`text-sm lg:text-xs truncate ${activeDesktopMenu === 'review' ? 'lg:font-bold font-semibold' : 'font-semibold lg:font-medium'}`}>
+                      {t.pengaturan.menuUlasanJudul}
+                    </div>
+                    <div className="text-xs text-stone-500 truncate lg:hidden">
+                      {t.pengaturan.menuUlasanDescMobile}
+                    </div>
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-stone-400 shrink-0 ml-2 lg:hidden" />
@@ -1176,15 +1192,17 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                 <button
                   type="button"
                   onClick={onKeluar}
-                  className="w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left text-rose-700 hover:bg-rose-50/50 transition-colors min-h-[50px] lg:min-h-[42px] lg:rounded-xl"
+                  className="w-full p-3.5 sm:p-4 lg:py-2.5 lg:px-3 flex items-center justify-between text-left text-rose-700 hover:text-rose-900 lg:hover:bg-white/70 transition-colors min-h-[52px] lg:min-h-[44px] lg:rounded-xl focus-visible:outline-2 focus-visible:outline-rose-700"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 lg:w-7 lg:h-7 rounded-xl lg:rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                      <LogOut className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
-                    </div>
+                    <LogOut className="w-5 h-5 lg:w-4 lg:h-4 text-rose-600 shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-xs sm:text-sm font-semibold lg:font-normal lg:text-xs truncate">Keluar Akun</div>
-                      <div className="text-[11px] text-rose-500 truncate lg:hidden">Akhiri sesi di perangkat ini</div>
+                      <div className="text-sm lg:text-xs font-semibold lg:font-medium truncate">
+                        {t.pengaturan.menuKeluarJudul}
+                      </div>
+                      <div className="text-xs text-rose-600 truncate lg:hidden">
+                        {t.pengaturan.menuKeluarDescMobile}
+                      </div>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-rose-400 shrink-0 ml-2 lg:hidden" />
@@ -1207,10 +1225,10 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
                   <button
                     type="button"
                     onClick={() => setActiveMobileSubPage(null)}
-                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-stone-700 hover:text-stone-900 min-h-[40px] px-2 py-1 -ml-1 rounded-xl hover:bg-stone-100 active:scale-95 transition-all"
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-stone-700 hover:text-stone-900 min-h-[44px] px-2 py-1 -ml-1 rounded-xl active:scale-95 transition-all"
                   >
                     <ArrowLeft className="w-4 h-4 text-orange-700" />
-                    <span>Kembali ke Pengaturan</span>
+                    <span>{t.pengaturan.kembaliKePengaturan}</span>
                   </button>
                   <span className="text-xs font-bold text-orange-800 tracking-wide uppercase">
                     {headerPanelMap[activeMobileSubPage]?.judul.split('&')[0]}
@@ -1228,16 +1246,16 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
           {/* TAMPILAN DESKTOP (Selalu Terbuka dengan Menu Aktif) */}
           <div className="hidden lg:block">
             <div className="bg-white rounded-2xl border border-stone-200/80 p-6 lg:p-8 shadow-sm space-y-6">
-              {/* Header Panel Desktop */}
-              <div className="flex items-center gap-3 pb-4 border-b border-stone-200">
-                <div className="w-10 h-10 rounded-xl bg-orange-50 flex items-center justify-center shrink-0">
+              {/* Header Panel Desktop (Tanpa kotak ikon berwarna) */}
+              <div className="flex items-start gap-3 pb-4 border-b border-stone-200">
+                <div className="pt-1 shrink-0">
                   {headerPanelMap[activeDesktopMenu]?.icon}
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-stone-900 tracking-tight">
                     {headerPanelMap[activeDesktopMenu]?.judul}
                   </h2>
-                  <p className="text-xs text-stone-500 mt-0.5">
+                  <p className="text-xs text-stone-600 mt-0.5">
                     {headerPanelMap[activeDesktopMenu]?.desc}
                   </p>
                 </div>

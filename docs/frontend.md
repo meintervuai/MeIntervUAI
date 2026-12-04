@@ -1,4 +1,4 @@
-# Standar Frontend: MeIntervUAI (FE-01 s.d FE-10)
+# Standar Frontend: MeIntervUAI (FE-01 s.d FE-12)
 
 Ruang lingkup: Struktur kode frontend, urutan render, pendekatan komponen OOP/DRY, sentralisasi token desain, modul dwibahasa i18n, standardisasi form input, pemisahan multi-device, skeleton loading, selector mode simulasi, hook visi MediaPipe, video room split-view, dan laporan evaluasi purna wawancara.
 
@@ -25,7 +25,7 @@ Ruang lingkup: Struktur kode frontend, urutan render, pendekatan komponen OOP/DR
 ### FE-05: Standardisasi Form Input & Password Toggle Mobile-First
 - Input formulir wajib menyertakan atribut semantik HTML5 (`type`, `autoComplete`, `required`).
 - Form kata sandi pada antarmuka mobile wajib menyertakan toggle visibilitas (`Eye` / `EyeOff`) untuk mencegah salah ketik pada keyboard virtual layar sentuh.
-- Hindari border bertumpuk atau gaya *side-tab border* tebal pada alert/notifikasi; gunakan container alert bersih dengan rounded pill, border tipis, dan ikon semantik status (sukses/gagal).
+- Hindari border bertumpuk atau gaya *side-tab border* tebal (`border-l-4`) serta dilarang membungkus teks status, kode bahasa, maupun notifikasi ke dalam kotak/pill berlatar warna pastel; gunakan permukaan putih bersih (`#FFFFFF`), bobot font, warna teks semantik, dan komponen mengambang `NotifikasiToast`.
 
 ### FE-06: Pemisahan Komponen Multi-Device Berdasarkan Form-Factor
 - Komponen antarmuka yang kompleks atau memiliki layout yang sangat berbeda antara mobile dan desktop wajib dipisahkan menjadi sub-komponen terisolasi:
