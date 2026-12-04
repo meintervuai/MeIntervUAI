@@ -14,7 +14,6 @@ import {
   Building2,
   CheckCircle2,
   TrendingUp,
-  Info,
   ChevronLeft,
   ChevronRight
 } from 'lucide-react';
@@ -74,7 +73,6 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
   const [halamanAktif, setHalamanAktif] = useState(1);
   const ITEM_PER_HALAMAN = 8;
   const [sedangMemuat, setSedangMemuat] = useState(() => daftarLowongan.length === 0);
-  const [infoSinkron, setInfoSinkron] = useState<{ terakhir_sinkron?: string; jadwal_berikutnya_wib?: string } | null>(null);
   const [notif, setNotif] = useState<{ teks: string; tipe: 'sukses' | 'gagal' | 'info' } | null>(null);
 
   // 1. Fetch Lowongan Utama & Rekomendasi dari Katalog Terjadwal (Stale-While-Revalidate: FE-07 / UX-17)
@@ -90,9 +88,6 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
       if (resKatalog.status === 'sukses' && Array.isArray(resKatalog.data)) {
         setDaftarLowongan(resKatalog.data);
         localStorage.setItem(CACHE_KEY, JSON.stringify(resKatalog.data));
-      }
-      if (resKatalog.meta_sinkronisasi) {
-        setInfoSinkron(resKatalog.meta_sinkronisasi);
       }
 
       if (resRekom && resRekom.status === 'sukses') {
@@ -215,33 +210,6 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
           onTutup={() => setNotif(null)}
         />
       )}
-
-      {/* Header Halaman */}
-      <div className="space-y-1.5 pb-3 border-b border-stone-200/80">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-2.5">
-            <Briefcase className="w-5 h-5 text-orange-700 shrink-0" />
-            <h1 className="text-xl sm:text-2xl font-extrabold text-stone-900 tracking-tight">
-              {t.lowongan.judulHalaman}
-            </h1>
-          </div>
-          <span className="text-xs text-stone-600 font-medium">
-            Pembaruan otomatis: 03:00 &amp; 10:00 WIB
-            {infoSinkron?.jadwal_berikutnya_wib ? ` (Berikutnya: ${infoSinkron.jadwal_berikutnya_wib})` : ''}
-          </span>
-        </div>
-        <p className="text-xs sm:text-sm text-stone-600 max-w-3xl leading-relaxed">
-          {t.lowongan.subjudulHalaman}
-        </p>
-      </div>
-
-      {/* Notice Agregator Transparan (Bersih tanpa box berwarna) */}
-      <div className="text-stone-600 text-xs flex items-start gap-2">
-        <Info className="w-4 h-4 text-stone-500 shrink-0 mt-0.5" />
-        <p className="leading-relaxed">
-          {t.lowongan.infoAgregator}
-        </p>
-      </div>
 
       {/* Baris Kontrol: Tab Filter Pill & Search Bar */}
       <div className="space-y-4">
