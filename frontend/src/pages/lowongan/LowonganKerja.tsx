@@ -15,7 +15,9 @@ import {
   CheckCircle2,
   TrendingUp,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  ChevronDown,
+  X
 } from 'lucide-react';
 import { Kartu } from '../../components/ui/Kartu';
 import { NotifikasiToast } from '../../components/ui/NotifikasiToast';
@@ -283,43 +285,68 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
           </button>
         </div>
 
-        {/* Input Pencarian & Dropdown Filter */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <div className="sm:col-span-6 relative">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        {/* Input Pencarian & Filter Chips */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={kataKunci}
               onChange={(e) => setKataKunci(e.target.value)}
               placeholder={t.lowongan.pencarianPlaceholder}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-stone-300 text-xs sm:text-sm text-stone-900 bg-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] transition-all"
+              className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-300 text-xs sm:text-sm text-stone-900 bg-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] transition-all"
             />
+            {kataKunci && (
+              <button
+                type="button"
+                onClick={() => setKataKunci('')}
+                aria-label="Batal mencari"
+                title="Batal mencari"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
 
-          <div className="sm:col-span-3">
-            <select
-              value={filterSumber}
-              onChange={(e) => setFilterSumber(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-xs sm:text-sm text-stone-700 bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] cursor-pointer"
-            >
-              <option value="semua">{t.lowongan.filterSumber}</option>
-              <option value="linkedin">LinkedIn (Live)</option>
-              <option value="indeed">Indeed (Live)</option>
-              <option value="kalibrr">Kalibrr (Live)</option>
-            </select>
-          </div>
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <div className="relative inline-flex items-center">
+              <select
+                value={filterSumber}
+                onChange={(e) => setFilterSumber(e.target.value)}
+                aria-label={t.lowongan.filterSumber}
+                className={`appearance-none pl-3.5 pr-8 py-1.5 rounded-full border text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[36px] cursor-pointer transition-colors ${
+                  filterSumber !== 'semua'
+                    ? 'border-orange-600 text-orange-700'
+                    : 'border-stone-300 text-stone-700 hover:border-stone-400'
+                }`}
+              >
+                <option value="semua">{t.lowongan.filterSumber}</option>
+                <option value="linkedin">LinkedIn (Live)</option>
+                <option value="indeed">Indeed (Live)</option>
+                <option value="kalibrr">Kalibrr (Live)</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
 
-          <div className="sm:col-span-3">
-            <select
-              value={filterTipeKerja}
-              onChange={(e) => setFilterTipeKerja(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-stone-300 text-xs sm:text-sm text-stone-700 bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] cursor-pointer"
-            >
-              <option value="semua">{t.lowongan.filterTipeKerja}</option>
-              <option value="remote">{t.lowongan.tipeRemote}</option>
-              <option value="hybrid">{t.lowongan.tipeHybrid}</option>
-              <option value="onsite">{t.lowongan.tipeOnsite}</option>
-            </select>
+            <div className="relative inline-flex items-center">
+              <select
+                value={filterTipeKerja}
+                onChange={(e) => setFilterTipeKerja(e.target.value)}
+                aria-label={t.lowongan.filterTipeKerja}
+                className={`appearance-none pl-3.5 pr-8 py-1.5 rounded-full border text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[36px] cursor-pointer transition-colors ${
+                  filterTipeKerja !== 'semua'
+                    ? 'border-orange-600 text-orange-700'
+                    : 'border-stone-300 text-stone-700 hover:border-stone-400'
+                }`}
+              >
+                <option value="semua">{t.lowongan.filterTipeKerja}</option>
+                <option value="remote">{t.lowongan.tipeRemote}</option>
+                <option value="hybrid">{t.lowongan.tipeHybrid}</option>
+                <option value="onsite">{t.lowongan.tipeOnsite}</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
           </div>
         </div>
       </div>
