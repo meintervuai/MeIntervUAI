@@ -77,6 +77,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
   const [notifikasi, setNotifikasi] = useState<{ tipe: 'sukses' | 'gagal'; teks: string } | null>(null);
 
   const kunciCacheProfil = pengguna?.pengguna_id ? `profil_cache_${pengguna.pengguna_id}` : null;
+  const kunciCacheUlasan = pengguna?.pengguna_id ? `ulasan_cache_${pengguna.pengguna_id}` : null;
 
   useEffect(() => {
     setBahasaDipilih(bahasa);
@@ -104,7 +105,20 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
     } catch {
       // Abaikan jika parsing gagal
     }
-  }, [kunciCacheProfil]);
+
+    if (kunciCacheUlasan) {
+      try {
+        const cachedUlasan = localStorage.getItem(kunciCacheUlasan);
+        if (cachedUlasan) {
+          const u = JSON.parse(cachedUlasan);
+          if (typeof u.bintang_rating === 'number') setRatingBintang(u.bintang_rating);
+          if (typeof u.isi_ulasan === 'string') setIsiUlasan(u.isi_ulasan);
+        }
+      } catch {
+        // Abaikan jika parsing gagal
+      }
+    }
+  }, [kunciCacheProfil, kunciCacheUlasan]);
 
   // 2. Background Revalidation ke Server Supabase
   useEffect(() => {
@@ -141,8 +155,30 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
       }).finally(() => {
         setSedangMemuatData(false);
       });
+
+      api.ambilUlasanPengguna(pengguna.pengguna_id).then((res) => {
+        if (res.status === 'sukses' && res.ulasan) {
+          if (typeof res.ulasan.bintang_rating === 'number') {
+            setRatingBintang(res.ulasan.bintang_rating);
+          }
+          if (typeof res.ulasan.isi_ulasan === 'string') {
+            setIsiUlasan(res.ulasan.isi_ulasan);
+          }
+          if (kunciCacheUlasan) {
+            try {
+              localStorage.setItem(
+                kunciCacheUlasan,
+                JSON.stringify({
+                  bintang_rating: res.ulasan.bintang_rating,
+                  isi_ulasan: res.ulasan.isi_ulasan,
+                })
+              );
+            } catch {}
+          }
+        }
+      }).catch(() => {});
     }
-  }, [pengguna, kunciCacheProfil]);
+  }, [pengguna, kunciCacheProfil, kunciCacheUlasan]);
 
   // Utilitas kompresi gambar client-side
   const kompresGambar = (file: File): Promise<Blob> => {
@@ -396,7 +432,17 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
       });
       if (res.status === 'sukses') {
         setNotifikasi({ tipe: 'sukses', teks: 'Terima kasih atas ulasan dan masukan Anda!' });
-        setIsiUlasan('');
+        if (kunciCacheUlasan) {
+          try {
+            localStorage.setItem(
+              kunciCacheUlasan,
+              JSON.stringify({
+                bintang_rating: ratingBintang,
+                isi_ulasan: isiUlasan,
+              })
+            );
+          } catch {}
+        }
       } else {
         setNotifikasi({ tipe: 'gagal', teks: res.detail || 'Gagal mengirimkan ulasan.' });
       }
@@ -901,7 +947,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
 
   if (sedangMemuatData) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 lg:py-10 space-y-0 lg:space-y-6 pb-28 md:pb-12 safe-padding-x font-sans animate-pulse">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 lg:py-10 space-y-0 lg:space-y-6 pb-28 md:pb-12 safe-padding-x font-sans animate-pulse">
         {/* Skeleton Header */}
         <div className="hidden lg:block pb-4 border-b border-stone-200">
           <div className="w-56 h-7 bg-stone-200 rounded-lg" />
@@ -946,7 +992,7 @@ export const Pengaturan: React.FC<PropertiPengaturan> = ({ pengguna, onPerbaruiP
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 lg:py-10 space-y-0 lg:space-y-6 pb-28 md:pb-12 safe-padding-x font-sans">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-2 lg:py-10 space-y-0 lg:space-y-6 pb-28 md:pb-12 safe-padding-x font-sans">
       {/* Toast Notification (Melayang Anti Layout Shift) */}
       {notifikasi && (
         <NotifikasiToast

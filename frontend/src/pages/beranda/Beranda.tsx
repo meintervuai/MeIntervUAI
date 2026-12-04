@@ -186,7 +186,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
 
   if (sedangMemuatBeranda) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 md:pb-12 safe-padding-x font-sans animate-pulse">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 md:pb-12 safe-padding-x font-sans animate-pulse">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
           <div className="lg:col-span-7 h-56 rounded-3xl bg-stone-200" />
           <div className="lg:col-span-5 h-56 rounded-3xl bg-stone-100 border border-stone-200" />
@@ -198,7 +198,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
   }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 md:pb-12 safe-padding-x font-sans">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 pb-28 md:pb-12 safe-padding-x font-sans">
       {notif && (
         <NotifikasiToast
           tipe={notif.tipe}

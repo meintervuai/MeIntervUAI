@@ -146,6 +146,11 @@ export const api = {
     return res.json();
   },
 
+  async ambilUlasanPengguna(pengguna_id: string): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/pengaturan/ulasan/${pengguna_id}`);
+    return res.json();
+  },
+
   async kirimUlasan(data: {
     pengguna_id: string;
     bintang_rating: number;

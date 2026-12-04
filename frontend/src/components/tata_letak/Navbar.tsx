@@ -46,7 +46,7 @@ export const Navbar: React.FC<PropertiNavbar> = ({ pengguna, onKeluar }) => {
     <>
       {/* 1. TOP HEADER (Desktop full nav, Mobile clean utility header) */}
       <header className="sticky top-0 z-40 bg-[#fdfbf7] border-b border-stone-200 print:hidden">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 sm:h-16 relative">
             {/* Left: Brand Logo (Desktop) / Page Title (Mobile) */}
             <div className="flex items-center gap-3">

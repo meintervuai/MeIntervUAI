@@ -204,6 +204,27 @@ async def ajukan_reset_password(data: PermintaanLupaPassword):
             detail=f"Gagal memproses pemulihan kata sandi: {str(e)}"
         )
 
+@router.get("/ulasan/{pengguna_id}")
+async def ambil_ulasan_terakhir(pengguna_id: str):
+    """Mengambil ulasan aplikasi terakhir milik pengguna agar tetap tampil setelah refresh."""
+    sb = get_supabase_client()
+    try:
+        res = (
+            sb.table("ulasan_aplikasi")
+            .select("ulasan_id, bintang_rating, isi_ulasan, dibuat_pada")
+            .eq("pengguna_id", pengguna_id.strip())
+            .order("dibuat_pada", desc=True)
+            .limit(1)
+            .execute()
+        )
+        return {
+            "status": "sukses",
+            "ulasan": res.data[0] if res.data else None,
+        }
+    except Exception:
+        return {"status": "sukses", "ulasan": None}
+
+
 @router.post("/ulasan")
 async def kirim_ulasan_aplikasi(data: PermintaanUlasanAplikasi):
     """
