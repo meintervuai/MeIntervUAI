@@ -222,8 +222,8 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
 
       {/* ASYMMETRIC BENTO GRID 12 KOLOM */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
-        {/* BARIS 1 KIRI: HERO CARD ORANYE (7 Kolom) */}
-        <section className="lg:col-span-7 rounded-3xl bg-gradient-to-br from-[#DF531E] to-[#C23F11] p-6 lg:p-8 text-white shadow-md shadow-orange-900/10 flex flex-col justify-between">
+        {/* 1. HERO CARD ORANYE — OPSI A (Khusus CV ATS) */}
+        <section className="lg:col-span-7 lg:order-1 rounded-3xl bg-gradient-to-br from-[#DF531E] to-[#C23F11] p-6 lg:p-8 text-white shadow-md shadow-orange-900/10 flex flex-col justify-between">
           <div>
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
@@ -255,40 +255,122 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
 
             <p className="text-sm lg:text-base text-orange-50 mt-3 lg:mt-4 max-w-lg leading-relaxed">
               {cvTersedia
-                ? 'CV ATS Anda sudah siap. Mulai sesi latihan wawancara adaptif sesuai target posisi Anda sekarang.'
-                : t.beranda.peluncurDesc}
+                ? 'CV ATS Anda sudah siap. Perbarui data atau jalankan audit AI kapan saja untuk menjaga skor tetap optimal.'
+                : 'Lengkapi 5 bagian CV standar ATS terlebih dahulu untuk membuka seluruh mode simulasi wawancara.'}
             </p>
           </div>
 
-          <div className="mt-6 lg:mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            {cvTersedia ? (
-              <button
-                type="button"
-                onClick={() => navigate('/simulasi')}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-orange-50 active:scale-[0.99] transition text-[#C84B1D] font-bold text-sm shadow-sm min-h-[44px] inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{t.beranda.tombolMulai}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => navigate('/cv')}
-                className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-orange-50 active:scale-[0.99] transition text-[#C84B1D] font-bold text-sm shadow-sm min-h-[44px] inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{t.beranda.tombolBuatCV}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            )}
-
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-orange-100">
-              {cvTersedia ? 'Semua mode simulasi terbuka' : 'Lengkapi CV untuk membuka simulasi'}
-            </span>
+          <div className="mt-6 lg:mt-8">
+            <button
+              type="button"
+              onClick={() => navigate('/cv')}
+              className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white hover:bg-orange-50 active:scale-[0.99] transition text-[#C84B1D] font-bold text-sm shadow-sm min-h-[44px] inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>{cvTersedia ? t.beranda.tombolPerbaruiCV : t.beranda.tombolBuatCV}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </section>
 
-        {/* BARIS 1 KANAN: PELUNCUR SIMULASI (5 Kolom) */}
-        <section className="lg:col-span-5 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex flex-col justify-between gap-4">
+        {/* 2. CAROUSEL RINGKASAN KARIR (Mobile: Swipe Horizontal | Desktop: Baris 2 Grid 2 Kartu) */}
+        <div className="lg:col-span-12 lg:order-3">
+          {/* Indikator geser khusus mobile */}
+          <div className="flex items-center justify-between mb-2 px-1 lg:hidden">
+            <span className="text-xs font-semibold uppercase tracking-wider text-stone-500">
+              Ringkasan Karir
+            </span>
+            <span className="text-xs font-medium text-stone-500 inline-flex items-center gap-1">
+              <span>Geser</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </div>
+
+          <div className="flex lg:grid lg:grid-cols-12 gap-3 lg:gap-5 overflow-x-auto lg:overflow-visible snap-x snap-mandatory pb-2 lg:pb-0 -mx-4 px-4 lg:mx-0 lg:px-0 no-scrollbar">
+            {/* SLIDE 1: TARGET KARIR ANDA (5 Kolom di Desktop) */}
+            <section className="min-w-[85%] sm:min-w-[75%] lg:min-w-0 lg:col-span-5 snap-center rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex items-center justify-between gap-4">
+              <div className="space-y-3.5 flex-1 min-w-0">
+                <div>
+                  <h2 className="text-base lg:text-lg font-bold text-stone-900">
+                    {t.beranda.targetKarirJudul}
+                  </h2>
+                  <p className="text-xs lg:text-sm text-stone-700 mt-1.5 leading-snug">
+                    {t.beranda.posisiImpian}{' '}
+                    <span className="font-semibold text-stone-900">
+                      {roleImpian || t.beranda.posisiBelum}
+                    </span>
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalOnboarding(true)}
+                    className="px-3.5 py-2 rounded-lg bg-[#FAF8F5] border border-[#DDD4CA] hover:bg-white text-xs font-semibold text-stone-800 transition min-h-[44px] cursor-pointer"
+                  >
+                    {t.beranda.ubahProfil}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/job')}
+                    aria-label={t.beranda.cariLowongan}
+                    title={t.beranda.cariLowongan}
+                    className="p-2.5 rounded-lg bg-[#FAF8F5] border border-[#DDD4CA] hover:bg-white text-stone-700 transition min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer"
+                  >
+                    <Search className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Ilustrasi Karir SVG Resmi */}
+              <div className="w-20 h-20 lg:w-28 lg:h-28 shrink-0 flex items-center justify-center">
+                <img
+                  src="/illustrations/interview.svg"
+                  alt="Ilustrasi Target Karir"
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </section>
+
+            {/* SLIDE 2: ALUR PROGRES KESIAPAN KARIR (7 Kolom di Desktop, Urutan terkunci 01 -> 02 -> 03 -> 04) */}
+            <section className="min-w-[85%] sm:min-w-[75%] lg:min-w-0 lg:col-span-7 snap-center rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex flex-col justify-between gap-4">
+              <h2 className="text-base lg:text-lg font-bold text-stone-900">
+                {t.beranda.roadmapJudul}
+              </h2>
+
+              <div className="grid grid-cols-2 gap-x-4 lg:gap-x-8 gap-y-4">
+                {[
+                  { step: '01', title: 'Penyusunan CV ATS', desc: '5 bagian profil resume', done: cvTersedia, active: !cvTersedia },
+                  { step: '02', title: 'Evaluasi STAR AI', desc: 'Analisis relevansi keahlian', done: skorAts !== null, active: cvTersedia && skorAts === null },
+                  { step: '03', title: 'Simulasi Wawancara', desc: '3 mode interaktif', done: false, active: cvTersedia },
+                  { step: '04', title: 'Pencocokan Lowongan', desc: 'Lowongan yang relevan', done: false, active: false },
+                ].map((item) => (
+                  <div key={item.step} className="flex items-start gap-2.5">
+                    <span className="pt-0.5 shrink-0">
+                      {item.done ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                      ) : (
+                        <span className={`text-sm font-extrabold font-mono ${item.active ? 'text-[#DC501B]' : 'text-stone-500'}`}>
+                          {item.step}
+                        </span>
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs lg:text-sm font-semibold text-stone-900 leading-snug">
+                        {item.title}
+                      </p>
+                      <p className="text-xs text-stone-600 mt-0.5 leading-snug">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+
+        {/* 3. PELUNCUR SESI SIMULASI WAWANCARA (Mobile: bawah Carousel | Desktop: naik ke Baris 1 Kanan) */}
+        <section className="lg:col-span-5 lg:order-2 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-base lg:text-xl font-bold leading-snug text-stone-900">
               {t.beranda.peluncurJudul}
@@ -348,7 +430,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
             <button
               type="button"
               onClick={() => navigate('/simulasi')}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#DC501B] hover:bg-[#C24112] text-white font-bold text-xs min-h-[44px] inline-flex items-center justify-center gap-2 transition cursor-pointer"
+              className="w-full py-3 px-4 rounded-xl bg-[#DC501B] hover:bg-[#C24112] text-white font-bold text-sm min-h-[46px] inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
             >
               <span>Mulai Simulasi Mode {modeSimulasi.toUpperCase()} ({biayaMode[modeSimulasi]} Token)</span>
               <ArrowRight className="w-4 h-4" />
@@ -357,7 +439,7 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
             <button
               type="button"
               disabled
-              className="w-full py-2.5 px-4 rounded-xl bg-[#FAF8F5] border border-[#DDD4CA] text-stone-500 font-bold text-xs min-h-[44px] inline-flex items-center justify-center gap-2 cursor-not-allowed"
+              className="w-full py-3 px-4 rounded-xl bg-[#FAF8F5] border border-[#DDD4CA] text-stone-500 font-bold text-sm min-h-[46px] inline-flex items-center justify-center gap-2 cursor-not-allowed"
             >
               <Lock className="w-4 h-4" />
               <span>{t.beranda.simulasiTerkunci}</span>
@@ -365,144 +447,22 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
           )}
         </section>
 
-        {/* BARIS 2 KIRI: TARGET KARIR ANDA (5 Kolom) */}
-        <section className="lg:col-span-5 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex items-center justify-between gap-4">
-          <div className="space-y-3.5 flex-1 min-w-0">
-            <div>
-              <h2 className="text-base lg:text-lg font-bold text-stone-900">
-                {t.beranda.targetKarirJudul}
-              </h2>
-              <p className="text-xs lg:text-sm text-stone-700 mt-1.5 leading-snug">
-                {t.beranda.posisiImpian}{' '}
-                <span className="font-semibold text-stone-900">
-                  {roleImpian || t.beranda.posisiBelum}
-                </span>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setModalOnboarding(true)}
-                className="px-3.5 py-2 rounded-lg bg-[#FAF8F5] border border-[#DDD4CA] hover:bg-white text-xs font-semibold text-stone-800 transition min-h-[44px] cursor-pointer"
-              >
-                {t.beranda.ubahProfil}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/job')}
-                aria-label={t.beranda.cariLowongan}
-                title={t.beranda.cariLowongan}
-                className="p-2.5 rounded-lg bg-[#FAF8F5] border border-[#DDD4CA] hover:bg-white text-stone-700 transition min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Ilustrasi Karir SVG Resmi */}
-          <div className="w-24 h-24 lg:w-28 lg:h-28 shrink-0 flex items-center justify-center">
-            <img
-              src="/illustrations/interview.svg"
-              alt="Ilustrasi Target Karir"
-              className="w-full h-full object-contain"
+        {/* 4. BARIS 3: EXPANDABLE AUDIT KUALITAS CV ATS */}
+        {cvTersedia && (
+          <div className="lg:col-span-12 lg:order-4">
+            <AuditKualitasCVCard
+              dataCvPengguna={dataCvPengguna}
+              skorAts={skorAts}
+              rekomendasiAi={rekomendasiAi}
+              sedangAnalisis={sedangAnalisis}
+              onJalankanAnalisis={tanganiJalankanAnalisisAts}
+              onMulaiSimulasi={() => navigate('/simulasi')}
+              onSalinTeks={(teks) => {
+                navigator.clipboard?.writeText(teks);
+                setNotif({ tipe: 'sukses', pesan: 'Kata kunci berhasil disalin ke clipboard.' });
+              }}
             />
           </div>
-        </section>
-
-        {/* BARIS 2 KANAN: ALUR PROGRES KESIAPAN KARIR (7 Kolom) */}
-        <section className="lg:col-span-7 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex flex-col justify-between gap-4">
-          <h2 className="text-base lg:text-lg font-bold text-stone-900">
-            {t.beranda.roadmapJudul}
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 relative">
-            {/* Step 1 -> Step 2 (Garis konektor vertikal putus-putus di kolom kiri) */}
-            <div className="flex items-start gap-3 relative sm:after:content-[''] sm:after:hidden lg:after:block lg:after:absolute lg:after:left-2.5 lg:after:top-7 lg:after:h-5 lg:after:border-l-2 lg:after:border-dotted lg:after:border-[#C84B1D]/40">
-              <span className="pt-0.5 shrink-0">
-                {cvTersedia ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                ) : (
-                  <span className="text-sm font-extrabold font-mono text-[#DC501B]">01</span>
-                )}
-              </span>
-              <div>
-                <p className="text-xs lg:text-sm font-semibold text-stone-900 leading-snug">
-                  Penyusunan CV Standar ATS
-                </p>
-                <p className="text-xs text-stone-600 mt-0.5">
-                  Lengkapi 5 bagian profil resume
-                </p>
-              </div>
-            </div>
-
-            {/* Step 3 -> Step 4 (Garis konektor vertikal putus-putus di kolom kanan) */}
-            <div className="flex items-start gap-3 relative sm:order-2 lg:after:content-[''] lg:after:absolute lg:after:left-2.5 lg:after:top-7 lg:after:h-5 lg:after:border-l-2 lg:after:border-dotted lg:after:border-stone-400/50">
-              <span className={`pt-0.5 text-sm font-extrabold font-mono shrink-0 ${cvTersedia ? 'text-[#DC501B]' : 'text-stone-500'}`}>
-                03
-              </span>
-              <div>
-                <p className="text-xs lg:text-sm font-semibold text-stone-900 leading-snug">
-                  Simulasi Wawancara Adaptif
-                </p>
-                <p className="text-xs text-stone-600 mt-0.5">
-                  Latihan pada 3 mode interaktif
-                </p>
-              </div>
-            </div>
-
-            {/* Step 2 */}
-            <div className="flex items-start gap-3 sm:order-3">
-              <span className="pt-0.5 shrink-0">
-                {skorAts !== null ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                ) : (
-                  <span className={`text-sm font-extrabold font-mono ${cvTersedia ? 'text-[#DC501B]' : 'text-stone-500'}`}>
-                    02
-                  </span>
-                )}
-              </span>
-              <div>
-                <p className="text-xs lg:text-sm font-semibold text-stone-900 leading-snug">
-                  Evaluasi STAR AI
-                </p>
-                <p className="text-xs text-stone-600 mt-0.5">
-                  Analisis relevansi keahlian
-                </p>
-              </div>
-            </div>
-
-            {/* Step 4 */}
-            <div className="flex items-start gap-3 sm:order-4">
-              <span className="pt-0.5 text-sm font-extrabold font-mono text-stone-500 shrink-0">
-                04
-              </span>
-              <div>
-                <p className="text-xs lg:text-sm font-semibold text-stone-900 leading-snug">
-                  Pencocokan Lowongan
-                </p>
-                <p className="text-xs text-stone-600 mt-0.5">
-                  Telusuri lowongan yang relevan
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* BARIS 3: EXPANDABLE AUDIT KUALITAS CV ATS (State 1 Belum Diaudit / State 2 Sudah Diaudit) */}
-        {cvTersedia && (
-          <AuditKualitasCVCard
-            dataCvPengguna={dataCvPengguna}
-            skorAts={skorAts}
-            rekomendasiAi={rekomendasiAi}
-            sedangAnalisis={sedangAnalisis}
-            onJalankanAnalisis={tanganiJalankanAnalisisAts}
-            onMulaiSimulasi={() => navigate('/simulasi')}
-            onSalinTeks={(teks) => {
-              navigator.clipboard?.writeText(teks);
-              setNotif({ tipe: 'sukses', pesan: 'Kata kunci berhasil disalin ke clipboard.' });
-            }}
-          />
         )}
       </div>
     </div>
