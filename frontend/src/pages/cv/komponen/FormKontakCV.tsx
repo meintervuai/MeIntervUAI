@@ -254,19 +254,19 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
 
           {/* Kolom Khusus: Tempat, Tanggal Lahir (KTP) - Wajib Standar Nasional BUMN */}
           {konfigurasiVisual.templateId === 'bumn_nasional' && setTempatTanggalLahir && (
-            <div className="sm:col-span-2 p-3 rounded-xl bg-white border border-stone-200 space-y-1">
-              <label className="block text-xs font-bold text-stone-900 flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-orange-700" />
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-stone-500" />
                 <span>{t.cvBuilder.tempatTanggalLahir}</span>
                 <span className="text-rose-600">*</span>
-                <span className="text-xs font-normal text-orange-800 ml-auto">Standar Seleksi BKN / BUMN</span>
+                <span className="text-xs font-normal text-stone-500 ml-auto">Standar Seleksi BKN / BUMN</span>
               </label>
               <input
                 type="text"
                 value={tempatTanggalLahir}
                 onChange={(e) => setTempatTanggalLahir(e.target.value)}
                 placeholder={t.cvBuilder.tempatTanggalLahirPlaceholder}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-orange-300 min-h-[40px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+                className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
               />
             </div>
           )}
