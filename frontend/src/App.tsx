@@ -198,10 +198,8 @@ export const App: React.FC = () => {
           localStorage.removeItem('intervu_waktu_login');
         }
       } else if (event === 'SIGNED_OUT') {
-        setPengguna(null);
-        localStorage.removeItem('intervu_pengguna');
-        localStorage.removeItem('intervu_waktu_login');
-        localStorage.removeItem('intervu_ingatkan_saya');
+        sedangKeluarRef.current = false;
+        bersihkanSesiLokal();
       }
     });
 
