@@ -494,8 +494,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                           src={loker.logo_perusahaan}
                           alt={loker.perusahaan}
                           referrerPolicy="no-referrer"
-                          crossOrigin="anonymous"
-                          className="w-10 h-10 rounded-xl object-cover border border-stone-200 shrink-0 bg-stone-50"
+                          className="w-10 h-10 rounded-xl object-cover border border-stone-200 shrink-0 bg-white"
                           loading="lazy"
                           onError={(e) => {
                             // Fallback jika CDN gambar memblokir hotlink
