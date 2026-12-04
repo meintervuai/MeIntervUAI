@@ -38,7 +38,9 @@ def panggil_cohere_chat(messages_payload: List[Dict[str, Any]], system_prompt: s
         url_v2 = "https://api.cohere.com/v2/chat"
         payload_v2 = {
             "model": "command-r7b-12-2024",
-            "messages": [{"role": "system", "content": system_prompt}] + messages_payload
+            "messages": [{"role": "system", "content": system_prompt}] + messages_payload,
+            "temperature": 0.7,
+            "max_tokens": max_tokens
         }
         req = urllib.request.Request(url_v2, data=json.dumps(payload_v2).encode("utf-8"), headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=8) as resp:
@@ -235,7 +237,7 @@ def tentukan_fase_wawancara(riwayat_chat: List[Dict[str, Any]]) -> Dict[str, Any
     elif giliran_ke == 2:
         return {
             "giliran": giliran_ke,
-            "nama_fase": "Motivasi Posisi, Why This Company & Alasan Pindah",
+            "nama_fase": "Motivasi Posisi & Eksplorasi Awal (Why This Company & Alasan Pindah)",
             "fokus": "Tanyakan motivasi spesifik melamar peran ini, alasan pindah dari kantor sebelumnya (tanpa menjelekkan), atau transferable skills jika pindah jalur karier."
         }
     elif giliran_ke == 3:
@@ -305,8 +307,13 @@ def bangun_sapaan_awal_bina(target_role: str, konten_json: Optional[Dict[str, An
             konteks_latar = f"Saya sudah lihat pengalaman Anda di bidang {pos}."
     elif edukasi and len(edukasi) > 0 and isinstance(edukasi[0], dict):
         inst = edukasi[0].get("institusi", "").strip()
-        if inst:
+        jurusan = edukasi[0].get("jurusan", "").strip()
+        if inst and jurusan:
+            konteks_latar = f"Saya sudah lihat latar belakang Anda dari {inst}, jurusan {jurusan}."
+        elif inst:
             konteks_latar = f"Saya sudah lihat latar belakang Anda dari {inst}."
+        elif jurusan:
+            konteks_latar = f"Saya sudah lihat latar belakang pendidikan Anda di jurusan {jurusan}."
 
     if konteks_latar:
         return (
@@ -364,6 +371,12 @@ ATURAN FORMAT RESPON BINA (MUTLAK - ANTI-SLOP):
 4. DILARANG menggunakan bullet point, penomoran daftar (1., 2.), atau daftar istilah ber-titik-dua dalam satu paragraf.
 5. DILARANG memakai karakter em-dash panjang. Gunakan strip (-) atau titik dua biasa seperlunya.
 6. GAYA NASKAH LISAN (ANTI-ROBOT TTS): Tulis seperti berbicara tatap muka langsung (maksimal 2-3 kalimat pendek, ~8-14 kata per kalimat).
+
+ATURAN ANTI-NGASAL & ANTI-KARANGAN (MUTLAK):
+- Jika kandidat menjawab ngasal, berputar tanpa isi, mengelak, atau menceritakan pengalaman, perusahaan, atau proyek yang TIDAK ada di dossier CV di bawah, JANGAN ikuti alur ceritanya dan JANGAN memperlakukannya sebagai fakta.
+- Tegur secara tegas dan tantang verifikasinya: sebutkan bahwa klaim itu tidak tercantum di CV, lalu minta bukti konkretnya berupa waktu, tempat, peran pribadi, dan metrik hasil.
+- Jangan pernah membuat pertanyaan lanjutan yang mengasumsikan karangan kandidat sebagai kejadian nyata.
+- Sebaliknya, jika jawaban kandidat substantif dan sesuai dossier, tanggapi secara mengalir dengan mengaitkan isi jawabannya ke probing berikutnya.
 
 === KONTEKS DINAMIS SESI ===
 POSISI TARGET: '{target_role}'
@@ -480,6 +493,10 @@ def evaluasi_biner_relevansi_kerja(jawaban: str, target_role: str, pertanyaan_te
     Menggunakan Cohere sebagai utama, dan Google Gemini sebagai fallback.
     """
     j = jawaban.strip().lower()
+    # Gerbang deterministik lebih dulu: ngasal / gibberish / OOT / mengelak
+    # tidak pernah relevan, apa pun kata evaluator LLM sesudahnya.
+    if deteksi_jawaban_ngasal(jawaban, pertanyaan_terakhir=pertanyaan_terakhir, target_role=target_role):
+        return False
     # Pengecualian cepat respons sopan, istilah teknis, atau konfirmasi
     if j in ["baik", "siap", "terima kasih", "oke", "ya", "lanjut", "lah mana pertanyaannya", "lah mana pertanyyaannya?"]:
         return True
@@ -524,7 +541,9 @@ def evaluasi_biner_relevansi_kerja(jawaban: str, target_role: str, pertanyaan_te
     if teks_gemini:
         return "YA" in teks_gemini.upper()
 
-    return True
+    # 3. Kedua evaluator LLM tidak menjawab: JANGAN fail-open. Nilai dengan
+    #    heuristik lokal agar jawaban ngasal tidak lolos sebagai relevan.
+    return heuristik_relevansi_lokal(jawaban, pertanyaan_terakhir, target_role)
 
 def analisis_sinyal_jawaban(jawaban_kandidat: str) -> Optional[str]:
     """
@@ -553,6 +572,281 @@ def analisis_sinyal_jawaban(jawaban_kandidat: str) -> Optional[str]:
         return "PASIF_BUNTU"
 
     return None
+
+
+# ==============================================================================
+# DETEKTOR NGASAL DETERMINISTIK & RESPON MARAH BERESKALASI (0 Token, 0 LLM Call)
+# Spec pemilik produk (2026-12-04): jawaban baik ditanggapi mengalir, jawaban
+# ngasal / karangan TIDAK diikuti alurnya. Bina merespon tegas seperti marah
+# (marah profesional: memotong, menyebut konsekuensi kredibilitas, menarik
+# kembali ke pertanyaan semula), bukan ikut mengarang bersama kandidat.
+# ==============================================================================
+
+_ISTILAH_KERJA_UMUM = {
+    "closing", "roi", "kpi", "okr", "sprint", "agile", "database", "server",
+    "api", "marketing", "sales", "budget", "deadline", "rekrutmen", "payroll",
+    "audit", "invoice", "stok", "gudang", "produksi", "seo", "ads", "campaign",
+    "brief", "desain", "testing", "deploy", "maintenance", "troubleshooting",
+    "rekonsiliasi", "akuntansi", "pajak", "vendor", "tender", "logistik",
+}
+
+_KATA_GENERIK_ENTITAS = {
+    "saya", "waktu", "tahun", "dulu", "kemarin", "sekarang", "indonesia",
+    "tbk", "dan", "group", "grup",
+}
+
+
+def _ekstrak_entitas_perusahaan_berawalan_pt(teks_mentah: str) -> List[str]:
+    """Mengambil nama perusahaan berbentuk 'PT Xxx Yyy' dari jawaban kandidat."""
+    entitas = []
+    for m in re.finditer(r"\bPT\.?\s+([A-Z][A-Za-z0-9&]*(?:\s+[A-Z][A-Za-z0-9&]*){0,2})", teks_mentah or ""):
+        nama = m.group(1).strip(" .,")
+        if nama and nama.lower() not in entitas:
+            entitas.append(nama)
+    return entitas
+
+
+def deteksi_jawaban_ngasal(
+    jawaban_kandidat: str,
+    pertanyaan_terakhir: str = "",
+    ringkasan_cv: str = "",
+    target_role: str = "",
+    riwayat_chat: Optional[List[Dict[str, Any]]] = None,
+) -> Optional[Dict[str, str]]:
+    """
+    Detektor deterministik jawaban ngasal / karangan (tanpa LLM, tanpa token).
+
+    Mengembalikan None jika jawaban layak ditanggapi mengalir oleh LLM, atau
+    dict {"kategori": ..., "alasan": ...} jika jawaban wajib ditolak tegas:
+    - OOT: pertanyaan trivia / perintah di luar wawancara (matematika, resep,
+      puisi, presiden, ringkas video, dan sejenisnya).
+    - GIBBERISH: tulisan acak / keyboard mash tanpa kalimat yang dipahami.
+    - SAPAAN_MENGHINDAR: hanya mengulang sapaan setelah pertanyaan inti diajukan.
+    - MENGELAK: no comment, bukan ranah saya, gak tau, terserah, asal jawab.
+    - SIRKULAR: jawaban berputar-putar / repetitif tanpa isi yang bisa dinilai.
+    - KARANGAN: menyebut perusahaan 'PT ...' yang tidak tercantum di CV.
+    Pertanyaan klarifikasi konsep kerja dan permintaan mengulang pertanyaan
+    BUKAN ngasal dan selalu dikembalikan sebagai None.
+    """
+    mentah = (jawaban_kandidat or "").strip()
+    j = mentah.lower()
+    if not j:
+        return {"kategori": "KOSONG", "alasan": "Anda tidak memberikan jawaban apa pun yang bisa saya nilai"}
+
+    kata = re.findall(r"[a-z0-9]+", j)
+    konteks = f"{pertanyaan_terakhir} {target_role} {ringkasan_cv}".lower()
+
+    # 1. OOT trivia / perintah lepas: dicek sebelum pengecualian klarifikasi,
+    #    kecuali istilah yang ditanyakan memang sedang dibahas di sesi ini.
+    m_apa_itu = re.search(r"\bapa\s+itu\s+([a-z0-9]+)", j)
+    if not m_apa_itu and len(kata) <= 7:
+        # Bentuk terbalik pendek khas trivia: "google itu apa ya?"
+        m_apa_itu = re.search(r"\b([a-z0-9]+)\s+itu\s+apa\b", j)
+    if m_apa_itu:
+        istilah = m_apa_itu.group(1)
+        if istilah not in konteks and istilah not in _ISTILAH_KERJA_UMUM:
+            return {"kategori": "OOT", "alasan": "Pertanyaan itu di luar konteks wawancara dan tidak menjawab pertanyaan saya"}
+    pola_oot = [
+        r"\b\d+\s*[\+\-\*/x]\s*\d+\s*(berapa|hasilnya|=)",
+        r"rumus\s+(segitiga|lingkaran|persegi|fisika|kimia|matematika)",
+        r"siapa\s+presiden",
+        r"resep\s+(masak|makanan|nasi|mie|masakan)",
+        r"cuaca\s+(hari\s+ini|besok|sekarang)",
+        r"(bikin|buatkan|buatin)\s+(puisi|pantun|lelucon|program\s+komputer|aplikasi\s+baru)",
+        r"ringkas(kan)?\s+(video|artikel|berita)",
+        r"jadwal\s+pertandingan",
+        r"hewan\s+apa",
+        r"terjemahkan\s+(teks|kalimat|ini)",
+        r"cerita\s+dong\s+tentang",
+        r"kamu\s+(ai|gpt|model|robot|chatbot)\b",
+        r"kamu\s+siapa\s+sebenarnya",
+        r"model\s+apa\s+yang\s+kamu\s+(pakai|gunakan)",
+    ]
+    if any(re.search(p, j) for p in pola_oot):
+        return {"kategori": "OOT", "alasan": "Jawaban itu di luar konteks wawancara dan tidak menjawab pertanyaan saya"}
+
+    # 2. Pengecualian manusiawi: minta ulang pertanyaan atau klarifikasi konsep
+    #    kerja adalah komunikasi dua arah, bukan pengelakan.
+    if deteksi_minta_ulang_atau_bingung(j) or deteksi_pertanyaan_klarifikasi_kandidat(j):
+        return None
+
+    # 3. Sapaan menghindar: sesi sudah berisi pertanyaan pewawancara, kandidat
+    #    hanya membalas sapaan pendek.
+    ada_pertanyaan_aktif = any(
+        (m.get("pengirim") in ["pewawancara", "assistant"]) and ("?" in (m.get("teks") or ""))
+        for m in (riwayat_chat or [])
+    ) or ("?" in (pertanyaan_terakhir or ""))
+    if ada_pertanyaan_aktif and re.fullmatch(r"(hai+|halo+|hello+|hei+|p+|oi+|woi+|pagi|siang|sore|malam|tes|test)[\s!?.]*", j):
+        return {"kategori": "SAPAAN_MENGHINDAR", "alasan": "Anda hanya mengulang sapaan padahal pertanyaan inti sudah saya ajukan"}
+
+    # 4. Gibberish / keyboard mash pada jawaban pendek.
+    if len(kata) <= 5:
+        huruf = re.findall(r"[a-z]", j)
+        total_huruf = len(huruf)
+        rasio_vokal = (len(re.findall(r"[aiueo]", j)) / total_huruf) if total_huruf else 0
+        kata_mash = {"asda", "asd", "qwe", "qwerty", "asdf", "zxcv", "hjkl", "aaaa", "zzzz"}
+        if j.strip(" !?.") in kata_mash:
+            return {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya tulisan acak tanpa kalimat yang bisa dipahami"}
+        if total_huruf >= 6 and (rasio_vokal < 0.18 or rasio_vokal > 0.82 or re.search(r"(.)\1{3,}", j)):
+            return {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya tulisan acak tanpa kalimat yang bisa dipahami"}
+        if re.fullmatch(r"(h+m+|e+h+|a+h+|anu+|em+)[\s!?.]*", j):
+            return {"kategori": "MENGELAK", "alasan": "Anda tidak memberikan jawaban yang bisa saya nilai"}
+
+    # 5. Mengelak eksplisit, berlaku untuk jawaban sepanjang apa pun.
+    frasa_elak_keras = [
+        "no comment", "bukan ranah saya", "bukan di lana saya", "bukan bidang saya",
+        "bukan urusan saya", "tidak mau jawab", "enggan menjawab", "skip aja",
+        "lewati saja pertanyaannya", "ganti topik aja", "tidak perlu saya jawab",
+    ]
+    if any(f in j for f in frasa_elak_keras):
+        return {"kategori": "MENGELAK", "alasan": "Anda mengelak dan tidak memberikan jawaban atas pertanyaan saya"}
+    frasa_pasif = [
+        "gak tau", "ga tau", "nggak tau", "tidak tahu", "ga tahu", "kurang tahu sih",
+        "asal aja", "asal jawab", "ngasal aja", "terserah", "seadanya aja", "au ah",
+        "entahlah", "dunno", "idk", "lupa semua", "tidak ingat sama sekali",
+    ]
+    if len(kata) <= 8 and any(f in j for f in frasa_pasif):
+        return {"kategori": "MENGELAK", "alasan": "Anda mengelak dan tidak memberikan jawaban atas pertanyaan saya"}
+
+    # 6. Sirkular / repetitif: banyak kata tetapi nyaris tidak ada kata unik,
+    #    atau frasa berputar yang sudah dikenal.
+    frasa_sirkular = ["karena ya itu itu", "itu itu dan ya", "ya karena ya itu", "karena itu itu itu", "seperti itulah pokoknya", "proseng yang tinggal"]
+    if any(f in j for f in frasa_sirkular):
+        return {"kategori": "SIRKULAR", "alasan": "Jawaban Anda berputar-putar tanpa satu pun isi yang bisa dinilai"}
+    if len(kata) >= 8 and (len(set(kata)) / max(1, len(kata))) < 0.35:
+        return {"kategori": "SIRKULAR", "alasan": "Jawaban Anda berputar-putar tanpa satu pun isi yang bisa dinilai"}
+    # Kata pengisi yang sama diulang terus (misal 'itu' 4x) tanpa menambah isi.
+    if 8 <= len(kata) <= 24 and (len(set(kata)) / max(1, len(kata))) < 0.6:
+        kata_pengisi = {"itu", "ya", "karena", "sih", "kayaknya", "anu", "jadi", "terus"}
+        if any(kata.count(w) >= 4 for w in kata_pengisi if w in kata):
+            return {"kategori": "SIRKULAR", "alasan": "Jawaban Anda berputar-putar tanpa satu pun isi yang bisa dinilai"}
+
+    # 7. Karangan terverifikasi silang CV: perusahaan 'PT ...' yang disebut
+    #    kandidat tetapi tidak tercantum di dossier CV-nya.
+    if ringkasan_cv and "belum diisi lengkap" not in ringkasan_cv:
+        cv_low = ringkasan_cv.lower()
+        for nama_pt in _ekstrak_entitas_perusahaan_berawalan_pt(mentah):
+            token_entitas = [t for t in re.findall(r"[a-z0-9]+", nama_pt.lower()) if t not in _KATA_GENERIK_ENTITAS]
+            if token_entitas and not all(t in cv_low for t in token_entitas):
+                return {
+                    "kategori": "KARANGAN",
+                    "alasan": f"Anda menyebut PT {nama_pt} yang tidak tercantum di CV Anda",
+                    "entitas": f"PT {nama_pt}",
+                }
+
+    return None
+
+
+def hitung_eskalasi_ngasal(riwayat_chat: List[Dict[str, Any]]) -> int:
+    """Menghitung berapa kali Bina sudah menegur keras di riwayat sesi ini."""
+    penanda_marah = [
+        "merusak kredibilitas", "bendera merah", "jawaban ngasal seperti ini",
+        "tidak akan saya nilai", "tidak akan menilai jawaban",
+        "belum menjawab pertanyaan", "belum menyentuh substansi",
+    ]
+    hitungan = 0
+    for msg in (riwayat_chat or []):
+        if msg.get("pengirim") in ["pewawancara", "assistant"]:
+            low = (msg.get("teks") or "").lower()
+            if any(p in low for p in penanda_marah):
+                hitungan += 1
+    return hitungan
+
+
+def _satu_pertanyaan(teks: str, target_role: str) -> str:
+    """
+    Menormalisasi teks menjadi tepat satu kalimat tanya: jika teks sumber
+    adalah pesan utuh Bina (sapaan + pertanyaan), hanya kalimat tanya
+    terakhirnya yang diambil, bukan seluruh pesan.
+    """
+    t = (teks or "").strip()
+    if not t:
+        return f"Ceritakan pengalaman kerja nyata Anda yang paling relevan untuk posisi {target_role}?"
+    kalimat = re.split(r"(?<=[.!?])\s+", t)
+    daftar_tanya = [k.strip() for k in kalimat if "?" in k]
+    if daftar_tanya:
+        terakhir = daftar_tanya[-1]
+        return terakhir[: terakhir.index("?") + 1].strip()
+    return t.rstrip(".! ") + "?"
+
+
+def bangun_respon_marah_bina(
+    deteksi: Dict[str, str],
+    target_role: str,
+    pertanyaan_terakhir: str,
+    level: int = 1,
+) -> str:
+    """
+    Membangun respon marah profesional Bina secara deterministik (tanpa LLM):
+    memotong jawaban ngasal, menyebut alasan spesifik dan konsekuensi
+    kredibilitas, lalu menarik kandidat kembali ke pertanyaan semula.
+    Level 1: teguran tegas. Level 2: bendera merah kedua. Level 3+: peringatan
+    terakhir, dicatat masuk penilaian, topik diganti ke bukti di CV.
+    Format mutlak: paragraf mengalir, tepat 1 tanda tanya, tanpa em-dash.
+    """
+    kategori = (deteksi or {}).get("kategori", "MENGELAK")
+    alasan = (deteksi or {}).get("alasan", "Anda tidak memberikan jawaban atas pertanyaan saya")
+    pertanyaan = _satu_pertanyaan(pertanyaan_terakhir, target_role)
+    level = max(1, min(3, level))
+
+    if kategori == "KARANGAN":
+        entitas = (deteksi or {}).get("entitas", "perusahaan itu")
+        if level >= 3:
+            return (
+                f"Cukup. Ini sudah berulang kali terjadi dan Anda lagi-lagi menyebut {entitas} yang tidak tercantum di CV Anda, "
+                f"saya catat ini sebagai bendera merah serius soal kejujuran yang masuk penilaian akhir Anda. "
+                f"Ceritakan sekarang satu pengalaman yang benar-benar tercantum di CV Anda dan peran pribadi Anda di dalamnya?"
+            )
+        pembuka = "Saya tegaskan sekali lagi. " if level == 2 else "Stop. "
+        return (
+            f"{pembuka}Anda menyebut {entitas}, dan nama itu tidak tercantum di CV Anda. "
+            f"Saya tidak akan melanjutkan cerita yang tidak bisa diverifikasi, karena di wawancara asli karangan seperti ini langsung merusak kredibilitas Anda. "
+            f"Kapan persisnya Anda bekerja di {entitas} dan mengapa tidak tercantum di CV Anda?"
+        )
+
+    alasan_kecil = alasan[0].lower() + alasan[1:] if alasan else alasan
+    if level >= 3:
+        return (
+            f"Cukup. Ini ketiga kalinya {alasan_kecil}, dan saya catat ini sebagai bendera merah serius yang masuk penilaian akhir Anda. "
+            f"Ceritakan sekarang satu pengalaman kerja nyata yang tercantum di CV Anda dan peran pribadi Anda di dalamnya?"
+        )
+    if level == 2:
+        return (
+            f"Saya tegaskan sekali lagi. {alasan}. "
+            f"Ini bendera merah kedua dalam sesi ini, jadi berhenti menghindar atau mengarang dan jawab dari pengalaman nyata yang tercantum di CV Anda. "
+            f"{pertanyaan}"
+        )
+    return (
+        f"Stop. {alasan}. "
+        f"Saya tidak akan menilai jawaban ngasal seperti ini, dan di wawancara asli sikap ini langsung merusak kredibilitas Anda. "
+        f"{pertanyaan}"
+    )
+
+
+def heuristik_relevansi_lokal(jawaban: str, pertanyaan_terakhir: str, target_role: str) -> bool:
+    """
+    Penilai relevansi lokal terakhir (pengganti fail-open): dipakai hanya jika
+    Cohere dan Gemini sama-sama tidak menjawab evaluator biner. Jawaban hanya
+    dianggap relevan jika punya penanda pengalaman nyata atau irisan topik
+    dengan pertanyaan / posisi target.
+    """
+    j = (jawaban or "").strip().lower()
+    kata = re.findall(r"[a-z0-9]+", j)
+    if not kata:
+        return False
+    konteks = set(re.findall(r"[a-z0-9]+", f"{pertanyaan_terakhir} {target_role}".lower()))
+    irisan = len(set(kata) & konteks)
+    penanda_pengalaman = [
+        "saya", "pernah", "bekerja", "proyek", "pengalaman", "bertanggung",
+        "mengelola", "mengembangkan", "menganalisis", "memimpin", "membuat",
+        "hasilnya", "meningkat", "perusahaan", "kantor", "magang", "kuliah",
+    ]
+    ada_penanda = any(p in j for p in penanda_pengalaman)
+    if len(kata) >= 8:
+        return ada_penanda or irisan >= 1
+    if len(kata) >= 4:
+        return ada_penanda or irisan >= 2
+    return False
 
 
 def hasilkan_respon_bina(
@@ -594,6 +888,22 @@ def hasilkan_respon_bina(
     sinyal_hr = analisis_sinyal_jawaban(jawaban_kandidat)
     oot_beruntun = hitung_oot_beruntun(riwayat_chat)
     ganti_pertanyaan_3x = is_oot and oot_beruntun >= 2
+
+    # Gerbang Ngasal Deterministik: jawaban ngasal / karangan ditolak tegas
+    # secara lokal tanpa memanggil LLM sama sekali, agar Bina tidak pernah
+    # ikut alur ngasal atau memperlakukan karangan kandidat sebagai fakta.
+    # Permintaan mengulang pertanyaan dikecualikan (ditangani jalur klarifikasi).
+    if not is_minta_ulang:
+        deteksi_ngasal = deteksi_jawaban_ngasal(
+            jawaban_kandidat,
+            pertanyaan_terakhir=pertanyaan_terakhir,
+            ringkasan_cv=ringkasan_cv,
+            target_role=target_role,
+            riwayat_chat=riwayat_chat,
+        )
+        if deteksi_ngasal:
+            level_eskalasi = hitung_eskalasi_ngasal(riwayat_chat) + 1
+            return bangun_respon_marah_bina(deteksi_ngasal, target_role, pertanyaan_terakhir, level_eskalasi)
 
     # Dynamic Few-Shot Retrieval: Ambil contoh koreksi paling relevan dari golden_examples.json
     contoh_latihan = cari_contoh_relevan(
@@ -828,13 +1138,13 @@ def hasilkan_respon_bina(
         )
 
     if is_oot and pertanyaan_terakhir:
-        return f"Jawaban Anda belum menyentuh substansi pertanyaan. Mari kita fokus kembali: {pertanyaan_terakhir}"
+        return f"Stop. Jawaban itu tidak menjawab pertanyaan saya dan tidak akan saya nilai, karena jawaban ngasal seperti ini merusak kredibilitas Anda. {pertanyaan_terakhir}"
 
     fase_num = fase_info.get("giliran", 1)
     if fase_num <= 3:
-        return f"Pengalaman yang menarik. Di posisi {target_role}, eksekusi teknis mandiri adalah kunci utama. Dari pengalaman yang tercatat di CV Anda, proyek apa yang paling menguji ketahanan Anda?"
+        return f"Kita masuk ke pembuktian konkret. Di posisi {target_role}, eksekusi teknis mandiri adalah kunci utama. Dari pengalaman yang tercatat di CV Anda, proyek apa yang paling menguji ketahanan Anda?"
     elif fase_num <= 6:
-        return f"Menarik. Namun jika dalam peran {target_role} ini anggaran proyek Anda dipotong mendadak 40% dan deadline dimajukan 3 hari, prioritas taktis apa yang akan Anda ubah terlebih dahulu?"
+        return f"Kita uji ketahanan operasional Anda. Jika dalam peran {target_role} ini anggaran proyek Anda dipotong mendadak 40% dan deadline dimajukan 3 hari, prioritas taktis apa yang akan Anda ubah terlebih dahulu?"
     else:
         return f"Baik. Terkait penguasaan tools dan metode kerja Anda untuk posisi {target_role}, ceritakan satu momen saat keputusan analisis Anda sempat ditolak tim dan bagaimana Anda menyelesaikannya?"
 

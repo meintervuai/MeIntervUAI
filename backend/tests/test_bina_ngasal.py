@@ -1,0 +1,253 @@
+# Test Suite: Gerbang Ngasal Deterministik & Respon Marah Bina
+# Lokasi: backend/tests/test_bina_ngasal.py
+# Spec: jawaban baik ditanggapi mengalir; jawaban ngasal / karangan TIDAK
+# diikuti alurnya, Bina merespon tegas seperti marah (marah profesional),
+# menyebut konsekuensi kredibilitas, dan menarik kembali ke pertanyaan semula.
+# Semua test berjalan offline: jalur ngasal tidak boleh memanggil LLM sama sekali.
+
+import os
+from unittest.mock import patch
+
+from app.services.bina_service import (
+    deteksi_jawaban_ngasal,
+    bangun_respon_marah_bina,
+    hitung_eskalasi_ngasal,
+    hasilkan_respon_bina,
+    evaluasi_biner_relevansi_kerja,
+    ekstraksi_ringkasan_cv_untuk_bina,
+)
+from app.services.bina_colab_client import panggil_bina_colab
+
+CV_BUDI = {
+    "data_kontak": {"nama_lengkap": "Budi Pratama", "domisili": "Jakarta Selatan"},
+    "ringkasan_eksekutif": "Senior Backend Engineer dengan 5 tahun pengalaman.",
+    "pengalaman_kerja": [
+        {
+            "posisi": "Tech Lead",
+            "perusahaan": "Fintech Nusantara",
+            "periode_mulai": "2022",
+            "periode_selesai": "2025",
+            "deskripsi": "Memimpin arsitektur microservices pembayaran, throughput naik 300%.",
+        }
+    ],
+    "keahlian": [{"nama_keahlian": "Python"}, {"nama_keahlian": "Kafka"}],
+}
+DOSSIER_BUDI = ekstraksi_ringkasan_cv_untuk_bina(CV_BUDI, "Backend Engineer")
+PERTANYAAN = "Ceritakan proyek paling menantang yang pernah Anda pimpin dan peran pribadi Anda di dalamnya?"
+RIWAYAT_AWAL = [{"pengirim": "pewawancara", "teks": f"Halo Budi Pratama, saya Bina dari MeIntervUAI. {PERTANYAAN}"}]
+
+JAWABAN_BAIK = (
+    "Saya memimpin tim 5 engineer di Fintech Nusantara memigrasikan sistem pembayaran ke Kafka "
+    "dan throughput transaksi naik 300% dalam enam bulan, keputusan arsitekturnya saya ambil sendiri."
+)
+
+
+class TestDeteksiNgasal:
+    def test_gibberish_keyboard_mash(self):
+        hasil = deteksi_jawaban_ngasal("asdfghjkl", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "GIBBERISH"
+
+    def test_gibberish_pendek_exact(self):
+        hasil = deteksi_jawaban_ngasal("asda", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "GIBBERISH"
+
+    def test_sapaan_menghindar_setelah_pertanyaan(self):
+        hasil = deteksi_jawaban_ngasal("halo", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "SAPAAN_MENGHINDAR"
+
+    def test_sapaan_tanpa_konteks_pertanyaan_bukan_ngasal(self):
+        hasil = deteksi_jawaban_ngasal("halo", "", "", "Backend Engineer", [])
+        assert hasil is None
+
+    def test_mengelak_keras(self):
+        hasil = deteksi_jawaban_ngasal("no comment, itu bukan ranah saya", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "MENGELAK"
+
+    def test_mengelak_pasif_pendek(self):
+        hasil = deteksi_jawaban_ngasal("gak tau sih, terserah", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "MENGELAK"
+
+    def test_sirkular_frasa(self):
+        hasil = deteksi_jawaban_ngasal("karena ya itu itu dan ya seperti itu saja pokoknya", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "SIRKULAR"
+
+    def test_sirkular_repetitif(self):
+        hasil = deteksi_jawaban_ngasal("kerja kerja kerja kerja kerja kerja kerja kerja", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "SIRKULAR"
+
+    def test_oot_matematika(self):
+        hasil = deteksi_jawaban_ngasal("1+1 berapa?", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "OOT"
+
+    def test_oot_trivia_presiden(self):
+        hasil = deteksi_jawaban_ngasal("siapa presiden Indonesia sekarang?", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "OOT"
+
+    def test_oot_perintah_puisi(self):
+        hasil = deteksi_jawaban_ngasal("buatkan puisi tentang laut dong", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "OOT"
+
+    def test_oot_apa_itu_di_luar_konteks(self):
+        hasil = deteksi_jawaban_ngasal("google itu apa ya?", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "OOT"
+
+    def test_klarifikasi_roi_bukan_ngasal(self):
+        pertanyaan_roi = "Apa yang Anda lakukan untuk memastikan strategi Anda mengoptimalkan ROI?"
+        hasil = deteksi_jawaban_ngasal("boleh saya tanya, ROI itu apa ya?", pertanyaan_roi, DOSSIER_BUDI, "Digital Marketing Lead", RIWAYAT_AWAL)
+        assert hasil is None
+
+    def test_klarifikasi_istilah_kerja_bukan_ngasal(self):
+        hasil = deteksi_jawaban_ngasal("apa itu closing bulanan?", PERTANYAAN, DOSSIER_BUDI, "Staff Accounting", RIWAYAT_AWAL)
+        assert hasil is None
+
+    def test_minta_ulang_bukan_ngasal(self):
+        hasil = deteksi_jawaban_ngasal("bisa diulangi pertanyaannya? saya kurang jelas", PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is None
+
+    def test_karangan_pt_tidak_ada_di_cv(self):
+        jawaban = "Saya pernah bekerja di PT Karya Palsu Sejahtera selama dua tahun memimpin tim besar dengan hasil luar biasa"
+        hasil = deteksi_jawaban_ngasal(jawaban, PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is not None and hasil["kategori"] == "KARANGAN"
+        assert "Karya Palsu" in hasil["entitas"]
+
+    def test_perusahaan_asli_di_cv_bukan_karangan(self):
+        jawaban = "Di PT Fintech Nusantara saya memimpin migrasi sistem pembayaran dan throughput naik signifikan"
+        hasil = deteksi_jawaban_ngasal(jawaban, PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is None
+
+    def test_jawaban_baik_bukan_ngasal(self):
+        hasil = deteksi_jawaban_ngasal(JAWABAN_BAIK, PERTANYAAN, DOSSIER_BUDI, "Backend Engineer", RIWAYAT_AWAL)
+        assert hasil is None
+
+
+class TestResponMarah:
+    def _cek_format_marah(self, teks: str):
+        assert teks.count("?") == 1
+        assert "\u2014" not in teks and "\u2013" not in teks
+        assert "\n" not in teks
+        assert "terima kasih" not in teks.lower()
+
+    def test_level_1_tegas_dan_kembali_ke_pertanyaan(self):
+        deteksi = {"kategori": "MENGELAK", "alasan": "Anda mengelak dan tidak memberikan jawaban atas pertanyaan saya"}
+        teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=1)
+        assert teks.startswith("Stop.")
+        assert "merusak kredibilitas" in teks
+        assert PERTANYAAN in teks
+        self._cek_format_marah(teks)
+
+    def test_level_2_bendera_merah_kedua(self):
+        deteksi = {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya tulisan acak tanpa kalimat yang bisa dipahami"}
+        teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=2)
+        assert "bendera merah kedua" in teks
+        self._cek_format_marah(teks)
+
+    def test_level_3_peringatan_terakhir_ke_bukti_cv(self):
+        deteksi = {"kategori": "OOT", "alasan": "Jawaban itu di luar konteks wawancara dan tidak menjawab pertanyaan saya"}
+        teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=3)
+        assert teks.startswith("Cukup.")
+        assert "penilaian akhir" in teks
+        assert "tercantum di CV Anda" in teks
+        self._cek_format_marah(teks)
+
+    def test_karangan_ditantang_verifikasi_bukan_diikuti(self):
+        deteksi = {"kategori": "KARANGAN", "alasan": "Anda menyebut PT Karya Palsu Sejahtera yang tidak tercantum di CV Anda", "entitas": "PT Karya Palsu Sejahtera"}
+        teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", PERTANYAAN, level=1)
+        assert "tidak tercantum di CV Anda" in teks
+        assert "Kapan persisnya Anda bekerja di PT Karya Palsu Sejahtera" in teks
+        assert "pengalaman yang menarik" not in teks.lower()
+        self._cek_format_marah(teks)
+
+    def test_pertanyaan_dari_pesan_panjang_hanya_kalimat_tanya_terakhir(self):
+        deteksi = {"kategori": "GIBBERISH", "alasan": "Jawaban Anda hanya tulisan acak tanpa kalimat yang bisa dipahami"}
+        sapaan_panjang = "Halo Budi Pratama, saya Bina dari MeIntervUAI. Saya sudah lihat CV Anda sebagai Tech Lead di Fintech Nusantara. Sebagai pembuka untuk posisi Backend Engineer, boleh ceritakan singkat tentang diri Anda dan pencapaian Anda saat ini?"
+        teks = bangun_respon_marah_bina(deteksi, "Backend Engineer", sapaan_panjang, level=1)
+        assert "Halo Budi" not in teks
+        assert "saya Bina dari MeIntervUAI. Saya sudah lihat" not in teks
+        assert teks.endswith("boleh ceritakan singkat tentang diri Anda dan pencapaian Anda saat ini?")
+        self._cek_format_marah(teks)
+
+    def test_hitung_eskalasi(self):
+        riwayat = [
+            {"pengirim": "pewawancara", "teks": "Stop. Saya tidak akan menilai jawaban ngasal seperti ini, dan sikap ini merusak kredibilitas Anda. Ceritakan pengalaman Anda?"},
+            {"pengirim": "kandidat", "teks": "asdf"},
+            {"pengirim": "pewawancara", "teks": "Anda menyebut Kafka untuk antrean transaksi. Keputusan apa yang Anda ambil sendiri?"},
+        ]
+        assert hitung_eskalasi_ngasal(riwayat) == 1
+        assert hitung_eskalasi_ngasal([]) == 0
+
+
+class TestGerbangDiHasilkanRespon:
+    def test_ngasal_tidak_memanggil_llm_sama_sekali(self):
+        with patch("app.services.bina_service.panggil_bina_colab") as mock_colab, \
+             patch("app.services.bina_service.panggil_cohere_chat") as mock_cohere, \
+             patch("app.services.bina_service.panggil_gemini_chat") as mock_gemini:
+            mock_colab.return_value = "Ikuti cerita kandidat dan lanjutkan dengan hangat?"
+            mock_cohere.return_value = "Ikuti cerita kandidat dan lanjutkan dengan hangat?"
+            mock_gemini.return_value = "Ikuti cerita kandidat dan lanjutkan dengan hangat?"
+            teks = hasilkan_respon_bina("Backend Engineer", "asdfghjkl", RIWAYAT_AWAL, CV_BUDI)
+            assert teks.startswith("Stop.")
+            assert "merusak kredibilitas" in teks
+            assert mock_colab.call_count == 0
+            assert mock_cohere.call_count == 0
+            assert mock_gemini.call_count == 0
+
+    def test_karangan_ditolak_di_hasilkan_respon(self):
+        with patch("app.services.bina_service.panggil_bina_colab", return_value=""), \
+             patch("app.services.bina_service.panggil_cohere_chat", return_value="Ceritanya menarik, lalu apa yang terjadi setelah itu di PT Karya Palsu?"):
+            teks = hasilkan_respon_bina(
+                "Backend Engineer",
+                "Saya pernah bekerja di PT Karya Palsu Sejahtera selama dua tahun memimpin tim besar dengan hasil luar biasa",
+                RIWAYAT_AWAL,
+                CV_BUDI,
+            )
+            assert "tidak tercantum di CV Anda" in teks
+            assert "Ceritanya menarik" not in teks
+
+    def test_eskalasi_naik_di_giliran_ngasal_berikutnya(self):
+        riwayat = RIWAYAT_AWAL + [
+            {"pengirim": "kandidat", "teks": "asdf"},
+            {"pengirim": "pewawancara", "teks": "Stop. Jawaban Anda hanya tulisan acak. Saya tidak akan menilai jawaban ngasal seperti ini, dan di wawancara asli sikap ini langsung merusak kredibilitas Anda. Ceritakan proyek Anda?"},
+        ]
+        teks = hasilkan_respon_bina("Backend Engineer", "gak tau sih", riwayat, CV_BUDI)
+        assert "bendera merah kedua" in teks
+        assert teks.count("?") == 1
+
+    def test_jawaban_baik_ditanggapi_mengalir_dari_llm(self):
+        respon_llm = "Anda menyebut throughput naik 300% setelah migrasi ke Kafka di Fintech Nusantara. Keputusan teknis apa yang Anda ambil sendiri saat consumer lag terjadi di jam sibuk?"
+        with patch("app.services.bina_service.panggil_bina_colab", return_value=""), \
+             patch("app.services.bina_service.panggil_cohere_chat", return_value=respon_llm), \
+             patch("app.services.bina_service.panggil_gemini_chat", return_value=""):
+            teks = hasilkan_respon_bina("Backend Engineer", JAWABAN_BAIK, RIWAYAT_AWAL, CV_BUDI)
+            assert teks == respon_llm
+            assert "merusak kredibilitas" not in teks
+            assert teks.count("?") == 1
+
+    def test_jawaban_baik_saat_llm_mati_pakai_fallback_mengalir(self):
+        with patch("app.services.bina_service.panggil_bina_colab", return_value=""), \
+             patch("app.services.bina_service.panggil_cohere_chat", return_value=""), \
+             patch("app.services.bina_service.panggil_gemini_chat", return_value=""):
+            teks = hasilkan_respon_bina("Backend Engineer", JAWABAN_BAIK, RIWAYAT_AWAL, CV_BUDI)
+            assert teks.count("?") == 1
+            assert "merusak kredibilitas" not in teks
+            assert not teks.startswith("Menarik")
+            assert "Pengalaman yang menarik" not in teks
+
+
+class TestEvaluatorTidakFailOpen:
+    def test_evaluator_ngasal_false_tanpa_llm(self):
+        with patch("app.services.bina_service.panggil_cohere_chat", return_value=""), \
+             patch("app.services.bina_service.panggil_gemini_chat", return_value=""):
+            assert evaluasi_biner_relevansi_kerja("asdfghjkl", "Backend Engineer", PERTANYAAN) is False
+            assert evaluasi_biner_relevansi_kerja("1+1 berapa?", "Backend Engineer", PERTANYAAN) is False
+            assert evaluasi_biner_relevansi_kerja("no comment, bukan ranah saya", "Backend Engineer", PERTANYAAN) is False
+
+    def test_evaluator_jawaban_baik_true_saat_llm_mati(self):
+        with patch("app.services.bina_service.panggil_cohere_chat", return_value=""), \
+             patch("app.services.bina_service.panggil_gemini_chat", return_value=""):
+            assert evaluasi_biner_relevansi_kerja(JAWABAN_BAIK, "Backend Engineer", PERTANYAAN) is True
+
+
+class TestColabClient:
+    def test_colab_nonaktif_jika_url_kosong(self):
+        with patch.dict(os.environ, {}, clear=True):
+            assert panggil_bina_colab([{"role": "user", "content": {"type": "text", "text": "halo"}}], "prompt") == ""

@@ -125,6 +125,10 @@ Pada akhir sesi, Bina menyajikan laporan evaluasi komprehensif dalam 4 dimensi p
 | **Arogan / Meremehkan Pertanyaan** | Menanggapi dengan tenang dan berwibawa bahwa kerendahan hati dan kolaborasi adalah syarat mutlak dalam dunia kerja nyata. |
 | **Melempar Kesalahan (*Blaming*)** | Menegur tajam bahwa pimpinan masa depan dinilai dari akuntabilitas diri dalam menyelesaikan kebuntuan, bukan menyalahkan pihak lain. |
 | **Di Luar Konteks (*Out-of-Topic*)** | Tidak meladeni topik acak, langsung menarik kembali kandidat ke meja evaluasi peran yang dilamar. |
+| **Ngasal / Tulisan Acak / Hanya Sapaan Ulang** | **Marah Profesional (Deterministik, Tanpa LLM)**: Memotong langsung dengan "Stop.", menyebut bahwa jawaban itu tidak akan dinilai dan merusak kredibilitas di wawancara asli, lalu mengulang pertanyaan semula. Tidak ada toleransi ikut alur. |
+| **Karangan / Mengarang Pengalaman** (menyebut perusahaan `PT ...` yang tidak ada di CV, cerita berubah-ubah) | **Marah Profesional & Tantang Verifikasi**: Menolak melanjutkan cerita yang tidak bisa diverifikasi, menyebut bahwa nama itu tidak tercantum di CV, dan menuntut bukti konkret (kapan, di mana, mengapa tidak di CV). Dilarang membuat pertanyaan lanjutan yang menganggap karangan sebagai fakta. |
+| **Ngasal Berulang** | **Eskalasi**: Ke-2 disebut bendera merah kedua. Ke-3 dan seterusnya: peringatan terakhir, dicatat sebagai bendera merah serius soal kejujuran/kesiapan yang masuk penilaian akhir, topik dipindah ke pengalaman yang benar-benar tercantum di CV. |
+| **Jawaban Baik / Substantif** | **Mengalir**: Bina menanggapi isi spesifik jawabannya (angka, keputusan, entitas yang disebut), lalu mengajukan tepat 1 probing lanjutan yang lahir dari jawaban tersebut. Bukan pujian klise, bukan template fase. |
 
 ---
 
@@ -132,3 +136,4 @@ Pada akhir sesi, Bina menyajikan laporan evaluasi komprehensif dalam 4 dimensi p
 * **Prompt Engine**: Diatur pada fungsi `bangun_system_prompt_bina()` di [backend/app/services/bina_service.py](file:///d:/MeIntervUAI/backend/app/services/bina_service.py).
 * **Multi-LLM Fallback**: Menggunakan Cohere (v2 & v1) sebagai otak primer dan Google Gemini 3.1 Flash Lite sebagai fallback cadangan.
 * **Filter Biner Cepat**: Memverifikasi relevansi profesional jawaban sebelum dialirkan ke model utama.
+* **Gerbang Ngasal Deterministik**: Fungsi `deteksi_jawaban_ngasal()` menyaring jawaban ngasal/karangan secara lokal sebelum LLM dipanggil, dan `bangun_respon_marah_bina()` membangun respon marah profesional bereskalasi (level 1-3) tanpa LLM, sehingga Bina tidak pernah ikut alur ngasal atau karangan kandidat. Klarifikasi istilah kerja dan permintaan mengulang pertanyaan dikecualikan dari gerbang ini.

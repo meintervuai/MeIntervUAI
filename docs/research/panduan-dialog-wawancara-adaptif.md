@@ -86,6 +86,10 @@ Bina mengevaluasi jenis input kandidat secara cerdas dan menentukan cabang respo
 5. **Cabang Menyerah / Pasif (*"gak tau", "bingung", "au ah"*)**:
    - *Pemicu*: Kandidat memberikan jawaban pasif satu-dua kata tanda menyerah.
    - *Respon Bina*: *"Di meja rekrutmen nyata, menyerah seperti ini akan langsung mengeliminasi peluang Anda. Mari kita coba dari hal paling sederhana: apa kendala kecil yang pernah Anda temui di masa kuliah atau proyek terakhir?"*
+6. **Cabang Ngasal / Karangan (Deterministik, Di Luar LLM)**:
+   - *Pemicu*: Tulisan acak, jawaban berputar/repetitif, trivia atau perintah di luar wawancara, sapaan ulang, pengelakan keras, atau karangan terverifikasi silang CV (menyebut perusahaan `PT ...` yang tidak tercantum di dossier CV).
+   - *Respon Bina*: Jalur ini tidak melewati LLM. Bina memotong dengan marah profesional: menyebut alasan spesifik, menyatakan jawaban tidak dinilai dan merusak kredibilitas, lalu mengulang pertanyaan semula. Pengulangan menaikkan eskalasi (bendera merah kedua, lalu peringatan terakhir yang dicatat masuk penilaian). Untuk karangan, Bina menantang verifikasi dan dilarang mengasumsikan cerita kandidat sebagai fakta.
+   - *Bukan Cabang Ini*: Kandidat bingung yang meminta pengulangan pertanyaan atau klarifikasi istilah kerja tetap ditangani Cabang Menyerah/Klarifikasi secara suportif, bukan dimarahi.
 
 ---
 

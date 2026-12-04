@@ -14,6 +14,8 @@ from app.services.supabase_service import get_supabase_client, buat_id_terstrukt
 from app.services.bina_service import (
     hasilkan_respon_bina,
     evaluasi_biner_relevansi_kerja,
+    deteksi_jawaban_ngasal,
+    ekstraksi_ringkasan_cv_untuk_bina,
     bangun_sapaan_awal_bina,
     analisis_cv_4pilar,
     buat_pertanyaan_fase,
@@ -334,7 +336,18 @@ async def tangani_jawaban_chat(data: PermintaanKirimJawaban):
     except Exception as ecv:
         print("[Simulasi Jawab] Info: Data CV tidak ditemukan / offline:", ecv)
 
-    # 5. Dialog Utama Adaptif Bina (Memanggil bina_service)
+    # 5. Kategori Ngasal Deterministik (untuk log & guardrail): respon marah
+    #    itu sendiri dibangun di dalam bina_service tanpa memanggil LLM.
+    deteksi_ngasal = deteksi_jawaban_ngasal(
+        data.jawaban_kandidat,
+        pertanyaan_terakhir=pertanyaan_terakhir,
+        ringkasan_cv=ekstraksi_ringkasan_cv_untuk_bina(konten_cv, data.target_role),
+        target_role=data.target_role,
+        riwayat_chat=data.riwayat_chat,
+    )
+    kategori_guardrail = f"NGASAL_{deteksi_ngasal['kategori']}" if deteksi_ngasal else "NORMAL"
+
+    # 6. Dialog Utama Adaptif Bina (Memanggil bina_service)
     teks_balasan = hasilkan_respon_bina(
         target_role=data.target_role,
         jawaban_kandidat=data.jawaban_kandidat,
@@ -354,6 +367,7 @@ async def tangani_jawaban_chat(data: PermintaanKirimJawaban):
 
     return {
         "status": "sukses",
+        "kategori_guardrail": kategori_guardrail,
         "pesan_pewawancara": pesan_baru
     }
 
@@ -473,6 +487,15 @@ async def proses_interaksi_suara(
     except Exception as ecv:
         print("[Simulasi Suara] Info: Data CV tidak ditemukan / offline:", ecv)
 
+    deteksi_ngasal_suara = deteksi_jawaban_ngasal(
+        teks_transkripsi_kandidat,
+        pertanyaan_terakhir=pertanyaan_terakhir,
+        ringkasan_cv=ekstraksi_ringkasan_cv_untuk_bina(konten_cv, target_role),
+        target_role=target_role,
+        riwayat_chat=riwayat_chat,
+    )
+    kategori_guardrail_suara = f"NGASAL_{deteksi_ngasal_suara['kategori']}" if deteksi_ngasal_suara else "NORMAL"
+
     teks_balasan = hasilkan_respon_bina(
         target_role=target_role,
         jawaban_kandidat=teks_transkripsi_kandidat,
@@ -491,6 +514,7 @@ async def proses_interaksi_suara(
     return {
         "status": "sukses",
         "transkripsi_kandidat": teks_transkripsi_kandidat,
+        "kategori_guardrail": kategori_guardrail_suara,
         "pesan_pewawancara": {
             "id": f"msg_{int(time.time()*1000)}",
             "pengirim": "pewawancara",
