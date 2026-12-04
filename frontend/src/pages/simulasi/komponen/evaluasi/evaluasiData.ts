@@ -284,16 +284,18 @@ export function hitungSkorArtikulasiVokal(daftarSoal: EvaluasiPertanyaanItem[]):
   const gabung = jawaban.join(' ');
   const jumlahFiller = (gabung.match(/\b(eee+|hmm+|anu|eh|apa ya|gitu sih)\b/g) || []).length;
   const rasioFiller = jumlahFiller / Math.max(1, totalKata);
-  let skor = 74;
+  let skor = 78;
   const rataKata = totalKata / jawaban.length;
-  if (rataKata >= 20) skor += 10;
+  if (rataKata >= 30) skor += 14;
+  else if (rataKata >= 20) skor += 10;
   else if (rataKata >= 12) skor += 5;
   else if (rataKata < 6) skor -= 14;
+  if (jumlahFiller === 0) skor += 8;
   if (rasioFiller > 0.05) skor -= 18;
   else if (rasioFiller > 0.02) skor -= 10;
   const jumlahJawabanLemah = daftarSoal.filter((q) => q.skor < 30).length;
   skor -= Math.min(20, jumlahJawabanLemah * 10);
-  return Math.min(95, Math.max(15, Math.round(skor)));
+  return Math.min(100, Math.max(0, Math.round(skor)));
 }
 
 // Pilar keempat mode teks adalah Kepemimpinan & Tata Kelola (bukan bahasa
@@ -301,7 +303,7 @@ export function hitungSkorArtikulasiVokal(daftarSoal: EvaluasiPertanyaanItem[]):
 export function hitungSkorKepemimpinanTeks(daftarSoal: EvaluasiPertanyaanItem[], avgSkor: number): number {
   const gabung = daftarSoal.map((q) => (q.jawabanKandidat || '').toLowerCase()).join(' ');
   const jumlahKataKunci = (gabung.match(/(memimpin|keputusan|prioritas|bertanggung jawab|inisiatif|strategi|delegasi|risiko|solusi)/g) || []).length;
-  return Math.min(95, Math.max(10, Math.round(avgSkor - 2 + Math.min(12, jumlahKataKunci * 3))));
+  return Math.min(100, Math.max(0, Math.round(avgSkor - 2 + Math.min(12, jumlahKataKunci * 3))));
 }
 
 export function hitungMetrikTelemetri(
@@ -341,9 +343,9 @@ export function hitungMetrikTelemetri(
     : 0;
 
   // Evaluasi pilar disesuaikan dengan rerata skor riil jika tidak diinput manual
-  const carScore = inputKandidat?.metodeCar ?? Math.min(95, Math.max(10, avgSkor - 4));
-  const komScore = inputKandidat?.komunikasi ?? Math.min(95, Math.max(15, avgSkor));
-  const tekScore = inputKandidat?.penguasaanTeknis ?? Math.min(95, Math.max(10, avgSkor - 2));
+  const carScore = inputKandidat?.metodeCar ?? Math.min(100, Math.max(0, avgSkor - 4));
+  const komScore = inputKandidat?.komunikasi ?? Math.min(100, Math.max(0, avgSkor));
+  const tekScore = inputKandidat?.penguasaanTeknis ?? Math.min(100, Math.max(0, avgSkor - 2));
 
   // Pilar keempat mengikuti mode: video = bahasa tubuh dari telemetri,
   // suara = artikulasi vokal dari transkrip ucapan, teks = kepemimpinan
@@ -361,7 +363,10 @@ export function hitungMetrikTelemetri(
   const skorKeseluruhanHitung = modeNorm === 'teks'
     ? avgSkor
     : Math.round(avgSkor * 0.85 + posturScore * 0.15);
-  const skorFinal = inputKandidat?.skorKeseluruhan ?? skorKeseluruhanHitung;
+  // Aturan nol: jika seluruh jawaban gagal (skor per soal <= 5, misalnya
+  // semua kena peringatan Bina), skor keseluruhan adalah 0.
+  const semuaGagal = daftarSoal.length > 0 && daftarSoal.every((q) => q.skor <= 5);
+  const skorFinal = inputKandidat?.skorKeseluruhan ?? (semuaGagal ? 0 : skorKeseluruhanHitung);
 
   // Persentil realistis berdasarkan skor keseluruhan final
   let persentil = 50;
@@ -628,8 +633,10 @@ export function adaptasiRiwayatChatKeEvaluasi(
       let poinKunci: string[] = [];
 
       if (ditandaiOotOlehBina || isNgacoTrolling) {
-        // Jawaban OOT atau ngaco/trolling -> skor jatuh tajam
-        dinamisSkor = 18;
+        // Jawaban OOT atau ngaco/trolling -> skor jatuh tajam. Jika Bina
+        // sampai mengeluarkan peringatan bernomor, skornya nyaris nol.
+        const adaPeringatanBina = /peringatan (pertama|kedua|ketiga)/.test(responBinaLower);
+        dinamisSkor = adaPeringatanBina ? 5 : 15;
         if (bahasa === 'en') {
           kekuatan = ['None - Answer was off-topic or did not address the interview question seriously.'];
           peningkatan = [
@@ -663,7 +670,7 @@ export function adaptasiRiwayatChatKeEvaluasi(
         }
       } else if (isMengelak) {
         // Jawaban mengelak, berputar-putar, atau melantur tidak menjawab pertanyaan
-        dinamisSkor = 20;
+        dinamisSkor = 10;
         if (bahasa === 'en') {
           kekuatan = ['None - Candidate deflected or gave an evasive, non-substantive response.'];
           peningkatan = [
@@ -689,7 +696,7 @@ export function adaptasiRiwayatChatKeEvaluasi(
         }
       } else if (isAsalAsalan || isSangatSingkat || (isBasaBasi && kataKandidat < 8)) {
         // Jawaban ngawur, basa-basi kosong, atau 1-5 kata (misal "Terima kasih.")
-        dinamisSkor = Math.min(25, Math.max(10, kataKandidat * 3));
+        dinamisSkor = Math.min(25, Math.max(0, kataKandidat * 3));
         if (bahasa === 'en') {
           kekuatan = ['None - No professional substance or substantive answer provided.'];
           peningkatan = [
@@ -744,14 +751,18 @@ export function adaptasiRiwayatChatKeEvaluasi(
         // Hitung kelengkapan indikator STAR (kata kunci aksi, dampak, angka)
         const hasNumbers = /\d+/.test(teksBersih);
         const hasActionWords = /(memimpin|mengembangkan|mengelola|mengoptimalkan|menganalisis|menyelesaikan|menerapkan|lead|built|managed|optimized|analyzed|solved)/i.test(teksBersih);
+        const hasResult = /(persen|%|efisiensi|penghematan|meningkat|menurun|berkurang|berhasil|efficiency|increased|reduced)/i.test(teksBersih);
         const adaSedikitNgaco = /(sambil|ngopi|tidur|main\s*game|santai\s*aja|lucu|iseng|menurut\s*zodiak|pakai\s*feeling|asal\s*tebak)/i.test(lower);
 
         let bonus = 0;
         if (hasNumbers) bonus += 8;
         if (hasActionWords) bonus += 7;
+        if (hasResult) bonus += 8;
         if (adaSedikitNgaco) bonus -= 18;
 
-        dinamisSkor = Math.min(94, Math.max(42, Math.round(55 + Math.min(25, kataKandidat / 3) + bonus)));
+        // Jawaban yang benar-benar sempurna (panjang, terukur, ada hasil)
+        // dapat mencapai 100; tidak ada lagi plafon 94/95.
+        dinamisSkor = Math.min(100, Math.max(42, Math.round(58 + Math.min(28, kataKandidat / 2) + bonus)));
 
         if (bahasa === 'en') {
           kekuatan = [

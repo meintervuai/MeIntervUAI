@@ -388,6 +388,54 @@ class TestEvaluasiSesuaiMode:
         assert "2 peringatan" in dengan["kutipan_bina"]
 
 
+class TestRentangSkorEkstrem:
+    """Rentang skor penuh 0-100: ngasal total atau peringatan ketiga berarti
+    skor keseluruhan 0, dan jawaban sempurna dapat mencapai 100."""
+
+    RIWAYAT_SEMPURNA = [
+        {"pengirim": "pewawancara", "teks": "Ceritakan pencapaian terbesar Anda?"},
+        {"pengirim": "kandidat", "teks": "Saya memimpin migrasi database dan arsitektur microservices dengan Kafka dan Docker secara penuh. Keputusan saya didasarkan pada analisis risiko dan prioritas bisnis yang jelas. Hasilnya throughput meningkat 300 persen dan efisiensi biaya operasional perusahaan naik secara signifikan."},
+        {"pengirim": "pewawancara", "teks": "Bagaimana Anda memimpin tim saat insiden?"},
+        {"pengirim": "kandidat", "teks": "Inisiatif saya adalah membentuk tim respons insiden dengan strategi mitigasi dan delegasi yang terukur. Tanggung jawab saya mencakup koordinasi lintas tim dan monitoring berkelanjutan. Kami menyelesaikan insiden besar dan menurunkan waktu pemulihan sebesar 60 persen dengan pengujian menyeluruh."},
+    ]
+
+    def test_semua_jawaban_ngasal_skor_nol(self):
+        riwayat = [
+            {"pengirim": "pewawancara", "teks": "Ceritakan pencapaian Anda?"},
+            {"pengirim": "kandidat", "teks": "asdfghjkl qwerty"},
+            {"pengirim": "pewawancara", "teks": "Jawaban Anda hanya berupa tulisan acak. Ini adalah peringatan pertama untuk Anda."},
+            {"pengirim": "kandidat", "teks": "zxcvbnm asdfgh"},
+            {"pengirim": "pewawancara", "teks": "Ini adalah peringatan kedua untuk Anda."},
+        ]
+        hasil = evaluasi_skor_wawancara_4pilar(riwayat, "Backend Engineer", mode="teks")
+        assert hasil["skor_keseluruhan"] == 0
+        assert hasil["skor_dampak_car"] <= 20
+        assert hasil["skor_keaslian_taktis"] <= 20
+        assert "skor keseluruhan Anda adalah nol" in hasil["kutipan_bina"]
+
+    def test_peringatan_ketiga_skor_nol(self):
+        riwayat = self.RIWAYAT_SEMPURNA + [
+            {"pengirim": "pewawancara", "teks": "Ini adalah peringatan pertama untuk Anda."},
+            {"pengirim": "pewawancara", "teks": "Ini adalah peringatan kedua untuk Anda."},
+            {"pengirim": "pewawancara", "teks": "Ini adalah peringatan ketiga sekaligus yang terakhir untuk Anda."},
+        ]
+        hasil = evaluasi_skor_wawancara_4pilar(riwayat, "Backend Engineer", mode="teks")
+        assert hasil["jumlah_peringatan"] == 3
+        assert hasil["skor_keseluruhan"] == 0
+
+    def test_jawaban_sempurna_skor_100_teks(self):
+        hasil = evaluasi_skor_wawancara_4pilar(self.RIWAYAT_SEMPURNA, "Backend Engineer", mode="teks")
+        assert hasil["skor_keseluruhan"] == 100
+        assert hasil["skor_dimensi_mode"] == 100
+        assert hasil["skor_dampak_car"] == 100
+        assert hasil["skor_validitas_teknis"] == 100
+
+    def test_jawaban_sempurna_skor_100_suara(self):
+        hasil = evaluasi_skor_wawancara_4pilar(self.RIWAYAT_SEMPURNA, "Backend Engineer", mode="suara")
+        assert hasil["skor_keseluruhan"] == 100
+        assert hasil["skor_dimensi_mode"] == 100
+
+
 class TestColabClient:
     def test_colab_nonaktif_jika_url_kosong(self):
         with patch.dict(os.environ, {}, clear=True):

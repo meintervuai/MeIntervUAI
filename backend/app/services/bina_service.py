@@ -1294,7 +1294,7 @@ def _skor_dimensi_mode(
                     break
             if kandidat_skor:
                 skor = round(sum(kandidat_skor) / len(kandidat_skor))
-                return {"skor": min(95, max(10, skor)), "label": label, "dinilai": True}
+                return {"skor": min(100, max(0, skor)), "label": label, "dinilai": True}
         return {"skor": None, "label": label, "dinilai": False}
 
     total_kata = sum(len(p.split()) for p in pesan_kandidat)
@@ -1307,30 +1307,44 @@ def _skor_dimensi_mode(
 
     if mode_norm == "suara":
         label = "Artikulasi dan Kejelasan Vokal"
-        skor = 70
+        skor = 72
         teks_gabung = " ".join(pesan_kandidat).lower()
         jumlah_filler = len(re.findall(r"\b(eee+|hmm+|anu|eh|apa ya|gitu sih|kayak gitu)\b", teks_gabung))
         rasio_filler = jumlah_filler / max(1, total_kata)
+        if jumlah_filler == 0:
+            skor += 8
         if rasio_filler > 0.05:
             skor -= 18
         elif rasio_filler > 0.02:
             skor -= 10
+        if rata_kata >= 30:
+            skor += 20
+        elif rata_kata >= 20:
+            skor += 12
+        elif rata_kata >= 12:
+            skor += 5
+        elif rata_kata < 6:
+            skor -= 14
     else:
         label = "Komunikasi Tertulis"
-        skor = 68
+        skor = 70
         jawaban_utuh = sum(1 for p in pesan_kandidat if p.strip().endswith((".", "?", "!")))
         if pesan_kandidat and (jawaban_utuh / jumlah_jawaban) >= 0.5:
             skor += 6
+        if jumlah_ngasal == 0:
+            skor += 8
+        if rata_kata >= 30:
+            skor += 16
+        elif rata_kata >= 20:
+            skor += 10
+        elif rata_kata >= 12:
+            skor += 5
+        elif rata_kata < 6:
+            skor -= 14
 
-    if rata_kata >= 20:
-        skor += 12 if mode_norm == "suara" else 10
-    elif rata_kata >= 12:
-        skor += 5
-    elif rata_kata < 6:
-        skor -= 14
     skor -= min(24, jumlah_ngasal * 8)
 
-    return {"skor": min(95, max(15, skor)), "label": label, "dinilai": True}
+    return {"skor": min(100, max(0, skor)), "label": label, "dinilai": True}
 
 
 def evaluasi_skor_wawancara_4pilar(
@@ -1356,6 +1370,9 @@ def evaluasi_skor_wawancara_4pilar(
       (tanpa telemetri, video kembali ke rata-rata 4 pilar).
     - Setiap peringatan yang dikeluarkan Bina selama sesi (jawaban ngasal /
       karangan) mengurangi skor keseluruhan sebesar 5 poin, maksimal 15 poin.
+    - Rentang skor penuh 0-100: seluruh jawaban ngasal atau peringatan
+      mencapai yang ketiga membuat skor keseluruhan menjadi 0, sedangkan
+      jawaban sempurna pada semua pilar dan dimensi mode dapat mencapai 100.
     """
     mode_norm = normalisasi_mode_respon(mode)
     jumlah_peringatan = hitung_eskalasi_ngasal(riwayat_chat)
@@ -1379,51 +1396,101 @@ def evaluasi_skor_wawancara_4pilar(
         }
 
     total_kata = sum(len(p.split()) for p in pesan_kandidat)
+    jumlah_jawaban = max(1, len(pesan_kandidat))
+    rata_kata = total_kata / jumlah_jawaban
     ada_angka = any(re.search(r"\d+", p) for p in pesan_kandidat)
     ada_aksi = any(re.search(r"(memimpin|mengembangkan|mengelola|mengoptimalkan|menganalisis|menyelesaikan)", p, re.IGNORECASE) for p in pesan_kandidat)
     ada_pengelak = any(any(k in p.lower() for k in ["no comment", "bukan ranah saya", "bukan di lana saya", "karena ya itu", "tinggal ditutup"]) for p in pesan_kandidat)
+    ada_hasil = any(re.search(r"(persen|%|efisiensi|penghematan|meningkat|menurun|berkurang|berhasil)", p, re.IGNORECASE) for p in pesan_kandidat)
+    ada_kepemilikan = any(re.search(r"(tanggung jawab saya|inisiatif saya|keputusan saya|saya memimpin)", p, re.IGNORECASE) for p in pesan_kandidat)
+    ada_teknis_lanjut = any(re.search(r"(kafka|docker|kubernetes|redis|microservices|arsitektur|database|monitoring|pengujian)", p, re.IGNORECASE) for p in pesan_kandidat)
+    ada_strategi = any(re.search(r"(strategi|mitigasi|delegasi|mentoring|koordinasi)", p, re.IGNORECASE) for p in pesan_kandidat)
+    jumlah_ngasal = sum(
+        1 for p in pesan_kandidat
+        if deteksi_jawaban_ngasal(p, pertanyaan_terakhir="", ringkasan_cv=ringkasan_cv, target_role=target_role)
+    )
 
-    skor_car = 65
+    # Rentang skor penuh 0-100: bonus disusun agar jawaban yang benar-benar
+    # sempurna (CAR lengkap, terukur, teknis dalam, berjiwa kepemimpinan)
+    # dapat mencapai 100, dan jawaban ngasal menekan semua pilar.
+    skor_car = 60
     if ada_angka:
         skor_car += 15
     if ada_aksi:
         skor_car += 10
+    if ada_hasil:
+        skor_car += 8
+    if rata_kata >= 30:
+        skor_car += 7
     if ada_pengelak:
-        skor_car = max(25, skor_car - 30)
+        skor_car = max(0, skor_car - 30)
 
-    skor_keaslian = 70
-    if not ada_pengelak and total_kata > 40:
-        skor_keaslian += 15
-    elif ada_pengelak:
-        skor_keaslian = max(30, skor_keaslian - 35)
+    skor_keaslian = 62
+    if not ada_pengelak and total_kata > 60:
+        skor_keaslian += 18
+    if ada_kepemilikan:
+        skor_keaslian += 10
+    if rata_kata >= 30:
+        skor_keaslian += 10
+    if ada_pengelak:
+        skor_keaslian = max(0, skor_keaslian - 35)
 
-    skor_validitas = 75
-    if any(re.search(r"(sap|erp|sql|python|cloud|s/4hana|closing|rekonsiliasi)", p, re.IGNORECASE) for p in pesan_kandidat):
+    skor_validitas = 62
+    if any(re.search(r"(sap|erp|sql|python|cloud|s/4hana|closing|rekonsiliasi|database|api|backend|server)", p, re.IGNORECASE) for p in pesan_kandidat):
+        skor_validitas += 13
+    if ada_teknis_lanjut:
         skor_validitas += 10
+    if ada_angka and ada_aksi:
+        skor_validitas += 15
     if ada_pengelak:
-        skor_validitas = max(35, skor_validitas - 25)
+        skor_validitas = max(0, skor_validitas - 25)
 
-    skor_kepemimpinan = 72
-    if any(re.search(r"(keputusan|solusi|langkah|taktis|prioritas)", p, re.IGNORECASE) for p in pesan_kandidat):
-        skor_kepemimpinan += 12
+    skor_kepemimpinan = 66
+    if any(re.search(r"(keputusan|solusi|langkah|taktis|prioritas|memimpin)", p, re.IGNORECASE) for p in pesan_kandidat):
+        skor_kepemimpinan += 14
+    if ada_strategi:
+        skor_kepemimpinan += 10
+    if ada_kepemilikan and rata_kata >= 30:
+        skor_kepemimpinan += 10
     if ada_pengelak:
-        skor_kepemimpinan = max(30, skor_kepemimpinan - 30)
+        skor_kepemimpinan = max(0, skor_kepemimpinan - 30)
 
-    skor_car = min(95, max(10, skor_car))
-    skor_keaslian = min(95, max(10, skor_keaslian))
-    skor_validitas = min(95, max(10, skor_validitas))
-    skor_kepemimpinan = min(95, max(10, skor_kepemimpinan))
+    if jumlah_ngasal:
+        tekanan_ngasal = min(45, jumlah_ngasal * 15)
+        skor_car -= tekanan_ngasal
+        skor_keaslian -= tekanan_ngasal
+        skor_validitas -= tekanan_ngasal
+        skor_kepemimpinan -= tekanan_ngasal
+
+    skor_car = min(100, max(0, skor_car))
+    skor_keaslian = min(100, max(0, skor_keaslian))
+    skor_validitas = min(100, max(0, skor_validitas))
+    skor_kepemimpinan = min(100, max(0, skor_kepemimpinan))
     rata_pilar = (skor_car + skor_keaslian + skor_validitas + skor_kepemimpinan) / 4
 
     dimensi = _skor_dimensi_mode(mode_norm, pesan_kandidat, telemetri)
-    if dimensi["dinilai"] and dimensi["skor"] is not None:
+    skor_dimensi_final = dimensi["skor"]
+    if dimensi["dinilai"] and skor_dimensi_final is not None:
         if mode_norm == "teks":
-            skor_total = round(0.85 * rata_pilar + 0.15 * dimensi["skor"])
+            skor_total = round(0.85 * rata_pilar + 0.15 * skor_dimensi_final)
         else:
-            skor_total = round(0.80 * rata_pilar + 0.20 * dimensi["skor"])
+            skor_total = round(0.80 * rata_pilar + 0.20 * skor_dimensi_final)
     else:
         skor_total = round(rata_pilar)
-    skor_total = min(95, max(10, skor_total - penalti_peringatan))
+    skor_total = min(100, max(0, skor_total - penalti_peringatan))
+
+    # Aturan nol: seluruh jawaban ngasal, atau peringatan mencapai yang
+    # ketiga sekaligus terakhir, berarti sesi gagal total.
+    semua_ngasal = jumlah_ngasal >= jumlah_jawaban and jumlah_jawaban > 0
+    gagal_total = semua_ngasal or jumlah_peringatan >= 3
+    if gagal_total:
+        skor_total = 0
+        skor_car = min(skor_car, 20)
+        skor_keaslian = min(skor_keaslian, 20)
+        skor_validitas = min(skor_validitas, 20)
+        skor_kepemimpinan = min(skor_kepemimpinan, 20)
+        if skor_dimensi_final is not None:
+            skor_dimensi_final = min(skor_dimensi_final, 10)
 
     if mode_norm == "teks":
         kutipan = f"Evaluasi kompetensi {target_role} pada mode teks dinilai dari substansi dan kejelasan jawaban tertulis Anda, berdasarkan 4 pilar praktisi HR MeIntervUAI."
@@ -1435,6 +1502,8 @@ def evaluasi_skor_wawancara_4pilar(
         kutipan += " Skor bahasa tubuh tidak dihitung karena data telemetri kamera tidak tersedia."
     if jumlah_peringatan > 0:
         kutipan += f" Selama sesi ini Anda menerima {jumlah_peringatan} peringatan atas jawaban yang tidak dapat dinilai, dan hal itu telah mengurangi skor keseluruhan Anda."
+    if gagal_total:
+        kutipan += " Dengan demikian skor keseluruhan Anda adalah nol, karena sesi ini gagal total."
 
     return {
         "skor_keseluruhan": skor_total,
@@ -1444,7 +1513,7 @@ def evaluasi_skor_wawancara_4pilar(
         "skor_kepemimpinan_krisis": skor_kepemimpinan,
         "mode": mode_norm,
         "label_dimensi_mode": dimensi["label"],
-        "skor_dimensi_mode": dimensi["skor"],
+        "skor_dimensi_mode": skor_dimensi_final,
         "dimensi_mode_dinilai": dimensi["dinilai"],
         "jumlah_peringatan": jumlah_peringatan,
         "kutipan_bina": kutipan
