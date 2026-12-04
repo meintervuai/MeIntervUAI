@@ -63,7 +63,7 @@ async def perbarui_identitas(data: PermintaanUbahIdentitas):
         # Cek apakah profil sudah ada
         cek = sb.table("profil_pengguna").select("profil_id").eq("pengguna_id", data.pengguna_id).limit(1).execute()
         if not cek.data:
-            payload["profil_id"] = buat_id_terstruktur("prof")
+            payload["profil_id"] = buat_id_terstruktur("prof", "profil_pengguna", "profil_id")
             payload["pengguna_id"] = data.pengguna_id
             sb.table("profil_pengguna").insert(payload).execute()
         else:
@@ -208,20 +208,44 @@ async def ajukan_reset_password(data: PermintaanLupaPassword):
 async def kirim_ulasan_aplikasi(data: PermintaanUlasanAplikasi):
     """
     Menyimpan ulasan dan rating kepuasan aplikasi kandidat (1-5 bintang) untuk tim CSM.
+    Dilengkapi pembentukan ID terstruktur urut dari tabel ulasan_aplikasi dan proteksi retry PK (23505).
     """
     sb = get_supabase_client()
     try:
+        if not data.pengguna_id or not data.pengguna_id.strip():
+            raise ValueError("Identitas pengguna tidak valid.")
         if data.bintang_rating < 1 or data.bintang_rating > 5:
             raise ValueError("Rating bintang harus antara 1 sampai 5.")
 
-        ulasan_id = buat_id_terstruktur("ulas")
-        sb.table("ulasan_aplikasi").insert({
-            "ulasan_id": ulasan_id,
-            "pengguna_id": data.pengguna_id,
-            "bintang_rating": data.bintang_rating,
-            "isi_ulasan": data.isi_ulasan or "",
-            "status_tanggapan": "menunggu"
-        }).execute()
+        isi_bersih = (data.isi_ulasan or "").strip()
+        galat_terakhir = None
+        ulasan_id = ""
+
+        for percobaan in range(3):
+            ulasan_id = buat_id_terstruktur("ulas", "ulasan_aplikasi", "ulasan_id")
+            if percobaan > 0 and ulasan_id[-4:].isdigit():
+                prefix_tgl = ulasan_id[:-4]
+                nomor_baru = int(ulasan_id[-4:]) + percobaan
+                ulasan_id = f"{prefix_tgl}{nomor_baru:04d}"
+            try:
+                sb.table("ulasan_aplikasi").insert({
+                    "ulasan_id": ulasan_id,
+                    "pengguna_id": data.pengguna_id.strip(),
+                    "bintang_rating": data.bintang_rating,
+                    "isi_ulasan": isi_bersih,
+                    "status_tanggapan": "menunggu"
+                }).execute()
+                galat_terakhir = None
+                break
+            except Exception as err_insert:
+                pesan_err = str(err_insert)
+                if ("23505" in pesan_err or "duplicate key" in pesan_err.lower()) and percobaan < 2:
+                    galat_terakhir = err_insert
+                    continue
+                raise
+
+        if galat_terakhir is not None:
+            raise galat_terakhir
 
         return {
             "status": "sukses",

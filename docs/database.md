@@ -18,15 +18,19 @@ Skema dan DDL tabel wajib disimpan di lokasi tetap dalam repositori: `db/schema.
 - Contoh tabel: `pengguna`, `profil_pengguna`, `saldo_token`, `transaksi_token`, `tiket_bantuan_csm`.
 - Kolom kunci primer menggunakan format `<table>_id` (contoh: `pengguna_id`, `tiket_id`).
 
-### DB-05: Format ID Terstruktur
+### DB-05: Format ID Terstruktur & Pemetaan Prefix Otomatis
 Dilarang menggunakan integer auto-increment biasa. Gunakan format UID terstruktur urut per tanggal:
 `<prefix><YYYYMMDD><4 digit urut>` dimulai dari `0000` tanpa pemisah.
 Contoh:
-- `pengguna`: `user202610110000`, `user202610110001`, `user202610110002` (prefix `user`)
+- `pengguna`: `user202610110000`, `user202610110001` (prefix `user` / `peng`)
 - `profil_pengguna`: `prof202610110000` (prefix `prof`)
 - `saldo_token`: `sald202610110000` (prefix `sald`)
 - `transaksi_token`: `tran202610290000` (prefix `tran`)
 - `tiket_bantuan_csm`: `tikt202610110000` (prefix `tikt`)
+- `ulasan_aplikasi`: `ulas202612040000`, `ulas202612040001` (prefix `ulas`)
+- Helper `buat_id_terstruktur` di `backend/app/services/supabase_service.py` memetakan prefix standar secara otomatis melalui `PETA_TABEL_PREFIX` agar tidak pernah jatuh ke akhiran statis `0000` pada penyisipan ke-2 di hari yang sama.
+- `ulasan_aplikasi`: `ulas202612040000`, `ulas202612040001` (prefix `ulas`)
+- **Pencegahan Duplikasi Primary Key (`23505`)**: Fungsi `buat_id_terstruktur` di `backend/app/services/supabase_service.py` wajib memetakan prefix entitas resmi ke pasangan `(table_name, id_column)` melalui `PETA_TABEL_PREFIX` untuk membaca nomor urut tertinggi hari ini secara aktual sebelum insert, ditambah mekanisme *optimistic retry* pada endpoint tulis seperti `/api/pengaturan/ulasan`.
 
 ### DB-06: Indeks untuk Kolom Kueri Kunci
 Setiap kolom yang sering digunakan untuk pencarian, pemfilteran, atau foreign key wajib memiliki indeks (misal: `idx_pengguna_email`, `idx_tiket_status`).

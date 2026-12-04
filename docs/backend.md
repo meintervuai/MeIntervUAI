@@ -7,7 +7,7 @@ Ruang lingkup: API, layanan, autentikasi, validasi input, keamanan, batas laju (
 ### BE-01: Batas Laju Permintaan (Rate Limit per User & IP)
 Setiap endpoint wajib memiliki batasan kuota konkret untuk mencegah banjir bot dan pembengkakan biaya API:
 - Endpoint Autentikasi (`/api/auth/*`): **5 percakapan/menit per IP**.
-- Endpoint Umum (`/api/profil`, `/api/csm`, `/api/pengaturan`): **60 request/menit per user** (atau 100/menit per IP tanpa login).
+- Endpoint Umum (`/api/profil`, `/api/csm`, `/api/pengaturan`): **60 request/menit per user** (atau 100/menit per IP tanpa login). Endpoint `/api/pengaturan/ulasan` menghasilkan `ulasan_id` terstruktur urut harian dari tabel `ulasan_aplikasi` dengan mekanisme retry anti-benturan kunci primer (`23505`).
 - Endpoint Berat AI (`/api/cv/analisis`, `/api/simulasi/*`): **10-20 request/menit per user** + verifikasi saldo token.
 - Saat kuota terlampaui: Mengembalikan kode status **HTTP 429 Too Many Requests** beserta header `Retry-After`.
 
@@ -16,6 +16,8 @@ Setiap endpoint wajib memiliki batasan kuota konkret untuk mencegah banjir bot d
 - Validasi seluruh skema input request menggunakan model **Pydantic v2** yang ketat.
 - Lindungi keluaran terhadap serangan Cross-Site Scripting (XSS).
 - Batasi ukuran body request dan gunakan timeout pada setiap pemanggilan layanan pihak ketiga.
+- Pada endpoint mutasi entitas (`POST /api/pengaturan/ulasan`, `PUT /api/pengaturan/identitas`, `POST /api/csm/tiket-publik`), wajib membentuk kunci primer urut melalui `buat_id_terstruktur(prefix, table_name, id_column)` dengan perlindungan percobaan ulang (*retry*) terhadap galat kunci ganda PostgreSQL `23505`.
+- Setiap operasi `insert` entitas baru (seperti `POST /api/pengaturan/ulasan` ke `ulasan_aplikasi` dan `POST /api/csm/tiket-publik` ke `tiket_bantuan_csm`) wajib memanggil `buat_id_terstruktur(prefix, table_name, id_column)` beserta penanganan *retry* terhadap potensi tabrakan kunci primer konkuren (`23505`).
 
 ### BE-03: Single Dynamic Cognitive HR Engine (CV Grounding, Multi-LLM Fallback & Anti-Jailbreak)
 Pada modul simulasi wawancara adaptif (`/api/simulasi/mulai`, `/api/simulasi/jawab`, `/api/simulasi/suara/proses`, dan `backend/app/services/bina_service.py`):
