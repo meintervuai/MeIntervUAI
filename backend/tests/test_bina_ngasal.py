@@ -385,24 +385,24 @@ class TestEvaluasiSesuaiMode:
             self.RIWAYAT_BAGUS, "Backend Engineer", mode="video",
             telemetri={"kontak_mata_rata_rata": 90, "persen_mengejek": 40, "persen_gerakan_tangan_besar": 80},
         )
-        # Penalti: mengejek 40% -> 25 poin, tangan besar 80% -> 12 poin.
+        # Kalibrasi longgar: mengejek 40% -> 6 poin, tangan besar 80% -> 4 poin.
         assert bersih["skor_dimensi_mode"] == 90
-        assert mengejek["skor_dimensi_mode"] == 90 - 37
+        assert mengejek["skor_dimensi_mode"] == 90 - 10
         assert "mengejek" in mengejek["kutipan_bina"]
-        assert "mengurangi skor bahasa tubuh Anda sebesar 37 poin" in mengejek["kutipan_bina"]
+        assert "mengurangi skor bahasa tubuh Anda sebesar 10 poin" in mengejek["kutipan_bina"]
 
     def test_fokus_menatap_sekitar_dan_pergi_mengurangi_skor_video(self):
         hasil = evaluasi_skor_wawancara_4pilar(
             self.RIWAYAT_BAGUS, "Backend Engineer", mode="video",
             telemetri={
                 "kontak_mata_rata_rata": 90,
-                "persen_menatap_sekitar": 60,
+                "persen_menatap_sekitar": 70,
                 "persen_wajah_tidak_terdeteksi": 80,
                 "detik_terlama_pergi": 20,
             },
         )
-        # Penalti: sekitar 60% -> 12, tidak terdeteksi 80% -> 20, pergi 20 detik -> 15.
-        assert hasil["skor_dimensi_mode"] == 90 - 47
+        # Kalibrasi longgar: sekitar 70% -> 5, tidak terdeteksi 80% -> 10, pergi 20 detik -> 5.
+        assert hasil["skor_dimensi_mode"] == 90 - 20
         assert "menatap ke sekitar" in hasil["kutipan_bina"]
         assert "meninggalkan kamera selama 20 detik" in hasil["kutipan_bina"]
 

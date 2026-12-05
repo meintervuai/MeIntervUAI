@@ -175,3 +175,17 @@ terdeteksi maksimum 20, pergi >= 20 detik berturut-turut 15 poin) dengan
 temuan tertulis per soal. Kontak mata tetap hanya dirata-rata dari
 detik wajah benar-benar terdeteksi. Verifikasi: 36 asersi logika
 frontend lulus, tsc dan vite build lulus, suite backend 160 passed.
+
+## 8. Kalibrasi ulang penalti keseriusan dan fokus (selesai, commit menyusul di riwayat git)
+
+Masukan Raihan setelah mencoba: penalti kalibrasi awal terlalu keras,
+skor langsung jatuh. Tabel ditulis ulang dengan prinsip longgar di
+frontend dan backend: perilaku sesekali di bawah ambang tidak dihukum
+sama sekali (mengejek/marah/konyol mulai 25% waktu, menatap sekitar
+mulai 55%, wajah tidak terdeteksi mulai 35%, tangan besar mulai 70%,
+pergi mulai 15 detik berturut-turut), besaran penalti dipotong besar
+(mengejek 40% kini mengurangi 6 poin, bukan 25), dan total pengurangan
+per soal dibatasi maksimum 25 (sebelumnya 60). Koreksi live di layar
+tetap tampil sebagai pengingat, tetapi tidak lagi otomatis berarti
+skor besar hilang. Verifikasi: 38 asersi logika frontend lulus, tsc
+lulus, suite backend 160 passed.

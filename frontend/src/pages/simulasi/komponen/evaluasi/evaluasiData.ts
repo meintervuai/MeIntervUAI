@@ -60,24 +60,26 @@ export function hitungRingkasanKeseriusan(sampel: TelemetriSampel[]): RingkasanK
 }
 
 // Penalti skor bahasa tubuh dari perilaku tidak serius pada satu soal.
-// Senyum dan ekspresi serius tidak pernah dihukum; yang dihukum hanya
-// ekspresi mengejek, marah, konyol, gestur tidak sopan, gerakan tangan
-// besar yang terus-menerus, dan kebiasaan menyentuh wajah. Maksimum 60.
+// Kalibrasi longgar (atas masukan Raihan bahwa kalibrasi awal terlalu
+// keras): perilaku sesekali di bawah ambang tidak dihukum sama sekali;
+// yang dihukum hanya perilaku yang jelas dan berlangsung lama, dengan
+// pengurangan kecil dan total maksimum 25 per soal. Senyum dan ekspresi
+// serius tidak pernah dihukum.
 export function hitungPenaltiKeseriusan(r?: RingkasanKeseriusanPerSoal | null): number {
   if (!r) return 0;
   let penalti = 0;
-  if (r.persenMengejek >= 10) penalti += Math.min(25, Math.round(r.persenMengejek * 0.8));
-  if (r.persenMarah >= 10) penalti += Math.min(20, Math.round(r.persenMarah * 0.6));
-  if (r.persenKonyol >= 10) penalti += Math.min(20, Math.round(r.persenKonyol * 0.7));
-  if (r.persenGesturTidakSopan >= 5) penalti += Math.min(25, Math.round(10 + r.persenGesturTidakSopan * 0.6));
-  if (r.persenMenatapSekitar >= 40) penalti += Math.min(15, Math.round((r.persenMenatapSekitar - 30) * 0.4));
-  if (r.persenWajahTidakTerdeteksi >= 20) penalti += Math.min(20, Math.round(r.persenWajahTidakTerdeteksi * 0.5));
-  if (r.detikTerlamaPergi >= 20) penalti += 15;
-  else if (r.detikTerlamaPergi >= 10) penalti += 10;
-  if (r.persenGerakanTanganBesar >= 50) penalti += Math.min(15, Math.round((r.persenGerakanTanganBesar - 40) * 0.3));
-  if (r.persenMenyentuhWajah >= 30) penalti += Math.min(10, Math.round((r.persenMenyentuhWajah - 20) * 0.25));
-  if (r.persenPosturMiring >= 50) penalti += Math.min(10, Math.round((r.persenPosturMiring - 40) * 0.2));
-  return Math.min(60, penalti);
+  if (r.persenMengejek >= 25) penalti += Math.min(10, Math.round((r.persenMengejek - 20) * 0.3));
+  if (r.persenMarah >= 25) penalti += Math.min(8, Math.round((r.persenMarah - 20) * 0.25));
+  if (r.persenKonyol >= 25) penalti += Math.min(8, Math.round((r.persenKonyol - 20) * 0.25));
+  if (r.persenGesturTidakSopan >= 10) penalti += Math.min(12, Math.round(5 + r.persenGesturTidakSopan * 0.2));
+  if (r.persenMenatapSekitar >= 55) penalti += Math.min(8, Math.round((r.persenMenatapSekitar - 50) * 0.25));
+  if (r.persenWajahTidakTerdeteksi >= 35) penalti += Math.min(10, Math.round((r.persenWajahTidakTerdeteksi - 30) * 0.3));
+  if (r.detikTerlamaPergi >= 30) penalti += 8;
+  else if (r.detikTerlamaPergi >= 15) penalti += 5;
+  if (r.persenGerakanTanganBesar >= 70) penalti += Math.min(6, Math.round((r.persenGerakanTanganBesar - 60) * 0.2));
+  if (r.persenMenyentuhWajah >= 50) penalti += Math.min(5, Math.round((r.persenMenyentuhWajah - 40) * 0.15));
+  if (r.persenPosturMiring >= 70) penalti += Math.min(5, Math.round((r.persenPosturMiring - 60) * 0.15));
+  return Math.min(25, penalti);
 }
 
 // Kalimat koreksi Bina atas perilaku tidak serius pada satu soal, hanya
@@ -86,24 +88,24 @@ export function bangunTemuanKeseriusan(r: RingkasanKeseriusanPerSoal | null | un
   if (!r) return [];
   const temuan: string[] = [];
   if (bahasa === 'en') {
-    if (r.persenMengejek >= 15) temuan.push(`Seriousness: Bina recorded a mocking or dismissive expression during about ${r.persenMengejek}% of your answer time on this question. An interviewer reads that expression as disrespect for the interview process.`);
-    if (r.persenMarah >= 15) temuan.push(`Seriousness: Bina recorded an angry or offended expression during about ${r.persenMarah}% of your answer time on this question. Keep your composure even when a question feels challenging.`);
-    if (r.persenKonyol >= 15) temuan.push(`Seriousness: Bina recorded exaggerated or playful expressions during about ${r.persenKonyol}% of your answer time on this question. A formal interview is not the place for clowning around.`);
-    if (r.persenGesturTidakSopan >= 5) temuan.push(`Seriousness: Bina recorded an inappropriate hand gesture during this question. Such a gesture can end your candidacy immediately in a real interview.`);
-    if (r.persenMenatapSekitar >= 40) temuan.push(`Focus: Your gaze was on the camera for only ${r.persenFokusKamera}% of your answer time on this question; the rest of the time you looked around, most often toward the ${r.arahDominanSekitar ?? 'side'} of the screen. An interviewer reads a constantly shifting gaze as a sign you are unfocused or looking for help outside the camera.`);
-    if (r.persenWajahTidakTerdeteksi >= 20) temuan.push(`Presence: Your face was not captured by the camera during ${r.persenWajahTidakTerdeteksi}% of your answer time on this question${r.detikTerlamaPergi >= 10 ? `, including ${r.detikTerlamaPergi} consecutive seconds away from the camera` : ''}. Leaving the camera in the middle of an interview signals disrespect for the process.`);
-    if (r.persenGerakanTanganBesar >= 50) temuan.push(`Seriousness: Your hands moved in large motions almost continuously during ${r.persenGerakanTanganBesar}% of your answer time on this question. Uncontrolled hand movement reads as restless and unserious; gesture only to emphasize a point.`);
-    if (r.persenMenyentuhWajah >= 30) temuan.push(`Seriousness: You touched or covered your face during ${r.persenMenyentuhWajah}% of your answer time on this question. Keep your hands visible and still so your face stays fully visible.`);
+    if (r.persenMengejek >= 25) temuan.push(`Seriousness: Bina recorded a mocking or dismissive expression during about ${r.persenMengejek}% of your answer time on this question. An interviewer reads that expression as disrespect for the interview process.`);
+    if (r.persenMarah >= 25) temuan.push(`Seriousness: Bina recorded an angry or offended expression during about ${r.persenMarah}% of your answer time on this question. Keep your composure even when a question feels challenging.`);
+    if (r.persenKonyol >= 25) temuan.push(`Seriousness: Bina recorded exaggerated or playful expressions during about ${r.persenKonyol}% of your answer time on this question. A formal interview is not the place for clowning around.`);
+    if (r.persenGesturTidakSopan >= 10) temuan.push(`Seriousness: Bina recorded an inappropriate hand gesture during this question. Such a gesture can end your candidacy immediately in a real interview.`);
+    if (r.persenMenatapSekitar >= 55) temuan.push(`Focus: Your gaze was on the camera for only ${r.persenFokusKamera}% of your answer time on this question; the rest of the time you looked around, most often toward the ${r.arahDominanSekitar ?? 'side'} of the screen. An interviewer reads a constantly shifting gaze as a sign you are unfocused or looking for help outside the camera.`);
+    if (r.persenWajahTidakTerdeteksi >= 35) temuan.push(`Presence: Your face was not captured by the camera during ${r.persenWajahTidakTerdeteksi}% of your answer time on this question${r.detikTerlamaPergi >= 15 ? `, including ${r.detikTerlamaPergi} consecutive seconds away from the camera` : ''}. Leaving the camera in the middle of an interview signals disrespect for the process.`);
+    if (r.persenGerakanTanganBesar >= 70) temuan.push(`Seriousness: Your hands moved in large motions almost continuously during ${r.persenGerakanTanganBesar}% of your answer time on this question. Uncontrolled hand movement reads as restless and unserious; gesture only to emphasize a point.`);
+    if (r.persenMenyentuhWajah >= 50) temuan.push(`Seriousness: You touched or covered your face during ${r.persenMenyentuhWajah}% of your answer time on this question. Keep your hands visible and still so your face stays fully visible.`);
     return temuan;
   }
-  if (r.persenMengejek >= 15) temuan.push(`Keseriusan: Bina mencatat ekspresi mengejek atau meremehkan pada sekitar ${r.persenMengejek}% waktu Anda menjawab soal ini. Pewawancara akan membaca ekspresi itu sebagai sikap tidak menghargai proses wawancara.`);
-  if (r.persenMarah >= 15) temuan.push(`Keseriusan: Bina mencatat ekspresi marah atau tersinggung pada sekitar ${r.persenMarah}% waktu Anda menjawab soal ini. Jaga ketenangan ekspresi Anda sekalipun pertanyaannya terasa menantang.`);
-  if (r.persenKonyol >= 15) temuan.push(`Keseriusan: Bina mencatat ekspresi berlebihan atau bermain-main pada sekitar ${r.persenKonyol}% waktu Anda menjawab soal ini. Wawancara formal bukan tempat untuk bertingkah konyol.`);
-  if (r.persenGesturTidakSopan >= 5) temuan.push(`Keseriusan: Bina mencatat gestur tangan yang tidak sopan saat Anda menjawab soal ini. Gestur seperti itu dapat langsung menggugurkan peluang Anda di wawancara sungguhan.`);
-  if (r.persenMenatapSekitar >= 40) temuan.push(`Fokus: Pandangan Anda hanya tertuju ke kamera pada ${r.persenFokusKamera}% waktu menjawab soal ini; selebihnya Anda menatap ke sekitar, paling sering ke arah ${r.arahDominanSekitar ?? 'samping'} layar. Pewawancara membaca pandangan yang terus berpindah sebagai tanda Anda tidak fokus atau sedang mencari bantuan di luar kamera.`);
-  if (r.persenWajahTidakTerdeteksi >= 20) temuan.push(`Kehadiran: Wajah Anda tidak tertangkap kamera pada ${r.persenWajahTidakTerdeteksi}% waktu menjawab soal ini${r.detikTerlamaPergi >= 10 ? `, termasuk ${r.detikTerlamaPergi} detik berturut-turut meninggalkan kamera` : ''}. Meninggalkan kamera di tengah wawancara memberi kesan Anda tidak menghargai proses ini.`);
-  if (r.persenGerakanTanganBesar >= 50) temuan.push(`Keseriusan: Tangan Anda bergerak besar hampir terus-menerus pada ${r.persenGerakanTanganBesar}% waktu menjawab soal ini. Gerakan tangan yang tidak terkendali memberi kesan gelisah dan tidak serius; gunakan gestur seperlunya hanya untuk menekankan poin.`);
-  if (r.persenMenyentuhWajah >= 30) temuan.push(`Keseriusan: Anda menyentuh atau menutupi wajah pada ${r.persenMenyentuhWajah}% waktu menjawab soal ini. Jaga tangan tetap terlihat dan tenang agar wajah Anda tampak penuh oleh pewawancara.`);
+  if (r.persenMengejek >= 25) temuan.push(`Keseriusan: Bina mencatat ekspresi mengejek atau meremehkan pada sekitar ${r.persenMengejek}% waktu Anda menjawab soal ini. Pewawancara akan membaca ekspresi itu sebagai sikap tidak menghargai proses wawancara.`);
+  if (r.persenMarah >= 25) temuan.push(`Keseriusan: Bina mencatat ekspresi marah atau tersinggung pada sekitar ${r.persenMarah}% waktu Anda menjawab soal ini. Jaga ketenangan ekspresi Anda sekalipun pertanyaannya terasa menantang.`);
+  if (r.persenKonyol >= 25) temuan.push(`Keseriusan: Bina mencatat ekspresi berlebihan atau bermain-main pada sekitar ${r.persenKonyol}% waktu Anda menjawab soal ini. Wawancara formal bukan tempat untuk bertingkah konyol.`);
+  if (r.persenGesturTidakSopan >= 10) temuan.push(`Keseriusan: Bina mencatat gestur tangan yang tidak sopan saat Anda menjawab soal ini. Gestur seperti itu dapat langsung menggugurkan peluang Anda di wawancara sungguhan.`);
+  if (r.persenMenatapSekitar >= 55) temuan.push(`Fokus: Pandangan Anda hanya tertuju ke kamera pada ${r.persenFokusKamera}% waktu menjawab soal ini; selebihnya Anda menatap ke sekitar, paling sering ke arah ${r.arahDominanSekitar ?? 'samping'} layar. Pewawancara membaca pandangan yang terus berpindah sebagai tanda Anda tidak fokus atau sedang mencari bantuan di luar kamera.`);
+  if (r.persenWajahTidakTerdeteksi >= 35) temuan.push(`Kehadiran: Wajah Anda tidak tertangkap kamera pada ${r.persenWajahTidakTerdeteksi}% waktu menjawab soal ini${r.detikTerlamaPergi >= 15 ? `, termasuk ${r.detikTerlamaPergi} detik berturut-turut meninggalkan kamera` : ''}. Meninggalkan kamera di tengah wawancara memberi kesan Anda tidak menghargai proses ini.`);
+  if (r.persenGerakanTanganBesar >= 70) temuan.push(`Keseriusan: Tangan Anda bergerak besar hampir terus-menerus pada ${r.persenGerakanTanganBesar}% waktu menjawab soal ini. Gerakan tangan yang tidak terkendali memberi kesan gelisah dan tidak serius; gunakan gestur seperlunya hanya untuk menekankan poin.`);
+  if (r.persenMenyentuhWajah >= 50) temuan.push(`Keseriusan: Anda menyentuh atau menutupi wajah pada ${r.persenMenyentuhWajah}% waktu menjawab soal ini. Jaga tangan tetap terlihat dan tenang agar wajah Anda tampak penuh oleh pewawancara.`);
   return temuan;
 }
 
@@ -511,7 +513,7 @@ export function hitungMetrikTelemetri(
       ? 'Mode teks tidak menilai postur, kontak mata, atau bahasa tubuh. Penilaian difokuskan pada substansi dan kejelasan jawaban tertulis Anda.'
       : modeNorm === 'video' && !adaTelemetriNyata
       ? 'Bahasa tubuh tidak dinilai pada sesi ini karena tidak ada telemetri kamera MediaPipe yang terekam selama jawaban berlangsung. Nyalakan kamera dan jawab sambil kamera aktif agar Bina dapat menilai kontak mata Anda.'
-      : modeNorm === 'video' && rataPenaltiKeseriusan >= 8
+      : modeNorm === 'video' && rataPenaltiKeseriusan >= 5
       ? (() => {
           const agregat: RingkasanKeseriusanPerSoal = {
             persenMengejek: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMengejek ?? 0), 0) / soalKeseriusanTerukur.length),

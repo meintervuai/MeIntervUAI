@@ -1635,41 +1635,41 @@ def _penalti_keseriusan_telemetri(telemetri: Dict[str, Any]) -> Dict[str, Any]:
     nilai_pergi_terlama = telemetri.get("detik_terlama_pergi")
     detik_pergi_terlama = float(nilai_pergi_terlama) if isinstance(nilai_pergi_terlama, (int, float)) else 0.0
 
+    # Kalibrasi longgar, sama dengan frontend: perilaku sesekali di bawah
+    # ambang tidak dihukum; yang dihukum hanya perilaku jelas dan lama,
+    # dengan total maksimum 25.
     penalti = 0
     temuan: List[str] = []
-    if p_mengejek >= 10:
-        penalti += min(25, round(p_mengejek * 0.8))
-        if p_mengejek >= 15:
-            temuan.append(f"Bina mencatat ekspresi mengejek atau meremehkan pada sekitar {round(p_mengejek)}% waktu menjawab Anda")
-    if p_marah >= 10:
-        penalti += min(20, round(p_marah * 0.6))
-        if p_marah >= 15:
-            temuan.append(f"Bina mencatat ekspresi marah atau tersinggung pada sekitar {round(p_marah)}% waktu menjawab Anda")
-    if p_konyol >= 10:
-        penalti += min(20, round(p_konyol * 0.7))
-        if p_konyol >= 15:
-            temuan.append(f"Bina mencatat ekspresi berlebihan atau bermain-main pada sekitar {round(p_konyol)}% waktu menjawab Anda")
-    if p_gestur >= 5:
-        penalti += min(25, round(10 + p_gestur * 0.6))
+    if p_mengejek >= 25:
+        penalti += min(10, round((p_mengejek - 20) * 0.3))
+        temuan.append(f"Bina mencatat ekspresi mengejek atau meremehkan pada sekitar {round(p_mengejek)}% waktu menjawab Anda")
+    if p_marah >= 25:
+        penalti += min(8, round((p_marah - 20) * 0.25))
+        temuan.append(f"Bina mencatat ekspresi marah atau tersinggung pada sekitar {round(p_marah)}% waktu menjawab Anda")
+    if p_konyol >= 25:
+        penalti += min(8, round((p_konyol - 20) * 0.25))
+        temuan.append(f"Bina mencatat ekspresi berlebihan atau bermain-main pada sekitar {round(p_konyol)}% waktu menjawab Anda")
+    if p_gestur >= 10:
+        penalti += min(12, round(5 + p_gestur * 0.2))
         temuan.append("Bina mencatat gestur tangan yang tidak sopan selama Anda menjawab")
-    if p_sekitar >= 40:
-        penalti += min(15, round((p_sekitar - 30) * 0.4))
+    if p_sekitar >= 55:
+        penalti += min(8, round((p_sekitar - 50) * 0.25))
         temuan.append(f"pandangan Anda hanya tertuju ke kamera sebagian kecil waktu menjawab dan selebihnya menatap ke sekitar ruangan pada sekitar {round(p_sekitar)}% waktu menjawab")
-    if p_pergi >= 20:
-        penalti += min(20, round(p_pergi * 0.5))
+    if p_pergi >= 35:
+        penalti += min(10, round((p_pergi - 30) * 0.3))
         temuan.append(f"wajah Anda tidak tertangkap kamera pada {round(p_pergi)}% waktu menjawab")
-    if detik_pergi_terlama >= 20:
-        penalti += 15
+    if detik_pergi_terlama >= 30:
+        penalti += 8
         temuan.append(f"Anda meninggalkan kamera selama {round(detik_pergi_terlama)} detik berturut-turut di tengah jawaban")
-    elif detik_pergi_terlama >= 10:
-        penalti += 10
+    elif detik_pergi_terlama >= 15:
+        penalti += 5
         temuan.append(f"Anda meninggalkan kamera selama {round(detik_pergi_terlama)} detik berturut-turut di tengah jawaban")
-    if p_tangan_besar >= 50:
-        penalti += min(15, round((p_tangan_besar - 40) * 0.3))
+    if p_tangan_besar >= 70:
+        penalti += min(6, round((p_tangan_besar - 60) * 0.2))
         temuan.append(f"tangan Anda bergerak besar hampir terus-menerus pada {round(p_tangan_besar)}% waktu menjawab, yang memberi kesan gelisah dan tidak serius")
-    if p_sentuh >= 30:
-        penalti += min(10, round((p_sentuh - 20) * 0.25))
-    return {"penalti": min(60, penalti), "temuan": temuan}
+    if p_sentuh >= 50:
+        penalti += min(5, round((p_sentuh - 40) * 0.15))
+    return {"penalti": min(25, penalti), "temuan": temuan}
 
 
 def _skor_dimensi_mode(
