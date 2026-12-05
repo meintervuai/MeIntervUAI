@@ -102,6 +102,24 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
         teks: t.simulasiWawancara.alertTanganMenyentuh,
         tipe: 'menyentuh_wajah',
       });
+    } else if (telemetri.ekspresi === 'mengejek') {
+      setHudAlert({
+        judul: t.simulasiWawancara.koreksiEkspresiJudul,
+        teks: t.simulasiWawancara.alertEkspresiMengejek,
+        tipe: 'ekspresi_mengejek',
+      });
+    } else if (telemetri.ekspresi === 'marah') {
+      setHudAlert({
+        judul: t.simulasiWawancara.koreksiEkspresiJudul,
+        teks: t.simulasiWawancara.alertEkspresiMarah,
+        tipe: 'ekspresi_marah',
+      });
+    } else if (telemetri.ekspresi === 'konyol') {
+      setHudAlert({
+        judul: t.simulasiWawancara.koreksiEkspresiJudul,
+        teks: t.simulasiWawancara.alertEkspresiKonyol,
+        tipe: 'ekspresi_konyol',
+      });
     } else if (telemetri.postur === 'miring' || telemetri.postur === 'bungkuk') {
       setHudAlert({
         judul: t.simulasiWawancara.koreksiPosturJudul,
@@ -112,7 +130,7 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
       // Jika status telemetri Normal (tangan normal, postur tegak), langsung hilangkan notif seketika
       setHudAlert(null);
     }
-  }, [telemetri.tangan, telemetri.postur, t]);
+  }, [telemetri.tangan, telemetri.postur, telemetri.ekspresi, t]);
 
   // State deteksi ukuran layar mobile vs desktop agar ref tidak ganda di DOM
   const [isMobile, setIsMobile] = useState<boolean>(() => {

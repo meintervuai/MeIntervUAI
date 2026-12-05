@@ -590,6 +590,10 @@ export const kontenId: PusatBantuanKonten = {
     alertTanganMenyentuh: 'Hindari menyentuh wajah terlalu sering saat berbicara agar tetap fokus dan meyakinkan.',
     alertTanganMenghalangi: 'Jangan menghadapkan atau menutupi wajah dengan tangan agar kontak visual dengan pewawancara tetap terjaga.',
     alertTanganTidakSopan: 'Hindari gestur jari yang tidak pantas atau konfrontatif demi menjaga etika wawancara formal.',
+    koreksiEkspresiJudul: 'Koreksi Ekspresi Wajah:',
+    alertEkspresiMengejek: 'Jaga ekspresi wajah Anda tetap profesional. Ekspresi mengejek atau meremehkan tidak pantas ditunjukkan kepada pewawancara.',
+    alertEkspresiMarah: 'Kendalikan ekspresi wajah Anda. Tampak marah atau tersinggung di depan pewawancara merusak kesan profesional Anda.',
+    alertEkspresiKonyol: 'Tunjukkan keseriusan Anda. Ekspresi berlebihan atau bermain-main tidak pantas dalam wawancara kerja formal.',
     alertPosturMiring: 'Posisikan bahu tegak dan seimbang agar postur tubuh memancarkan rasa percaya diri.',
     // Histori Simulasi & Tab Navigasi
     tabPersiapan: 'Mulai Sesi Baru',

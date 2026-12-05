@@ -376,6 +376,29 @@ class TestEvaluasiSesuaiMode:
         assert hasil["dimensi_mode_dinilai"] is True
         assert hasil["skor_dimensi_mode"] == 75
 
+    def test_keseriusan_ekspresi_mengejek_mengurangi_skor_video(self):
+        bersih = evaluasi_skor_wawancara_4pilar(
+            self.RIWAYAT_BAGUS, "Backend Engineer", mode="video",
+            telemetri={"kontak_mata_rata_rata": 90},
+        )
+        mengejek = evaluasi_skor_wawancara_4pilar(
+            self.RIWAYAT_BAGUS, "Backend Engineer", mode="video",
+            telemetri={"kontak_mata_rata_rata": 90, "persen_mengejek": 40, "persen_gerakan_tangan_besar": 80},
+        )
+        # Penalti: mengejek 40% -> 25 poin, tangan besar 80% -> 12 poin.
+        assert bersih["skor_dimensi_mode"] == 90
+        assert mengejek["skor_dimensi_mode"] == 90 - 37
+        assert "mengejek" in mengejek["kutipan_bina"]
+        assert "mengurangi skor bahasa tubuh Anda sebesar 37 poin" in mengejek["kutipan_bina"]
+
+    def test_keseriusan_senyum_dan_serius_tidak_dihukum(self):
+        hasil = evaluasi_skor_wawancara_4pilar(
+            self.RIWAYAT_BAGUS, "Backend Engineer", mode="video",
+            telemetri={"kontak_mata_rata_rata": 90, "persen_senyum": 60},
+        )
+        assert hasil["skor_dimensi_mode"] == 90
+        assert "mengejek" not in hasil["kutipan_bina"]
+
     def test_peringatan_mengurangi_skor_keseluruhan(self):
         riwayat_dengan_peringatan = self.RIWAYAT_BAGUS + [
             {"pengirim": "pewawancara", "teks": "Ucapan Anda tidak membentuk kalimat yang dapat saya pahami. Ini adalah peringatan pertama untuk Anda: jawaban yang asal-asalan seperti ini tidak saya nilai."},

@@ -590,6 +590,10 @@ export const kontenEn: PusatBantuanKonten = {
     alertTanganMenyentuh: 'Avoid touching your face frequently while speaking to remain focused and confident.',
     alertTanganMenghalangi: 'Keep your hands away from obstructing your face to maintain clear visual engagement.',
     alertTanganTidakSopan: 'Please maintain professional hand conduct and avoid inappropriate or confrontational finger gestures.',
+    koreksiEkspresiJudul: 'Facial Expression Correction:',
+    alertEkspresiMengejek: 'Keep your facial expression professional. Mocking or dismissive expressions are inappropriate toward an interviewer.',
+    alertEkspresiMarah: 'Control your facial expression. Appearing angry or offended in front of an interviewer damages your professional impression.',
+    alertEkspresiKonyol: 'Show your seriousness. Exaggerated or playful expressions are inappropriate in a formal job interview.',
     alertPosturMiring: 'Keep your shoulders straight and balanced to project confidence and poise.',
     // Histori Simulasi & Tab Navigasi
     tabPersiapan: 'Start New Session',

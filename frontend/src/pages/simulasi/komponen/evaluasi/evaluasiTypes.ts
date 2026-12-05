@@ -1,12 +1,35 @@
 // evaluasiTypes.ts - Definisi tipe data untuk Laporan Evaluasi Wawancara
 import { PesanChat } from '../types';
 
+// Klasifikasi ekspresi wajah dari blendshapes FaceLandmarker.
+// senyum dan serius adalah ekspresi wajar saat wawancara dan tidak
+// dihukum; mengejek, marah, dan konyol adalah penanda ketidaksopanan
+// atau ketidakseriusan yang dikoreksi Bina dalam penilaian.
+export type EkspresiWajah = 'senyum' | 'serius' | 'netral' | 'mengejek' | 'marah' | 'konyol';
+
 // Satu sampel telemetri MediaPipe yang terekam saat kandidat menjawab.
 // Hanya sampel nyata yang masuk ke laporan; tidak ada angka estimasi.
 export interface TelemetriSampel {
   kontakMataPersen: number; // 0 - 100, dari FaceLandmarker (EMA)
   postur: 'tegak' | 'miring' | 'bungkuk';
   tangan: 'normal' | 'menyentuh_wajah' | 'menghalangi_kamera' | 'gestur_tidak_sopan';
+  ekspresi: EkspresiWajah; // ekspresi dominan pada detik sampel itu
+  gerakanTanganBesar: boolean; // tangan bergerak besar/terus-menerus pada detik itu
+}
+
+// Ringkasan keseriusan kandidat selama menjawab satu soal, dihitung dari
+// seluruh sampel nyata soal itu. Semua nilai persen 0-100 terhadap jumlah
+// sampel soal tersebut. null pada level soal berarti tidak ada sampel
+// (tidak diukur), bukan perilaku sempurna.
+export interface RingkasanKeseriusanPerSoal {
+  persenMengejek: number;
+  persenMarah: number;
+  persenKonyol: number;
+  persenSenyum: number;
+  persenGerakanTanganBesar: number;
+  persenMenyentuhWajah: number;
+  persenGesturTidakSopan: number;
+  persenPosturMiring: number;
 }
 
 // Kontak mata per soal: nilai rata-rata sampel nyata untuk soal itu,
@@ -17,6 +40,7 @@ export interface TelemetriSampel {
 export type KontakMataPerSoal = {
   kontakMataPersen: number | null;
   jumlahSampel: number;
+  keseriusan?: RingkasanKeseriusanPerSoal | null;
 }[];
 
 export interface EvaluasiPertanyaanItem {
@@ -27,6 +51,8 @@ export interface EvaluasiPertanyaanItem {
   kontakMataPersen: number | null; // 0 - 100%, atau null bila tidak terukur
   jumlahSampelKontakMata?: number; // berapa sampel MediaPipe nyata di balik angka di atas
   jawabanKandidat: string;
+  keseriusan?: RingkasanKeseriusanPerSoal | null; // hanya mode video, dari sampel nyata
+  temuanKeseriusan?: string[]; // koreksi Bina atas perilaku tidak serius pada soal ini
   durasiAudioDetik: number;
   audioSimulasiUrl?: string;
   kekuatanCAR: string[];

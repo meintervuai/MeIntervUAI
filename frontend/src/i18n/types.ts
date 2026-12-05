@@ -449,6 +449,10 @@ export interface PusatBantuanKonten {
     alertTanganMenyentuh: string;
     alertTanganMenghalangi: string;
     alertTanganTidakSopan: string;
+    koreksiEkspresiJudul: string;
+    alertEkspresiMengejek: string;
+    alertEkspresiMarah: string;
+    alertEkspresiKonyol: string;
     alertPosturMiring: string;
     // Histori Simulasi & Tab Navigasi
     tabPersiapan: string;

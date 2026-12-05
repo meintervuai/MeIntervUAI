@@ -6,7 +6,7 @@ Dibuat 2026-12-04 malam untuk memudahkan review sebelum push ke GitHub.
 ## Status
 
 - Branch: kerja lokal di `~/workspace/MeIntervUAI` (9 commit, belum push)
-- Test backend: **157 passed**, 2 deselected (test live lama yang butuh server
+- Test backend: **159 passed**, 2 deselected (test live lama yang butuh server
   `127.0.0.1:8609` + Supabase asli, tidak terkait perubahan ini)
 - Test frontend: `tsc --noEmit` lulus, `vite build` lulus, 17 asersi logika
   telemetri lulus (`/tmp/telemetri-test/cek.js`, sekali pakai di `/tmp`)
@@ -149,3 +149,15 @@ Backend: `bina_service.py`, `bina_colab_client.py` (baru),
 `i18n/locales/id.ts`, `i18n/locales/en.ts`. Dokumen: `docs/backend.md`,
 `docs/research/karakter-bina.md`,
 `docs/research/panduan-dialog-wawancara-adaptif.md`.
+
+## 6. Deteksi keseriusan live mode video (selesai, commit menyusul di riwayat git)
+
+Bina kini menilai keseriusan kandidat selama sesi video dari telemetri
+MediaPipe yang sama: ekspresi wajah diklasifikasikan dari blendshapes
+FaceLandmarker (senyum/serius wajar; mengejek, marah, konyol dikoreksi),
+dan gerakan tangan besar diukur dari jarak tempuh pergelangan tangan per
+detik. Koreksi muncul langsung di layar (HUD) saat sesi berjalan dan
+menjadi penalti skor Bahasa Tubuh plus temuan tertulis per soal di
+laporan. Backend menerapkan tabel penalti yang sama untuk telemetri sesi
+yang dikirim ke evaluasi 4 pilar. Verifikasi: 20 asersi logika frontend
+lulus, tsc dan vite build lulus, suite backend 159 passed.

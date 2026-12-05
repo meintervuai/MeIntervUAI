@@ -69,12 +69,15 @@ Pada modul telemetri visi real-time (`src/pages/simulasi/hooks/usePostureAnalysi
   2. *Postur*: Evaluasi kemiringan bahu dan kepala (`tegak` vs `miring`).
   3. *Bibir / Suara*: Analisis bukaan bibir saat bersuara (`jelas`, `kurang_terbuka`, `normal`).
   4. *Tangan*: Deteksi gestur tangan menyentuh area wajah (`normal` vs `menyentuh_wajah`).
+  5. *Ekspresi Wajah*: Klasifikasi dari blendshapes FaceLandmarker (`klasifikasiEkspresiWajah`): `senyum` dan `serius` adalah ekspresi wajar; `mengejek` (sneer hidung atau seringai asimetris), `marah` (alis turun kuat), dan `konyol` (lidah menjulur atau rahang terbuka lebar sambil tersenyum lebar) adalah penanda ketidakseriusan yang memicu koreksi HUD langsung (`koreksiEkspresiJudul` dan `alertEkspresi*` di i18n) dan penalti penilaian.
+  6. *Gerakan Tangan Besar*: Jarak tempuh pergelangan tangan (HandLandmarker) diakumulasi per jendela 1 detik; melewati ambang 0,9 satuan ternormalisasi berarti tangan bergerak besar hampir terus-menerus, penanda kegelisahan/ketidakseriusan.
 - **Live Mirrored Skeleton Overlay Canvas**:
   - Merender overlay kerangka visual langsung di atas elemen canvas Picture-in-Picture (PiP): kontur wajah cyan, mata biru, sambungan bahu emerald, dan landmark tangan amber.
 - **Pencegahan Notifikasi Berulang (Alert Debouncing)**:
   - Peringatan kartu visi AI (*Inline Vision Alert Card*) dilengkapi jeda waktu cooldown 35 detik agar tidak membanjiri transkrip kandidat.
 - **Perekaman Sampel Per Soal untuk Laporan (`onSampelTelemetri`)**:
-  - Hook mengirim 1 sampel per detik (kontak mata EMA, postur, tangan) hanya saat wajah terdeteksi dan kandidat sedang menjawab; tanpa wajah terdeteksi tidak ada sampel.
+  - Hook mengirim 1 sampel per detik (kontak mata EMA, postur, tangan, ekspresi dominan detik itu, gerakan tangan besar) hanya saat wajah terdeteksi dan kandidat sedang menjawab; tanpa wajah terdeteksi tidak ada sampel.
+  - Dari sampel per soal, `hitungRingkasanKeseriusan` (di `evaluasiData.ts`) menghitung persentase ekspresi mengejek/marah/konyol, gerakan tangan besar, sentuhan wajah, gestur tidak sopan, dan postur miring. `hitungPenaltiKeseriusan` mengubahnya menjadi penalti skor Bahasa Tubuh (maksimum 60 per soal, dirata-rata antar soal yang terukur) dan `bangunTemuanKeseriusan` menulis kalimat koreksi Bina per soal yang masuk ke area peningkatan laporan. Senyum dan ekspresi serius tidak pernah dihukum. Soal tanpa sampel tidak dihukum.
   - `SimulasiWawancara` mengelompokkan sampel per indeks jawaban kandidat dan merata-ratanya saat sesi berakhir, lalu meneruskannya sebagai `kontakMataPerSoal` ke `adaptasiRiwayatChatKeEvaluasi`. Soal tanpa sampel bernilai `null` (tidak diukur), bukan estimasi.
   - Rumus estimasi lama `75 + (index % 3) * 5` dan rata-rata cadangan 65 sudah dihapus dari `evaluasiData.ts`.
 

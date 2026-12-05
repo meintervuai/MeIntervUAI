@@ -16,7 +16,7 @@ import { VideoRoomDedicated } from './komponen/VideoRoomDedicated';
 import { TextRoomChat } from './komponen/TextRoomChat';
 import { LaporanEvaluasiWawancara } from './komponen/LaporanEvaluasiWawancara';
 import { HistoriSimulasiList, HistoriSimulasiItem } from './komponen/HistoriSimulasiList';
-import { adaptasiRiwayatChatKeEvaluasi, hitungMetrikTelemetri } from './komponen/evaluasi/evaluasiData';
+import { adaptasiRiwayatChatKeEvaluasi, hitungMetrikTelemetri, hitungRingkasanKeseriusan } from './komponen/evaluasi/evaluasiData';
 import type { EvaluasiPertanyaanItem, KontakMataPerSoal, TelemetriSampel } from './komponen/evaluasi/evaluasiTypes';
 
 export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => {
@@ -142,10 +142,11 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
 
   // Rekaman telemetri MediaPipe nyata per soal (mode video saja).
   // Kunci: indeks jawaban kandidat yang sedang dijawab (0 = soal pertama).
-  // Nilai: sampel kontak mata (1 per detik, hanya saat wajah terdeteksi
-  // dan kandidat sedang merekam jawaban). Tidak ada sampel berarti soal
-  // itu tidak terukur, bukan 0 dan bukan estimasi.
-  const sampelKontakMataRef = useRef<Map<number, number[]>>(new Map());
+  // Nilai: sampel telemetri penuh (kontak mata, postur, tangan, ekspresi
+  // wajah, gerakan tangan; 1 per detik, hanya saat wajah terdeteksi dan
+  // kandidat sedang merekam jawaban). Tidak ada sampel berarti soal itu
+  // tidak terukur, bukan 0 dan bukan estimasi.
+  const sampelKontakMataRef = useRef<Map<number, TelemetriSampel[]>>(new Map());
   const daftarPesanRef = useRef<PesanChat[]>(daftarPesan);
   useEffect(() => {
     daftarPesanRef.current = daftarPesan;
@@ -155,7 +156,7 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
     if (modeSimulasi !== 'video') return;
     const indeksSoal = daftarPesanRef.current.filter((p) => p.pengirim === 'kandidat').length;
     const daftar = sampelKontakMataRef.current.get(indeksSoal) ?? [];
-    daftar.push(sampel.kontakMataPersen);
+    daftar.push(sampel);
     sampelKontakMataRef.current.set(indeksSoal, daftar);
   }, [modeSimulasi]);
 
@@ -578,9 +579,10 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
       const sampel = sampelKontakMataRef.current.get(i) ?? [];
       return {
         kontakMataPersen: sampel.length > 0
-          ? Math.round(sampel.reduce((acc, v) => acc + v, 0) / sampel.length)
+          ? Math.round(sampel.reduce((acc, v) => acc + v.kontakMataPersen, 0) / sampel.length)
           : null,
         jumlahSampel: sampel.length,
+        keseriusan: hitungRingkasanKeseriusan(sampel),
       };
     });
     const daftarSoalEvaluasi = adaptasiRiwayatChatKeEvaluasi(daftarPesan, 'id', modeSimulasi, kontakMataPerSoal);

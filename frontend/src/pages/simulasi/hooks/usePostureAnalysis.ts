@@ -12,15 +12,38 @@ import {
   HandLandmarker,
   DrawingUtils,
 } from '@mediapipe/tasks-vision';
-import type { TelemetriSampel } from '../komponen/evaluasi/evaluasiTypes';
+import type { EkspresiWajah, TelemetriSampel } from '../komponen/evaluasi/evaluasiTypes';
 
 export interface PostureTelemetry {
   kontakMataPersen: number;
   postur: 'tegak' | 'miring' | 'bungkuk';
   bibirSuara: 'jelas' | 'kurang_terbuka' | 'normal';
   tangan: 'normal' | 'menyentuh_wajah' | 'menghalangi_kamera' | 'gestur_tidak_sopan';
+  ekspresi: EkspresiWajah;
   kameraAktif: boolean;
   sedangMemuatModel: boolean;
+}
+
+// Klasifikasi ekspresi wajah dari blendshapes FaceLandmarker.
+// Senyum dan serius adalah ekspresi wajar saat wawancara. Yang ditandai
+// sebagai masalah keseriusan hanyalah: mengejek (hidung mengerut/sneer
+// atau seringai asimetris satu sisi), marah (alis turun kuat), dan
+// konyol (lidah menjulur, atau rahang terbuka lebar sambil tersenyum
+// lebar). Ambang ini kalibrasi awal dari kategori blendshapes standar.
+export function klasifikasiEkspresiWajah(bs: Record<string, number>): EkspresiWajah {
+  const senyumKiri = bs.mouthSmileLeft ?? 0;
+  const senyumKanan = bs.mouthSmileRight ?? 0;
+  const senyum = (senyumKiri + senyumKanan) / 2;
+  const sneer = Math.max(bs.noseSneerLeft ?? 0, bs.noseSneerRight ?? 0);
+  const alisTurun = ((bs.browDownLeft ?? 0) + (bs.browDownRight ?? 0)) / 2;
+  const rahangTerbuka = bs.jawOpen ?? 0;
+  const lidahKeluar = bs.tongueOut ?? 0;
+  if (lidahKeluar > 0.25 || (rahangTerbuka > 0.7 && senyum > 0.5)) return 'konyol';
+  if (sneer > 0.35 || (Math.abs(senyumKiri - senyumKanan) > 0.3 && Math.max(senyumKiri, senyumKanan) > 0.4)) return 'mengejek';
+  if (alisTurun > 0.5) return 'marah';
+  if (senyum > 0.4) return 'senyum';
+  if (alisTurun > 0.22) return 'serius';
+  return 'netral';
 }
 
 export interface PostureAlertEvent {
@@ -47,6 +70,7 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
     postur: 'tegak',
     bibirSuara: 'jelas',
     tangan: 'normal',
+    ekspresi: 'netral',
     kameraAktif: false,
     sedangMemuatModel: true,
   });
@@ -62,6 +86,15 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
   const smoothedEyeContactRef = useRef<number>(92);
   const onSampelTelemetriRef = useRef(onSampelTelemetri);
   const terakhirEmitSampelRef = useRef<number>(0);
+  // Jendela 1 detik untuk ekspresi dominan dan gerakan tangan: dihitung
+  // per frame, dirangkum saat sampel telemetri dikirim, lalu direset.
+  const hitunganEkspresiRef = useRef<Record<EkspresiWajah, number>>({
+    senyum: 0, serius: 0, netral: 0, mengejek: 0, marah: 0, konyol: 0,
+  });
+  const ekspresiTerakhirRef = useRef<EkspresiWajah>('netral');
+  const jejakGerakTanganRef = useRef<number>(0);
+  const posisiPergelanganTerakhirRef = useRef<(any | null)[]>([null, null]);
+  const terakhirResetJendelaRef = useRef<number>(0);
 
   // Simpan callback terbaru tanpa me-restart loop inferensi.
   useEffect(() => {
@@ -293,6 +326,18 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
                     rawEyeScore = Math.max(30, Math.min(98, Math.round(100 - dev * 180)));
                   }
 
+                  // Klasifikasi ekspresi wajah dari blendshapes untuk
+                  // deteksi keseriusan (dihitung ke jendela 1 detik).
+                  const blendshapes = (faceResult as any).faceBlendshapes?.[0]?.categories;
+                  if (Array.isArray(blendshapes)) {
+                    const petaBlendshape: Record<string, number> = {};
+                    for (const kategori of blendshapes) {
+                      if (kategori?.categoryName) petaBlendshape[kategori.categoryName] = kategori.score ?? 0;
+                    }
+                    const ekspresiFrame = klasifikasiEkspresiWajah(petaBlendshape);
+                    hitunganEkspresiRef.current[ekspresiFrame] += 1;
+                  }
+
                   // Evaluasi Bukaan Bibir Saat Berbicara
                   if (sedangBicara) {
                     const upperLip = landmarks[13];
@@ -352,6 +397,17 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
               try {
                 const handResult = handLandmarkerRef.current.detectForVideo(video, videoTime);
                 if (handResult.landmarks && handResult.landmarks.length > 0) {
+                  // Akumulasi jarak tempuh pergelangan tangan pada jendela
+                  // 1 detik: tangan yang terus-menerus bergerak besar saat
+                  // wawancara adalah penanda ketidakseriusan/kegelisahan.
+                  handResult.landmarks.forEach((handLm: any, idxTangan: number) => {
+                    const pergelangan = handLm[0];
+                    const sebelumnya = posisiPergelanganTerakhirRef.current[idxTangan];
+                    if (pergelangan && sebelumnya) {
+                      jejakGerakTanganRef.current += Math.hypot(pergelangan.x - sebelumnya.x, pergelangan.y - sebelumnya.y);
+                    }
+                    if (pergelangan) posisiPergelanganTerakhirRef.current[idxTangan] = pergelangan;
+                  });
                   for (const hand of handResult.landmarks) {
                     drawingUtils.drawConnectors(
                       hand,
@@ -464,16 +520,44 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
             // parent. Tanpa wajah terdeteksi tidak ada sampel, dan tanpa
             // sampel laporan menampilkan "tidak diukur", bukan angka.
             const sekarangEmit = Date.now();
+            // Jendela basi (kandidat tidak sedang menjawab lebih dari
+            // 1,5 detik) direset agar tidak terbawa ke sampel berikutnya.
+            if (sekarangEmit - terakhirResetJendelaRef.current > 1500) {
+              hitunganEkspresiRef.current = { senyum: 0, serius: 0, netral: 0, mengejek: 0, marah: 0, konyol: 0 };
+              jejakGerakTanganRef.current = 0;
+              posisiPergelanganTerakhirRef.current = [null, null];
+              terakhirResetJendelaRef.current = sekarangEmit;
+            }
             if (
               faceDetected &&
               sedangBicara &&
               sekarangEmit - terakhirEmitSampelRef.current >= 1000
             ) {
               terakhirEmitSampelRef.current = sekarangEmit;
+              terakhirResetJendelaRef.current = sekarangEmit;
+              // Ekspresi dominan pada detik itu = kelas dengan hitungan
+              // frame terbanyak di jendela; tanpa hitungan berarti netral.
+              let ekspresiDominan: EkspresiWajah = 'netral';
+              let hitunganTerbanyak = 0;
+              (Object.keys(hitunganEkspresiRef.current) as EkspresiWajah[]).forEach((kunci) => {
+                if (hitunganEkspresiRef.current[kunci] > hitunganTerbanyak) {
+                  hitunganTerbanyak = hitunganEkspresiRef.current[kunci];
+                  ekspresiDominan = kunci;
+                }
+              });
+              ekspresiTerakhirRef.current = ekspresiDominan;
+              // Ambang jarak tempuh pergelangan 0,9 satuan ternormalisasi
+              // per detik: tangan diam/gerak wajar jauh di bawah ini,
+              // tangan yang terus melambai/berputar melewatinya.
+              const gerakanTanganBesar = jejakGerakTanganRef.current >= 0.9;
+              hitunganEkspresiRef.current = { senyum: 0, serius: 0, netral: 0, mengejek: 0, marah: 0, konyol: 0 };
+              jejakGerakTanganRef.current = 0;
               onSampelTelemetriRef.current?.({
                 kontakMataPersen: smoothedEyeContactRef.current,
                 postur: currentPostur,
                 tangan: currentTangan,
+                ekspresi: ekspresiDominan,
+                gerakanTanganBesar,
               });
             }
 
@@ -520,6 +604,7 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
               postur: currentPostur,
               bibirSuara: currentBibir,
               tangan: currentTangan,
+              ekspresi: ekspresiTerakhirRef.current,
             }));
           }
         }

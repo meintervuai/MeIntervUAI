@@ -1612,6 +1612,50 @@ def tanggapi_jawaban_kandidat(
     """
     return hasilkan_respon_bina(target_role, jawaban_kandidat, riwayat_chat, cv_data, is_oot, mode=mode)
 
+def _penalti_keseriusan_telemetri(telemetri: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Penalti keseriusan dari telemetri video sesi (persentase waktu
+    menjawab). Senyum dan ekspresi serius tidak dihukum; yang dihukum
+    hanya ekspresi mengejek, marah, konyol, gestur tidak sopan, dan
+    gerakan tangan besar yang terus-menerus. Tabel ini sama dengan yang
+    dipakai laporan frontend agar kedua sisi konsisten.
+    """
+    def persen(kunci: str) -> float:
+        nilai = telemetri.get(kunci)
+        return float(nilai) if isinstance(nilai, (int, float)) else 0.0
+
+    p_mengejek = persen("persen_mengejek")
+    p_marah = persen("persen_marah")
+    p_konyol = persen("persen_konyol")
+    p_gestur = persen("persen_gestur_tidak_sopan")
+    p_tangan_besar = persen("persen_gerakan_tangan_besar")
+    p_sentuh = persen("persen_menyentuh_wajah")
+
+    penalti = 0
+    temuan: List[str] = []
+    if p_mengejek >= 10:
+        penalti += min(25, round(p_mengejek * 0.8))
+        if p_mengejek >= 15:
+            temuan.append(f"Bina mencatat ekspresi mengejek atau meremehkan pada sekitar {round(p_mengejek)}% waktu menjawab Anda")
+    if p_marah >= 10:
+        penalti += min(20, round(p_marah * 0.6))
+        if p_marah >= 15:
+            temuan.append(f"Bina mencatat ekspresi marah atau tersinggung pada sekitar {round(p_marah)}% waktu menjawab Anda")
+    if p_konyol >= 10:
+        penalti += min(20, round(p_konyol * 0.7))
+        if p_konyol >= 15:
+            temuan.append(f"Bina mencatat ekspresi berlebihan atau bermain-main pada sekitar {round(p_konyol)}% waktu menjawab Anda")
+    if p_gestur >= 5:
+        penalti += min(25, round(10 + p_gestur * 0.6))
+        temuan.append("Bina mencatat gestur tangan yang tidak sopan selama Anda menjawab")
+    if p_tangan_besar >= 50:
+        penalti += min(15, round((p_tangan_besar - 40) * 0.3))
+        temuan.append(f"tangan Anda bergerak besar hampir terus-menerus pada {round(p_tangan_besar)}% waktu menjawab, yang memberi kesan gelisah dan tidak serius")
+    if p_sentuh >= 30:
+        penalti += min(10, round((p_sentuh - 20) * 0.25))
+    return {"penalti": min(60, penalti), "temuan": temuan}
+
+
 def _skor_dimensi_mode(
     mode_norm: str,
     pesan_kandidat: List[str],
@@ -1644,7 +1688,15 @@ def _skor_dimensi_mode(
                     break
             if kandidat_skor:
                 skor = round(sum(kandidat_skor) / len(kandidat_skor))
-                return {"skor": min(100, max(0, skor)), "label": label, "dinilai": True}
+                keseriusan = _penalti_keseriusan_telemetri(telemetri)
+                skor = min(100, max(0, skor - keseriusan["penalti"]))
+                return {
+                    "skor": skor,
+                    "label": label,
+                    "dinilai": True,
+                    "penalti_keseriusan": keseriusan["penalti"],
+                    "temuan_keseriusan": keseriusan["temuan"],
+                }
         return {"skor": None, "label": label, "dinilai": False}
 
     total_kata = sum(len(p.split()) for p in pesan_kandidat)
@@ -1850,6 +1902,8 @@ def evaluasi_skor_wawancara_4pilar(
         kutipan = f"Evaluasi kompetensi {target_role} pada mode video dinilai dari substansi jawaban serta bahasa tubuh dan kontak mata Anda di depan kamera, berdasarkan 4 pilar praktisi HR MeIntervUAI."
     if mode_norm == "video" and not dimensi["dinilai"]:
         kutipan += " Skor bahasa tubuh tidak dihitung karena data telemetri kamera tidak tersedia."
+    if mode_norm == "video" and dimensi.get("temuan_keseriusan"):
+        kutipan += " Soal keseriusan di depan kamera: " + "; ".join(dimensi["temuan_keseriusan"]) + f". Perilaku tersebut mengurangi skor bahasa tubuh Anda sebesar {dimensi.get('penalti_keseriusan', 0)} poin."
     if jumlah_peringatan > 0:
         kutipan += f" Selama sesi ini Anda menerima {jumlah_peringatan} peringatan atas jawaban yang tidak dapat dinilai, dan hal itu telah mengurangi skor keseluruhan Anda."
     if gagal_total:

@@ -1,6 +1,65 @@
 // evaluasiData.ts - Generator & Data Evaluasi Realistis Senior Accounting & Financial Controller
 import { PesanChat } from '../types';
-import { EvaluasiPertanyaanItem, KontakMataPerSoal, SkorTelemetriInput } from './evaluasiTypes';
+import { EvaluasiPertanyaanItem, KontakMataPerSoal, RingkasanKeseriusanPerSoal, SkorTelemetriInput, TelemetriSampel } from './evaluasiTypes';
+
+// Ringkasan keseriusan satu soal dari sampel telemetri nyatanya.
+// Mengembalikan null bila tidak ada sampel: soal itu tidak diukur
+// keseriusannya, bukan otomatis dianggap serius.
+export function hitungRingkasanKeseriusan(sampel: TelemetriSampel[]): RingkasanKeseriusanPerSoal | null {
+  if (!sampel || sampel.length === 0) return null;
+  const n = sampel.length;
+  const persen = (pred: (s: TelemetriSampel) => boolean) => Math.round((sampel.filter(pred).length / n) * 100);
+  return {
+    persenMengejek: persen((s) => s.ekspresi === 'mengejek'),
+    persenMarah: persen((s) => s.ekspresi === 'marah'),
+    persenKonyol: persen((s) => s.ekspresi === 'konyol'),
+    persenSenyum: persen((s) => s.ekspresi === 'senyum'),
+    persenGerakanTanganBesar: persen((s) => s.gerakanTanganBesar),
+    persenMenyentuhWajah: persen((s) => s.tangan === 'menyentuh_wajah' || s.tangan === 'menghalangi_kamera'),
+    persenGesturTidakSopan: persen((s) => s.tangan === 'gestur_tidak_sopan'),
+    persenPosturMiring: persen((s) => s.postur !== 'tegak'),
+  };
+}
+
+// Penalti skor bahasa tubuh dari perilaku tidak serius pada satu soal.
+// Senyum dan ekspresi serius tidak pernah dihukum; yang dihukum hanya
+// ekspresi mengejek, marah, konyol, gestur tidak sopan, gerakan tangan
+// besar yang terus-menerus, dan kebiasaan menyentuh wajah. Maksimum 60.
+export function hitungPenaltiKeseriusan(r?: RingkasanKeseriusanPerSoal | null): number {
+  if (!r) return 0;
+  let penalti = 0;
+  if (r.persenMengejek >= 10) penalti += Math.min(25, Math.round(r.persenMengejek * 0.8));
+  if (r.persenMarah >= 10) penalti += Math.min(20, Math.round(r.persenMarah * 0.6));
+  if (r.persenKonyol >= 10) penalti += Math.min(20, Math.round(r.persenKonyol * 0.7));
+  if (r.persenGesturTidakSopan >= 5) penalti += Math.min(25, Math.round(10 + r.persenGesturTidakSopan * 0.6));
+  if (r.persenGerakanTanganBesar >= 50) penalti += Math.min(15, Math.round((r.persenGerakanTanganBesar - 40) * 0.3));
+  if (r.persenMenyentuhWajah >= 30) penalti += Math.min(10, Math.round((r.persenMenyentuhWajah - 20) * 0.25));
+  if (r.persenPosturMiring >= 50) penalti += Math.min(10, Math.round((r.persenPosturMiring - 40) * 0.2));
+  return Math.min(60, penalti);
+}
+
+// Kalimat koreksi Bina atas perilaku tidak serius pada satu soal, hanya
+// untuk perilaku yang benar-benar terekam di atas ambang wajar.
+export function bangunTemuanKeseriusan(r: RingkasanKeseriusanPerSoal | null | undefined, bahasa: 'id' | 'en' = 'id'): string[] {
+  if (!r) return [];
+  const temuan: string[] = [];
+  if (bahasa === 'en') {
+    if (r.persenMengejek >= 15) temuan.push(`Seriousness: Bina recorded a mocking or dismissive expression during about ${r.persenMengejek}% of your answer time on this question. An interviewer reads that expression as disrespect for the interview process.`);
+    if (r.persenMarah >= 15) temuan.push(`Seriousness: Bina recorded an angry or offended expression during about ${r.persenMarah}% of your answer time on this question. Keep your composure even when a question feels challenging.`);
+    if (r.persenKonyol >= 15) temuan.push(`Seriousness: Bina recorded exaggerated or playful expressions during about ${r.persenKonyol}% of your answer time on this question. A formal interview is not the place for clowning around.`);
+    if (r.persenGesturTidakSopan >= 5) temuan.push(`Seriousness: Bina recorded an inappropriate hand gesture during this question. Such a gesture can end your candidacy immediately in a real interview.`);
+    if (r.persenGerakanTanganBesar >= 50) temuan.push(`Seriousness: Your hands moved in large motions almost continuously during ${r.persenGerakanTanganBesar}% of your answer time on this question. Uncontrolled hand movement reads as restless and unserious; gesture only to emphasize a point.`);
+    if (r.persenMenyentuhWajah >= 30) temuan.push(`Seriousness: You touched or covered your face during ${r.persenMenyentuhWajah}% of your answer time on this question. Keep your hands visible and still so your face stays fully visible.`);
+    return temuan;
+  }
+  if (r.persenMengejek >= 15) temuan.push(`Keseriusan: Bina mencatat ekspresi mengejek atau meremehkan pada sekitar ${r.persenMengejek}% waktu Anda menjawab soal ini. Pewawancara akan membaca ekspresi itu sebagai sikap tidak menghargai proses wawancara.`);
+  if (r.persenMarah >= 15) temuan.push(`Keseriusan: Bina mencatat ekspresi marah atau tersinggung pada sekitar ${r.persenMarah}% waktu Anda menjawab soal ini. Jaga ketenangan ekspresi Anda sekalipun pertanyaannya terasa menantang.`);
+  if (r.persenKonyol >= 15) temuan.push(`Keseriusan: Bina mencatat ekspresi berlebihan atau bermain-main pada sekitar ${r.persenKonyol}% waktu Anda menjawab soal ini. Wawancara formal bukan tempat untuk bertingkah konyol.`);
+  if (r.persenGesturTidakSopan >= 5) temuan.push(`Keseriusan: Bina mencatat gestur tangan yang tidak sopan saat Anda menjawab soal ini. Gestur seperti itu dapat langsung menggugurkan peluang Anda di wawancara sungguhan.`);
+  if (r.persenGerakanTanganBesar >= 50) temuan.push(`Keseriusan: Tangan Anda bergerak besar hampir terus-menerus pada ${r.persenGerakanTanganBesar}% waktu menjawab soal ini. Gerakan tangan yang tidak terkendali memberi kesan gelisah dan tidak serius; gunakan gestur seperlunya hanya untuk menekankan poin.`);
+  if (r.persenMenyentuhWajah >= 30) temuan.push(`Keseriusan: Anda menyentuh atau menutupi wajah pada ${r.persenMenyentuhWajah}% waktu menjawab soal ini. Jaga tangan tetap terlihat dan tenang agar wajah Anda tampak penuh oleh pewawancara.`);
+  return temuan;
+}
 
 export function getDaftarPertanyaanEvaluasiDefault(bahasa: 'id' | 'en' = 'id'): EvaluasiPertanyaanItem[] {
   if (bahasa === 'en') {
@@ -362,7 +421,14 @@ export function hitungMetrikTelemetri(
   // mendapat skor dimensi (0 = tidak diukur) dan tidak memotong skor
   // keseluruhan, sama seperti mode teks yang tidak menilai bahasa tubuh.
   const rataRataTersimpan = inputKandidat?.kontakMataRataRata ?? 0;
-  const dimensiVideo = rataRataTersimpan > 0 ? rataRataTersimpan : avgKontakMata;
+  // Penalti keseriusan mode video: rata-rata penalti dari soal-soal yang
+  // keseriusannya terukur. Soal tanpa sampel tidak ikut menghukum.
+  const soalKeseriusanTerukur = daftarSoal.filter((q) => q.keseriusan);
+  const rataPenaltiKeseriusan = soalKeseriusanTerukur.length > 0
+    ? Math.round(soalKeseriusanTerukur.reduce((acc, q) => acc + hitungPenaltiKeseriusan(q.keseriusan), 0) / soalKeseriusanTerukur.length)
+    : 0;
+  const dimensiVideoMentah = rataRataTersimpan > 0 ? rataRataTersimpan : avgKontakMata;
+  const dimensiVideo = Math.max(0, dimensiVideoMentah - rataPenaltiKeseriusan);
   const dimensiModeScore = modeNorm === 'video'
     ? (adaTelemetriNyata ? dimensiVideo : 0)
     : modeNorm === 'suara'
@@ -399,6 +465,23 @@ export function hitungMetrikTelemetri(
       ? 'Mode teks tidak menilai postur, kontak mata, atau bahasa tubuh. Penilaian difokuskan pada substansi dan kejelasan jawaban tertulis Anda.'
       : modeNorm === 'video' && !adaTelemetriNyata
       ? 'Bahasa tubuh tidak dinilai pada sesi ini karena tidak ada telemetri kamera MediaPipe yang terekam selama jawaban berlangsung. Nyalakan kamera dan jawab sambil kamera aktif agar Bina dapat menilai kontak mata Anda.'
+      : modeNorm === 'video' && rataPenaltiKeseriusan >= 8
+      ? (() => {
+          const agregat: RingkasanKeseriusanPerSoal = {
+            persenMengejek: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMengejek ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenMarah: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMarah ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenKonyol: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenKonyol ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenSenyum: 0,
+            persenGerakanTanganBesar: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenGerakanTanganBesar ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenMenyentuhWajah: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMenyentuhWajah ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenGesturTidakSopan: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenGesturTidakSopan ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenPosturMiring: 0,
+          };
+          const temuanAgregat = bangunTemuanKeseriusan(agregat, 'id');
+          return temuanAgregat.length > 0
+            ? `${temuanAgregat[0]} Skor bahasa tubuh Anda dikurangi ${rataPenaltiKeseriusan} poin karena perilaku tersebut.`
+            : `Skor bahasa tubuh Anda dikurangi ${rataPenaltiKeseriusan} poin karena perilaku yang menunjukkan ketidakseriusan selama menjawab.`;
+        })()
       : avgSkor < 50
       ? 'Fokus pandangan dan postur tubuh perlu diperbaiki. Usahakan duduk tegak dan hindari menyentuh wajah saat berbicara.'
       : `Kontak mata rata-rata ${avgKontakMata}%. Postur tubuh umumnya stabil dan terkendali selama menjawab pertanyaan.`
@@ -836,6 +919,8 @@ export function adaptasiRiwayatChatKeEvaluasi(
       // 75/80/85 berulang tanpa pernah melihat kamera.
       const sampelSoal = modeNorm === 'video' ? kontakMataPerSoal?.[index] : undefined;
       const dinamisKontakMata = sampelSoal?.kontakMataPersen ?? null;
+      const keseriusanSoal = modeNorm === 'video' ? (sampelSoal?.keseriusan ?? null) : null;
+      const temuanKeseriusan = bangunTemuanKeseriusan(keseriusanSoal, bahasa);
 
       return {
         id: `eval_chat_${index + 1}`,
@@ -845,9 +930,11 @@ export function adaptasiRiwayatChatKeEvaluasi(
         kontakMataPersen: dinamisKontakMata,
         jumlahSampelKontakMata: sampelSoal?.jumlahSampel ?? 0,
         jawabanKandidat: ptj.jawaban,
+        keseriusan: keseriusanSoal,
+        temuanKeseriusan,
         durasiAudioDetik: modeNorm === 'teks' ? 0 : Math.max(10, Math.round(kataKandidat * 0.45)),
         kekuatanCAR: kekuatan,
-        areaPeningkatan: peningkatan,
+        areaPeningkatan: [...peningkatan, ...temuanKeseriusan],
         koreksiPosturMediaPipe: [],
         rekomendasiJawabanBina: rekomendasiBina,
         poinKunciBina: poinKunci,
