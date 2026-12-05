@@ -7,10 +7,20 @@ import { PesanChat } from '../types';
 // atau ketidakseriusan yang dikoreksi Bina dalam penilaian.
 export type EkspresiWajah = 'senyum' | 'serius' | 'netral' | 'mengejek' | 'marah' | 'konyol';
 
+// Arah pandangan kandidat relatif terhadap kamera pada satu detik
+// sampel. 'tidak_terdeteksi' berarti wajah tidak tertangkap kamera sama
+// sekali pada detik itu (kandidat pergi dari depan kamera atau menutup
+// lensa), yang dicatat sebagai data, bukan ketiadaan data.
+export type ArahPandangan = 'kamera' | 'kiri' | 'kanan' | 'atas' | 'bawah' | 'tidak_terdeteksi';
+
 // Satu sampel telemetri MediaPipe yang terekam saat kandidat menjawab.
 // Hanya sampel nyata yang masuk ke laporan; tidak ada angka estimasi.
+// Sampel dikirim setiap detik selama kandidat menjawab, TERMASUK detik
+// ketika wajah tidak terdeteksi, agar fokus dan kehadiran tercatat.
 export interface TelemetriSampel {
-  kontakMataPersen: number; // 0 - 100, dari FaceLandmarker (EMA)
+  kontakMataPersen: number | null; // 0 - 100 dari FaceLandmarker (EMA); null bila wajah tidak terdeteksi
+  wajahTerdeteksi: boolean;
+  arahPandangan: ArahPandangan;
   postur: 'tegak' | 'miring' | 'bungkuk';
   tangan: 'normal' | 'menyentuh_wajah' | 'menghalangi_kamera' | 'gestur_tidak_sopan';
   ekspresi: EkspresiWajah; // ekspresi dominan pada detik sampel itu
@@ -30,6 +40,12 @@ export interface RingkasanKeseriusanPerSoal {
   persenMenyentuhWajah: number;
   persenGesturTidakSopan: number;
   persenPosturMiring: number;
+  // Fokus dan kehadiran, dihitung terhadap SELURUH detik menjawab:
+  persenFokusKamera: number; // pandangan tertuju ke kamera
+  persenMenatapSekitar: number; // pandangan ke kiri/kanan/atas/bawah
+  arahDominanSekitar: 'kiri' | 'kanan' | 'atas' | 'bawah' | null; // arah lari pandangan terbanyak
+  persenWajahTidakTerdeteksi: number; // kandidat tidak tertangkap kamera
+  detikTerlamaPergi: number; // rangkaian terpanjang wajah tidak terdeteksi (detik)
 }
 
 // Kontak mata per soal: nilai rata-rata sampel nyata untuk soal itu,

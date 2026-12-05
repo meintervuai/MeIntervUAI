@@ -6,7 +6,7 @@ Dibuat 2026-12-04 malam untuk memudahkan review sebelum push ke GitHub.
 ## Status
 
 - Branch: kerja lokal di `~/workspace/MeIntervUAI` (9 commit, belum push)
-- Test backend: **159 passed**, 2 deselected (test live lama yang butuh server
+- Test backend: **160 passed**, 2 deselected (test live lama yang butuh server
   `127.0.0.1:8609` + Supabase asli, tidak terkait perubahan ini)
 - Test frontend: `tsc --noEmit` lulus, `vite build` lulus, 17 asersi logika
   telemetri lulus (`/tmp/telemetri-test/cek.js`, sekali pakai di `/tmp`)
@@ -161,3 +161,17 @@ menjadi penalti skor Bahasa Tubuh plus temuan tertulis per soal di
 laporan. Backend menerapkan tabel penalti yang sama untuk telemetri sesi
 yang dikirim ke evaluasi 4 pilar. Verifikasi: 20 asersi logika frontend
 lulus, tsc dan vite build lulus, suite backend 159 passed.
+
+## 7. Fokus muka dan kehadiran di kamera (selesai, commit menyusul di riwayat git)
+
+Pandangan kandidat dan kehadirannya kini ikut dinilai di mode video.
+Sampel telemetri dikirim setiap detik selama menjawab, termasuk detik
+ketika wajah tidak terdeteksi, sehingga kandidat yang menatap ke kiri,
+kanan, atas, atau bawah, atau bahkan meninggalkan kamera, tercatat
+dengan persentase dan durasi kepergian terlamanya. Koreksi muncul live
+di HUD setelah arah non-kamera yang sama bertahan 2 detik, dan penalti
+masuk ke skor Bahasa Tubuh (menatap sekitar maksimum 15, tidak
+terdeteksi maksimum 20, pergi >= 20 detik berturut-turut 15 poin) dengan
+temuan tertulis per soal. Kontak mata tetap hanya dirata-rata dari
+detik wajah benar-benar terdeteksi. Verifikasi: 36 asersi logika
+frontend lulus, tsc dan vite build lulus, suite backend 160 passed.

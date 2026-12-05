@@ -1630,6 +1630,10 @@ def _penalti_keseriusan_telemetri(telemetri: Dict[str, Any]) -> Dict[str, Any]:
     p_gestur = persen("persen_gestur_tidak_sopan")
     p_tangan_besar = persen("persen_gerakan_tangan_besar")
     p_sentuh = persen("persen_menyentuh_wajah")
+    p_sekitar = persen("persen_menatap_sekitar")
+    p_pergi = persen("persen_wajah_tidak_terdeteksi")
+    nilai_pergi_terlama = telemetri.get("detik_terlama_pergi")
+    detik_pergi_terlama = float(nilai_pergi_terlama) if isinstance(nilai_pergi_terlama, (int, float)) else 0.0
 
     penalti = 0
     temuan: List[str] = []
@@ -1648,6 +1652,18 @@ def _penalti_keseriusan_telemetri(telemetri: Dict[str, Any]) -> Dict[str, Any]:
     if p_gestur >= 5:
         penalti += min(25, round(10 + p_gestur * 0.6))
         temuan.append("Bina mencatat gestur tangan yang tidak sopan selama Anda menjawab")
+    if p_sekitar >= 40:
+        penalti += min(15, round((p_sekitar - 30) * 0.4))
+        temuan.append(f"pandangan Anda hanya tertuju ke kamera sebagian kecil waktu menjawab dan selebihnya menatap ke sekitar ruangan pada sekitar {round(p_sekitar)}% waktu menjawab")
+    if p_pergi >= 20:
+        penalti += min(20, round(p_pergi * 0.5))
+        temuan.append(f"wajah Anda tidak tertangkap kamera pada {round(p_pergi)}% waktu menjawab")
+    if detik_pergi_terlama >= 20:
+        penalti += 15
+        temuan.append(f"Anda meninggalkan kamera selama {round(detik_pergi_terlama)} detik berturut-turut di tengah jawaban")
+    elif detik_pergi_terlama >= 10:
+        penalti += 10
+        temuan.append(f"Anda meninggalkan kamera selama {round(detik_pergi_terlama)} detik berturut-turut di tengah jawaban")
     if p_tangan_besar >= 50:
         penalti += min(15, round((p_tangan_besar - 40) * 0.3))
         temuan.append(f"tangan Anda bergerak besar hampir terus-menerus pada {round(p_tangan_besar)}% waktu menjawab, yang memberi kesan gelisah dan tidak serius")

@@ -453,6 +453,9 @@ export interface PusatBantuanKonten {
     alertEkspresiMengejek: string;
     alertEkspresiMarah: string;
     alertEkspresiKonyol: string;
+    koreksiFokusJudul: string;
+    alertFokusMenatapSekitar: string;
+    alertFokusTidakTerdeteksi: string;
     alertPosturMiring: string;
     // Histori Simulasi & Tab Navigasi
     tabPersiapan: string;

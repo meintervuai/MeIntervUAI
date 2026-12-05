@@ -7,17 +7,55 @@ import { EvaluasiPertanyaanItem, KontakMataPerSoal, RingkasanKeseriusanPerSoal, 
 // keseriusannya, bukan otomatis dianggap serius.
 export function hitungRingkasanKeseriusan(sampel: TelemetriSampel[]): RingkasanKeseriusanPerSoal | null {
   if (!sampel || sampel.length === 0) return null;
-  const n = sampel.length;
-  const persen = (pred: (s: TelemetriSampel) => boolean) => Math.round((sampel.filter(pred).length / n) * 100);
+  const total = sampel.length;
+  // Sampel lama tanpa penanda wajah dianggap terdeteksi, karena dulu
+  // sampel memang hanya dikirim saat wajah terdeteksi.
+  const terdeteksi = (s: TelemetriSampel) => s.wajahTerdeteksi !== false;
+  const sampelWajah = sampel.filter(terdeteksi);
+  const nWajah = sampelWajah.length;
+  const persenWajah = (pred: (s: TelemetriSampel) => boolean) =>
+    nWajah > 0 ? Math.round((sampelWajah.filter(pred).length / nWajah) * 100) : 0;
+  const persenTotal = (pred: (s: TelemetriSampel) => boolean) =>
+    Math.round((sampel.filter(pred).length / total) * 100);
+
+  const hitungArah: Record<string, number> = { kiri: 0, kanan: 0, atas: 0, bawah: 0 };
+  sampel.forEach((s) => {
+    if (s.arahPandangan && s.arahPandangan in hitungArah) hitungArah[s.arahPandangan] += 1;
+  });
+  let arahDominanSekitar: RingkasanKeseriusanPerSoal['arahDominanSekitar'] = null;
+  let jumlahArahTerbanyak = 0;
+  (Object.keys(hitungArah) as ('kiri' | 'kanan' | 'atas' | 'bawah')[]).forEach((arah) => {
+    if (hitungArah[arah] > jumlahArahTerbanyak) {
+      jumlahArahTerbanyak = hitungArah[arah];
+      arahDominanSekitar = arah;
+    }
+  });
+
+  let detikTerlamaPergi = 0;
+  let rangkaianPergi = 0;
+  sampel.forEach((s) => {
+    if (!terdeteksi(s)) {
+      rangkaianPergi += 1;
+      if (rangkaianPergi > detikTerlamaPergi) detikTerlamaPergi = rangkaianPergi;
+    } else {
+      rangkaianPergi = 0;
+    }
+  });
+
   return {
-    persenMengejek: persen((s) => s.ekspresi === 'mengejek'),
-    persenMarah: persen((s) => s.ekspresi === 'marah'),
-    persenKonyol: persen((s) => s.ekspresi === 'konyol'),
-    persenSenyum: persen((s) => s.ekspresi === 'senyum'),
-    persenGerakanTanganBesar: persen((s) => s.gerakanTanganBesar),
-    persenMenyentuhWajah: persen((s) => s.tangan === 'menyentuh_wajah' || s.tangan === 'menghalangi_kamera'),
-    persenGesturTidakSopan: persen((s) => s.tangan === 'gestur_tidak_sopan'),
-    persenPosturMiring: persen((s) => s.postur !== 'tegak'),
+    persenMengejek: persenWajah((s) => s.ekspresi === 'mengejek'),
+    persenMarah: persenWajah((s) => s.ekspresi === 'marah'),
+    persenKonyol: persenWajah((s) => s.ekspresi === 'konyol'),
+    persenSenyum: persenWajah((s) => s.ekspresi === 'senyum'),
+    persenGerakanTanganBesar: persenWajah((s) => s.gerakanTanganBesar),
+    persenMenyentuhWajah: persenWajah((s) => s.tangan === 'menyentuh_wajah' || s.tangan === 'menghalangi_kamera'),
+    persenGesturTidakSopan: persenWajah((s) => s.tangan === 'gestur_tidak_sopan'),
+    persenPosturMiring: persenWajah((s) => s.postur !== 'tegak'),
+    persenFokusKamera: persenTotal((s) => s.arahPandangan === 'kamera' || (!s.arahPandangan && terdeteksi(s))),
+    persenMenatapSekitar: persenTotal((s) => s.arahPandangan === 'kiri' || s.arahPandangan === 'kanan' || s.arahPandangan === 'atas' || s.arahPandangan === 'bawah'),
+    arahDominanSekitar,
+    persenWajahTidakTerdeteksi: persenTotal((s) => !terdeteksi(s)),
+    detikTerlamaPergi,
   };
 }
 
@@ -32,6 +70,10 @@ export function hitungPenaltiKeseriusan(r?: RingkasanKeseriusanPerSoal | null): 
   if (r.persenMarah >= 10) penalti += Math.min(20, Math.round(r.persenMarah * 0.6));
   if (r.persenKonyol >= 10) penalti += Math.min(20, Math.round(r.persenKonyol * 0.7));
   if (r.persenGesturTidakSopan >= 5) penalti += Math.min(25, Math.round(10 + r.persenGesturTidakSopan * 0.6));
+  if (r.persenMenatapSekitar >= 40) penalti += Math.min(15, Math.round((r.persenMenatapSekitar - 30) * 0.4));
+  if (r.persenWajahTidakTerdeteksi >= 20) penalti += Math.min(20, Math.round(r.persenWajahTidakTerdeteksi * 0.5));
+  if (r.detikTerlamaPergi >= 20) penalti += 15;
+  else if (r.detikTerlamaPergi >= 10) penalti += 10;
   if (r.persenGerakanTanganBesar >= 50) penalti += Math.min(15, Math.round((r.persenGerakanTanganBesar - 40) * 0.3));
   if (r.persenMenyentuhWajah >= 30) penalti += Math.min(10, Math.round((r.persenMenyentuhWajah - 20) * 0.25));
   if (r.persenPosturMiring >= 50) penalti += Math.min(10, Math.round((r.persenPosturMiring - 40) * 0.2));
@@ -48,6 +90,8 @@ export function bangunTemuanKeseriusan(r: RingkasanKeseriusanPerSoal | null | un
     if (r.persenMarah >= 15) temuan.push(`Seriousness: Bina recorded an angry or offended expression during about ${r.persenMarah}% of your answer time on this question. Keep your composure even when a question feels challenging.`);
     if (r.persenKonyol >= 15) temuan.push(`Seriousness: Bina recorded exaggerated or playful expressions during about ${r.persenKonyol}% of your answer time on this question. A formal interview is not the place for clowning around.`);
     if (r.persenGesturTidakSopan >= 5) temuan.push(`Seriousness: Bina recorded an inappropriate hand gesture during this question. Such a gesture can end your candidacy immediately in a real interview.`);
+    if (r.persenMenatapSekitar >= 40) temuan.push(`Focus: Your gaze was on the camera for only ${r.persenFokusKamera}% of your answer time on this question; the rest of the time you looked around, most often toward the ${r.arahDominanSekitar ?? 'side'} of the screen. An interviewer reads a constantly shifting gaze as a sign you are unfocused or looking for help outside the camera.`);
+    if (r.persenWajahTidakTerdeteksi >= 20) temuan.push(`Presence: Your face was not captured by the camera during ${r.persenWajahTidakTerdeteksi}% of your answer time on this question${r.detikTerlamaPergi >= 10 ? `, including ${r.detikTerlamaPergi} consecutive seconds away from the camera` : ''}. Leaving the camera in the middle of an interview signals disrespect for the process.`);
     if (r.persenGerakanTanganBesar >= 50) temuan.push(`Seriousness: Your hands moved in large motions almost continuously during ${r.persenGerakanTanganBesar}% of your answer time on this question. Uncontrolled hand movement reads as restless and unserious; gesture only to emphasize a point.`);
     if (r.persenMenyentuhWajah >= 30) temuan.push(`Seriousness: You touched or covered your face during ${r.persenMenyentuhWajah}% of your answer time on this question. Keep your hands visible and still so your face stays fully visible.`);
     return temuan;
@@ -56,6 +100,8 @@ export function bangunTemuanKeseriusan(r: RingkasanKeseriusanPerSoal | null | un
   if (r.persenMarah >= 15) temuan.push(`Keseriusan: Bina mencatat ekspresi marah atau tersinggung pada sekitar ${r.persenMarah}% waktu Anda menjawab soal ini. Jaga ketenangan ekspresi Anda sekalipun pertanyaannya terasa menantang.`);
   if (r.persenKonyol >= 15) temuan.push(`Keseriusan: Bina mencatat ekspresi berlebihan atau bermain-main pada sekitar ${r.persenKonyol}% waktu Anda menjawab soal ini. Wawancara formal bukan tempat untuk bertingkah konyol.`);
   if (r.persenGesturTidakSopan >= 5) temuan.push(`Keseriusan: Bina mencatat gestur tangan yang tidak sopan saat Anda menjawab soal ini. Gestur seperti itu dapat langsung menggugurkan peluang Anda di wawancara sungguhan.`);
+  if (r.persenMenatapSekitar >= 40) temuan.push(`Fokus: Pandangan Anda hanya tertuju ke kamera pada ${r.persenFokusKamera}% waktu menjawab soal ini; selebihnya Anda menatap ke sekitar, paling sering ke arah ${r.arahDominanSekitar ?? 'samping'} layar. Pewawancara membaca pandangan yang terus berpindah sebagai tanda Anda tidak fokus atau sedang mencari bantuan di luar kamera.`);
+  if (r.persenWajahTidakTerdeteksi >= 20) temuan.push(`Kehadiran: Wajah Anda tidak tertangkap kamera pada ${r.persenWajahTidakTerdeteksi}% waktu menjawab soal ini${r.detikTerlamaPergi >= 10 ? `, termasuk ${r.detikTerlamaPergi} detik berturut-turut meninggalkan kamera` : ''}. Meninggalkan kamera di tengah wawancara memberi kesan Anda tidak menghargai proses ini.`);
   if (r.persenGerakanTanganBesar >= 50) temuan.push(`Keseriusan: Tangan Anda bergerak besar hampir terus-menerus pada ${r.persenGerakanTanganBesar}% waktu menjawab soal ini. Gerakan tangan yang tidak terkendali memberi kesan gelisah dan tidak serius; gunakan gestur seperlunya hanya untuk menekankan poin.`);
   if (r.persenMenyentuhWajah >= 30) temuan.push(`Keseriusan: Anda menyentuh atau menutupi wajah pada ${r.persenMenyentuhWajah}% waktu menjawab soal ini. Jaga tangan tetap terlihat dan tenang agar wajah Anda tampak penuh oleh pewawancara.`);
   return temuan;
@@ -476,6 +522,11 @@ export function hitungMetrikTelemetri(
             persenMenyentuhWajah: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMenyentuhWajah ?? 0), 0) / soalKeseriusanTerukur.length),
             persenGesturTidakSopan: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenGesturTidakSopan ?? 0), 0) / soalKeseriusanTerukur.length),
             persenPosturMiring: 0,
+            persenFokusKamera: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenFokusKamera ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenMenatapSekitar: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMenatapSekitar ?? 0), 0) / soalKeseriusanTerukur.length),
+            arahDominanSekitar: soalKeseriusanTerukur.reduce((terbaik, q) => ((q.keseriusan?.persenMenatapSekitar ?? 0) > (terbaik?.persen ?? -1) ? { arah: q.keseriusan?.arahDominanSekitar ?? null, persen: q.keseriusan?.persenMenatapSekitar ?? 0 } : terbaik), null as { arah: RingkasanKeseriusanPerSoal['arahDominanSekitar']; persen: number } | null)?.arah ?? null,
+            persenWajahTidakTerdeteksi: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenWajahTidakTerdeteksi ?? 0), 0) / soalKeseriusanTerukur.length),
+            detikTerlamaPergi: Math.max(0, ...soalKeseriusanTerukur.map((q) => q.keseriusan?.detikTerlamaPergi ?? 0)),
           };
           const temuanAgregat = bangunTemuanKeseriusan(agregat, 'id');
           return temuanAgregat.length > 0

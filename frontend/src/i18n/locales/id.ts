@@ -594,6 +594,9 @@ export const kontenId: PusatBantuanKonten = {
     alertEkspresiMengejek: 'Jaga ekspresi wajah Anda tetap profesional. Ekspresi mengejek atau meremehkan tidak pantas ditunjukkan kepada pewawancara.',
     alertEkspresiMarah: 'Kendalikan ekspresi wajah Anda. Tampak marah atau tersinggung di depan pewawancara merusak kesan profesional Anda.',
     alertEkspresiKonyol: 'Tunjukkan keseriusan Anda. Ekspresi berlebihan atau bermain-main tidak pantas dalam wawancara kerja formal.',
+    koreksiFokusJudul: 'Koreksi Fokus & Kehadiran:',
+    alertFokusMenatapSekitar: 'Arahkan pandangan Anda ke kamera. Menatap ke sekitar ruangan saat menjawab memberi kesan Anda tidak fokus pada pertanyaan.',
+    alertFokusTidakTerdeteksi: 'Anda tidak terlihat di kamera. Tetaplah berada di depan kamera selama menjawab; meninggalkan kamera di tengah wawancara tidak dapat diterima.',
     alertPosturMiring: 'Posisikan bahu tegak dan seimbang agar postur tubuh memancarkan rasa percaya diri.',
     // Histori Simulasi & Tab Navigasi
     tabPersiapan: 'Mulai Sesi Baru',

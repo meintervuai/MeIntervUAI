@@ -391,6 +391,21 @@ class TestEvaluasiSesuaiMode:
         assert "mengejek" in mengejek["kutipan_bina"]
         assert "mengurangi skor bahasa tubuh Anda sebesar 37 poin" in mengejek["kutipan_bina"]
 
+    def test_fokus_menatap_sekitar_dan_pergi_mengurangi_skor_video(self):
+        hasil = evaluasi_skor_wawancara_4pilar(
+            self.RIWAYAT_BAGUS, "Backend Engineer", mode="video",
+            telemetri={
+                "kontak_mata_rata_rata": 90,
+                "persen_menatap_sekitar": 60,
+                "persen_wajah_tidak_terdeteksi": 80,
+                "detik_terlama_pergi": 20,
+            },
+        )
+        # Penalti: sekitar 60% -> 12, tidak terdeteksi 80% -> 20, pergi 20 detik -> 15.
+        assert hasil["skor_dimensi_mode"] == 90 - 47
+        assert "menatap ke sekitar" in hasil["kutipan_bina"]
+        assert "meninggalkan kamera selama 20 detik" in hasil["kutipan_bina"]
+
     def test_keseriusan_senyum_dan_serius_tidak_dihukum(self):
         hasil = evaluasi_skor_wawancara_4pilar(
             self.RIWAYAT_BAGUS, "Backend Engineer", mode="video",

@@ -12,7 +12,7 @@ import {
   HandLandmarker,
   DrawingUtils,
 } from '@mediapipe/tasks-vision';
-import type { EkspresiWajah, TelemetriSampel } from '../komponen/evaluasi/evaluasiTypes';
+import type { ArahPandangan, EkspresiWajah, TelemetriSampel } from '../komponen/evaluasi/evaluasiTypes';
 
 export interface PostureTelemetry {
   kontakMataPersen: number;
@@ -20,8 +20,22 @@ export interface PostureTelemetry {
   bibirSuara: 'jelas' | 'kurang_terbuka' | 'normal';
   tangan: 'normal' | 'menyentuh_wajah' | 'menghalangi_kamera' | 'gestur_tidak_sopan';
   ekspresi: EkspresiWajah;
+  arahPandangan: ArahPandangan; // terhaluskan untuk HUD: berubah hanya bila arah non-kamera bertahan 2 detik
   kameraAktif: boolean;
   sedangMemuatModel: boolean;
+}
+
+// Klasifikasi arah pandangan dari posisi hidung relatif terhadap pipi
+// dan garis mata, dinormalisasi terhadap ukuran wajah. Posisi netral
+// menatap kamera: yaw relatif sekitar 0, pitch relatif sekitar 0,40
+// (hidung memang berada di bawah garis mata). Label arah mengikuti
+// layar (kanan/kiri layar), bukan sisi tubuh kandidat.
+export function klasifikasiArahPandangan(yawRelatif: number, pitchRelatif: number): ArahPandangan {
+  if (yawRelatif > 0.1) return 'kanan';
+  if (yawRelatif < -0.1) return 'kiri';
+  if (pitchRelatif > 0.49) return 'bawah';
+  if (pitchRelatif < 0.31) return 'atas';
+  return 'kamera';
 }
 
 // Klasifikasi ekspresi wajah dari blendshapes FaceLandmarker.
@@ -55,9 +69,10 @@ export interface PostureAlertEvent {
 interface UsePostureAnalysisProps {
   sedangBicara: boolean;
   onTriggerAlert?: (alert: PostureAlertEvent) => void;
-  // Dipanggil paling sering 1x per detik, hanya saat wajah terdeteksi
-  // dan kandidat sedang menjawab. Inilah satu-satunya sumber angka
-  // kontak mata per soal di laporan evaluasi.
+  // Dipanggil 1x per detik selama kandidat sedang menjawab, termasuk
+  // detik ketika wajah tidak terdeteksi (sampel ketidakhadiran), agar
+  // fokus pandangan dan kepergian dari kamera ikut tercatat. Inilah
+  // satu-satunya sumber angka telemetri per soal di laporan evaluasi.
   onSampelTelemetri?: (sampel: TelemetriSampel) => void;
 }
 
@@ -71,6 +86,7 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
     bibirSuara: 'jelas',
     tangan: 'normal',
     ekspresi: 'netral',
+    arahPandangan: 'kamera',
     kameraAktif: false,
     sedangMemuatModel: true,
   });
@@ -92,6 +108,9 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
     senyum: 0, serius: 0, netral: 0, mengejek: 0, marah: 0, konyol: 0,
   });
   const ekspresiTerakhirRef = useRef<EkspresiWajah>('netral');
+  const hitunganArahRef = useRef<Record<string, number>>({ kamera: 0, kiri: 0, kanan: 0, atas: 0, bawah: 0 });
+  const arahHudRef = useRef<ArahPandangan>('kamera');
+  const arahNonKameraBeruntunRef = useRef<{ arah: ArahPandangan; jumlah: number }>({ arah: 'kamera', jumlah: 0 });
   const jejakGerakTanganRef = useRef<number>(0);
   const posisiPergelanganTerakhirRef = useRef<(any | null)[]>([null, null]);
   const terakhirResetJendelaRef = useRef<number>(0);
@@ -326,6 +345,27 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
                     rawEyeScore = Math.max(30, Math.min(98, Math.round(100 - dev * 180)));
                   }
 
+                  // Klasifikasi arah pandangan untuk deteksi fokus:
+                  // posisi hidung relatif terhadap pipi dan garis mata,
+                  // dinormalisasi ukuran wajah (dihitung ke jendela 1 detik).
+                  {
+                    const noseA = landmarks[1];
+                    const cheekL = landmarks[234];
+                    const cheekR = landmarks[454];
+                    const eyeL = landmarks[33];
+                    const eyeR = landmarks[263];
+                    const foreheadA = landmarks[10];
+                    const chinA = landmarks[152];
+                    if (noseA && cheekL && cheekR && eyeL && eyeR && foreheadA && chinA) {
+                      const lebarWajah = Math.abs(cheekR.x - cheekL.x) || 1;
+                      const tinggiWajah = Math.abs(chinA.y - foreheadA.y) || 1;
+                      const yawRelatif = (noseA.x - (cheekL.x + cheekR.x) / 2) / lebarWajah;
+                      const pitchRelatif = (noseA.y - (eyeL.y + eyeR.y) / 2) / tinggiWajah;
+                      const arahFrame = klasifikasiArahPandangan(yawRelatif, pitchRelatif);
+                      hitunganArahRef.current[arahFrame] = (hitunganArahRef.current[arahFrame] ?? 0) + 1;
+                    }
+                  }
+
                   // Klasifikasi ekspresi wajah dari blendshapes untuk
                   // deteksi keseriusan (dihitung ke jendela 1 detik).
                   const blendshapes = (faceResult as any).faceBlendshapes?.[0]?.categories;
@@ -524,12 +564,12 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
             // 1,5 detik) direset agar tidak terbawa ke sampel berikutnya.
             if (sekarangEmit - terakhirResetJendelaRef.current > 1500) {
               hitunganEkspresiRef.current = { senyum: 0, serius: 0, netral: 0, mengejek: 0, marah: 0, konyol: 0 };
+              hitunganArahRef.current = { kamera: 0, kiri: 0, kanan: 0, atas: 0, bawah: 0 };
               jejakGerakTanganRef.current = 0;
               posisiPergelanganTerakhirRef.current = [null, null];
               terakhirResetJendelaRef.current = sekarangEmit;
             }
             if (
-              faceDetected &&
               sedangBicara &&
               sekarangEmit - terakhirEmitSampelRef.current >= 1000
             ) {
@@ -545,18 +585,52 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
                   ekspresiDominan = kunci;
                 }
               });
-              ekspresiTerakhirRef.current = ekspresiDominan;
+              if (faceDetected) ekspresiTerakhirRef.current = ekspresiDominan;
+              // Arah pandangan dominan pada detik itu. Wajah yang tidak
+              // terdeteksi sama sekali menghasilkan sampel ketidakhadiran
+              // ('tidak_terdeteksi'), supaya kepergian kandidat dari
+              // depan kamera tercatat, bukan hilang tanpa jejak.
+              let arahDominan: ArahPandangan = 'tidak_terdeteksi';
+              if (faceDetected) {
+                arahDominan = 'kamera';
+                let hitunganArahTerbanyak = -1;
+                (Object.keys(hitunganArahRef.current) as ArahPandangan[]).forEach((kunci) => {
+                  if ((hitunganArahRef.current[kunci] ?? 0) > hitunganArahTerbanyak) {
+                    hitunganArahTerbanyak = hitunganArahRef.current[kunci] ?? 0;
+                    arahDominan = kunci;
+                  }
+                });
+              }
+              // Fokus HUD berubah hanya bila arah non-kamera yang sama
+              // bertahan 2 detik berturut-turut, agar lirikan sekilas
+              // tidak memicu koreksi; kembali ke kamera mereset seketika.
+              if (arahDominan === 'kamera') {
+                arahHudRef.current = 'kamera';
+                arahNonKameraBeruntunRef.current = { arah: 'kamera', jumlah: 0 };
+              } else {
+                if (arahNonKameraBeruntunRef.current.arah === arahDominan) {
+                  arahNonKameraBeruntunRef.current.jumlah += 1;
+                } else {
+                  arahNonKameraBeruntunRef.current = { arah: arahDominan, jumlah: 1 };
+                }
+                if (arahNonKameraBeruntunRef.current.jumlah >= 2) {
+                  arahHudRef.current = arahDominan;
+                }
+              }
               // Ambang jarak tempuh pergelangan 0,9 satuan ternormalisasi
               // per detik: tangan diam/gerak wajar jauh di bawah ini,
               // tangan yang terus melambai/berputar melewatinya.
               const gerakanTanganBesar = jejakGerakTanganRef.current >= 0.9;
               hitunganEkspresiRef.current = { senyum: 0, serius: 0, netral: 0, mengejek: 0, marah: 0, konyol: 0 };
+              hitunganArahRef.current = { kamera: 0, kiri: 0, kanan: 0, atas: 0, bawah: 0 };
               jejakGerakTanganRef.current = 0;
               onSampelTelemetriRef.current?.({
-                kontakMataPersen: smoothedEyeContactRef.current,
+                kontakMataPersen: faceDetected ? smoothedEyeContactRef.current : null,
+                wajahTerdeteksi: faceDetected,
+                arahPandangan: arahDominan,
                 postur: currentPostur,
                 tangan: currentTangan,
-                ekspresi: ekspresiDominan,
+                ekspresi: faceDetected ? ekspresiDominan : 'netral',
                 gerakanTanganBesar,
               });
             }
@@ -605,6 +679,7 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
               bibirSuara: currentBibir,
               tangan: currentTangan,
               ekspresi: ekspresiTerakhirRef.current,
+              arahPandangan: arahHudRef.current,
             }));
           }
         }

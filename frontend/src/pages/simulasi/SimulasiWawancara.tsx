@@ -577,11 +577,17 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
     const jumlahJawaban = daftarPesan.filter((p) => p.pengirim === 'kandidat').length;
     const kontakMataPerSoal: KontakMataPerSoal = Array.from({ length: jumlahJawaban }, (_, i) => {
       const sampel = sampelKontakMataRef.current.get(i) ?? [];
+      // Kontak mata hanya dirata-rata dari detik ketika wajah benar-benar
+      // terdeteksi; detik ketidakhadiran tidak mengencerkan angka ini,
+      // melainkan tercatat terpisah di ringkasan keseriusan/fokus.
+      const nilaiKontakMata = sampel
+        .map((s) => s.kontakMataPersen)
+        .filter((v): v is number => typeof v === 'number');
       return {
-        kontakMataPersen: sampel.length > 0
-          ? Math.round(sampel.reduce((acc, v) => acc + v.kontakMataPersen, 0) / sampel.length)
+        kontakMataPersen: nilaiKontakMata.length > 0
+          ? Math.round(nilaiKontakMata.reduce((acc, v) => acc + v, 0) / nilaiKontakMata.length)
           : null,
-        jumlahSampel: sampel.length,
+        jumlahSampel: nilaiKontakMata.length,
         keseriusan: hitungRingkasanKeseriusan(sampel),
       };
     });

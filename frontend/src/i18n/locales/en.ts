@@ -594,6 +594,9 @@ export const kontenEn: PusatBantuanKonten = {
     alertEkspresiMengejek: 'Keep your facial expression professional. Mocking or dismissive expressions are inappropriate toward an interviewer.',
     alertEkspresiMarah: 'Control your facial expression. Appearing angry or offended in front of an interviewer damages your professional impression.',
     alertEkspresiKonyol: 'Show your seriousness. Exaggerated or playful expressions are inappropriate in a formal job interview.',
+    koreksiFokusJudul: 'Focus & Presence Correction:',
+    alertFokusMenatapSekitar: 'Direct your gaze at the camera. Looking around the room while answering makes you seem unfocused on the question.',
+    alertFokusTidakTerdeteksi: 'You are not visible on camera. Stay in front of the camera while answering; leaving the camera mid-interview is unacceptable.',
     alertPosturMiring: 'Keep your shoulders straight and balanced to project confidence and poise.',
     // Histori Simulasi & Tab Navigasi
     tabPersiapan: 'Start New Session',
