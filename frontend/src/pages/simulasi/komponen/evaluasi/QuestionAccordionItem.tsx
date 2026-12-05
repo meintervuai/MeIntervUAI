@@ -96,8 +96,8 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
 
         {/* Skor & Badges */}
         <div className="flex items-center gap-2 shrink-0 self-start sm:self-center mt-1 sm:mt-0">
-          {/* Badge Kontak Mata MediaPipe (Hanya ditampilkan pada Mode Video) */}
-          {isVideo && (
+          {/* Badge Kontak Mata MediaPipe (Hanya ditampilkan pada Mode Video dan bila benar-benar terukur) */}
+          {isVideo && item.kontakMataPersen !== null && (
             <div
               className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-orange-50 text-[#EA580C] border border-orange-200 text-xs font-bold"
               title={`${dict.accordion.kontakMataLabel}: ${item.kontakMataPersen}%`}
@@ -142,7 +142,7 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                 <span className="text-xs font-extrabold text-stone-800 uppercase tracking-wider">
                   {dict.accordion.transkripJawaban}
                 </span>
-                {isVideo && (
+                {isVideo && item.kontakMataPersen !== null && (
                   <span className="inline-block sm:hidden px-2 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-[#EA580C] border border-orange-200">
                     Mata: {item.kontakMataPersen}%
                   </span>

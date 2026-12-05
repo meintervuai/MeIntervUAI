@@ -29,6 +29,7 @@ export interface EvaluasiI18nDict {
     pilarTeknisDesc: string;
     pilarMediaPipe: string;
     pilarMediaPipeDesc: string;
+    pilarTidakDiukur: string;
     binaExecutiveJudul: string;
     binaRoleBadge: string;
     gesturDominanJudul: string;
@@ -85,6 +86,7 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       pilarTeknisDesc: 'Kesesuaian standar PSAK/IFRS, audit trail, dan rekonsiliasi',
       pilarMediaPipe: 'Bahasa Tubuh & Postur MediaPipe',
       pilarMediaPipeDesc: 'Stabilitas kontak mata, posisi bahu tegak, dan kontrol gestur',
+      pilarTidakDiukur: 'Tidak diukur',
       binaExecutiveJudul: 'Ringkasan Eksekutif Bina AI',
       binaRoleBadge: 'AI HR Lead & Panelis Eksekutif',
       gesturDominanJudul: 'Catatan Gestur Dominan MediaPipe',
@@ -139,6 +141,7 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       pilarTeknisDesc: 'Alignment with IFRS/GAAP standards, audit trail, and reconciliation',
       pilarMediaPipe: 'MediaPipe Body Language & Posture',
       pilarMediaPipeDesc: 'Eye contact stability, shoulder alignment, and gesture control',
+      pilarTidakDiukur: 'Not measured',
       binaExecutiveJudul: 'Bina AI Executive Summary',
       binaRoleBadge: 'AI HR Lead & Executive Interviewer',
       gesturDominanJudul: 'MediaPipe Dominant Gesture Analysis',

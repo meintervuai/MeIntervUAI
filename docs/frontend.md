@@ -73,6 +73,10 @@ Pada modul telemetri visi real-time (`src/pages/simulasi/hooks/usePostureAnalysi
   - Merender overlay kerangka visual langsung di atas elemen canvas Picture-in-Picture (PiP): kontur wajah cyan, mata biru, sambungan bahu emerald, dan landmark tangan amber.
 - **Pencegahan Notifikasi Berulang (Alert Debouncing)**:
   - Peringatan kartu visi AI (*Inline Vision Alert Card*) dilengkapi jeda waktu cooldown 35 detik agar tidak membanjiri transkrip kandidat.
+- **Perekaman Sampel Per Soal untuk Laporan (`onSampelTelemetri`)**:
+  - Hook mengirim 1 sampel per detik (kontak mata EMA, postur, tangan) hanya saat wajah terdeteksi dan kandidat sedang menjawab; tanpa wajah terdeteksi tidak ada sampel.
+  - `SimulasiWawancara` mengelompokkan sampel per indeks jawaban kandidat dan merata-ratanya saat sesi berakhir, lalu meneruskannya sebagai `kontakMataPerSoal` ke `adaptasiRiwayatChatKeEvaluasi`. Soal tanpa sampel bernilai `null` (tidak diukur), bukan estimasi.
+  - Rumus estimasi lama `75 + (index % 3) * 5` dan rata-rata cadangan 65 sudah dihapus dari `evaluasiData.ts`.
 
 ### FE-10: Arsitektur Video Room Dedicated & Laporan Evaluasi Wawancara (Scorecard)
 - **Komponen `VideoRoomDedicated.tsx`**:

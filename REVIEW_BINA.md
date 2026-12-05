@@ -5,9 +5,11 @@ Dibuat 2026-12-04 malam untuk memudahkan review sebelum push ke GitHub.
 
 ## Status
 
-- Branch: kerja lokal di `~/workspace/MeIntervUAI` (8 commit, belum push)
+- Branch: kerja lokal di `~/workspace/MeIntervUAI` (9 commit, belum push)
 - Test backend: **157 passed**, 2 deselected (test live lama yang butuh server
   `127.0.0.1:8609` + Supabase asli, tidak terkait perubahan ini)
+- Test frontend: `tsc --noEmit` lulus, `vite build` lulus, 17 asersi logika
+  telemetri lulus (`/tmp/telemetri-test/cek.js`, sekali pakai di `/tmp`)
 - Semua testing offline: API key LLM tidak dipakai/disimpan
 
 ## Daftar Commit
@@ -22,6 +24,7 @@ Dibuat 2026-12-04 malam untuk memudahkan review sebelum push ke GitHub.
 | `417c00c` | Hasil analisis CV disesuaikan dengan isi CV yang sebenarnya |
 | `5cfa353` | Nama praktisi HR sungguhan tidak ditampilkan, semua atas nama Bina |
 | `2306c16` | Verifikasi keaslian seluruh data CV saat analisis |
+| `1b785ec` | Kontak mata per soal dari telemetri MediaPipe asli (lihat bagian 5) |
 
 ## Yang Berubah, Per Area
 
@@ -101,13 +104,39 @@ Demo interaktif (script sekali pakai di `/tmp`, bukan bagian repo):
 
 ## Sisa Pekerjaan yang Diketahui (belum dikerjakan)
 
-1. **Telemetri MediaPipe ke laporan video**: angka kontak mata per soal di
-   laporan mode video masih estimasi dari alur lama; telemetri kamera asli
-   dari sesi belum disambungkan ke laporan.
-2. **Verifikasi kampus ke sumber resmi**: pemeriksaan keaslian data CV saat
+1. **Verifikasi kampus ke sumber resmi**: pemeriksaan keaslian data CV saat
    ini deterministik dari pola dan konsistensi internal; belum terhubung ke
    PDDikti atau basis data resmi lain.
-3. **Push ke GitHub**: menunggu persetujuan eksplisit.
+2. **Push ke GitHub**: menunggu persetujuan eksplisit.
+
+## 5. Telemetri MediaPipe ke laporan video (selesai, commit `1b785ec`)
+
+Masalah lama: kontak mata per soal di laporan mode video memakai rumus
+estimasi `75 + (index % 3) * 5` (hasilnya 75/80/85 berulang) dan rata-rata
+cadangan 65 bila tidak ada data, tanpa pernah melihat kamera.
+
+Sekarang:
+- `usePostureAnalysis` mengirim 1 sampel per detik hanya saat wajah
+  terdeteksi dan kandidat sedang menjawab (`onSampelTelemetri`).
+- `SimulasiWawancara` merekam sampel per soal (indeks jawaban kandidat)
+  dan merata-ratanya saat sesi berakhir; soal tanpa sampel bernilai null.
+- `adaptasiRiwayatChatKeEvaluasi(riwayat, bahasa, mode, kontakMataPerSoal)`
+  memakai angka itu apa adanya; rumus estimasi dihapus.
+- `hitungMetrikTelemetri`: rata-rata hanya dari soal terukur; video tanpa
+  telemetri mendapat pilar Bahasa Tubuh "Tidak diukur" (ID/EN) dan skor
+  keseluruhan memakai rata-rata substansi saja, supaya kandidat tidak
+  dihukum karena kameranya mati. Catatan laporan menyatakan terus terang
+  bahwa bahasa tubuh tidak dinilai pada sesi itu.
+- Laporan yang dibuka ulang memakai daftar soal tersimpan
+  (`daftarPertanyaanTersimpan`), jadi angka nyata tidak tertimpa estimasi
+  saat laporan dihitung ulang dari chat.
+- Badge kontak mata per soal disembunyikan bila soal itu tidak terukur.
+
+Batasan yang masih ada: daftar contoh bawaan (`getDaftarPertanyaanEvaluasiDefault`,
+hanya tampil bila tidak ada riwayat chat sama sekali) masih memakai angka
+contoh 84/78/85/72 beserta koreksi postur contoh, karena itu data demo
+fiktif, bukan sesi pengguna. Bila laporan kosong itu dibuka, angkanya
+adalah angka contoh, bukan hasil pengukuran sesi.
 
 ## File yang Berubah (20 file, +2144 / -125)
 

@@ -10,6 +10,7 @@ import React, { useState, useEffect } from 'react';
 import { useBahasa } from '../../../i18n';
 import { PesanChat } from './types';
 import { usePostureAnalysis } from '../hooks/usePostureAnalysis';
+import type { TelemetriSampel } from './evaluasi/evaluasiTypes';
 import {
   Volume2,
   VolumeX,
@@ -36,6 +37,9 @@ interface PropertiVideoRoom {
   onPutarAudio: (url?: string) => void;
   ujungChatRef: React.RefObject<HTMLDivElement>;
   onTambahPesan?: (pesan: PesanChat) => void;
+  // Sampel telemetri MediaPipe nyata saat kandidat menjawab, diteruskan
+  // ke parent untuk direkam per soal dan dipakai laporan evaluasi.
+  onSampelTelemetri?: (sampel: TelemetriSampel) => void;
 }
 
 export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
@@ -53,6 +57,7 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
   onHentikanMerekam,
   onPutarAudio,
   ujungChatRef,
+  onSampelTelemetri,
 }) => {
   const { t } = useBahasa();
   const [daftarPesanLokal, setDaftarPesanLokal] = useState<PesanChat[]>(daftarPesan);
@@ -73,6 +78,7 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
   const { videoRef, canvasRef, telemetri, mulaiKamera, hentikanKamera } =
     usePostureAnalysis({
       sedangBicara: sedangMerekam,
+      onSampelTelemetri,
     });
 
   // Sinkronisasi Reaktif HUD Peringatan Mengambang dengan State Telemetri Riil

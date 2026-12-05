@@ -12,6 +12,7 @@ import {
   HandLandmarker,
   DrawingUtils,
 } from '@mediapipe/tasks-vision';
+import type { TelemetriSampel } from '../komponen/evaluasi/evaluasiTypes';
 
 export interface PostureTelemetry {
   kontakMataPersen: number;
@@ -31,9 +32,13 @@ export interface PostureAlertEvent {
 interface UsePostureAnalysisProps {
   sedangBicara: boolean;
   onTriggerAlert?: (alert: PostureAlertEvent) => void;
+  // Dipanggil paling sering 1x per detik, hanya saat wajah terdeteksi
+  // dan kandidat sedang menjawab. Inilah satu-satunya sumber angka
+  // kontak mata per soal di laporan evaluasi.
+  onSampelTelemetri?: (sampel: TelemetriSampel) => void;
 }
 
-export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert }: UsePostureAnalysisProps) => {
+export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelemetri }: UsePostureAnalysisProps) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -55,6 +60,13 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert }: UsePostureA
 
   // EMA & Persistence State Refs
   const smoothedEyeContactRef = useRef<number>(92);
+  const onSampelTelemetriRef = useRef(onSampelTelemetri);
+  const terakhirEmitSampelRef = useRef<number>(0);
+
+  // Simpan callback terbaru tanpa me-restart loop inferensi.
+  useEffect(() => {
+    onSampelTelemetriRef.current = onSampelTelemetri;
+  }, [onSampelTelemetri]);
   const touchFaceFrameCountRef = useRef<number>(0);
   const blockCameraFrameCountRef = useRef<number>(0);
   const inappropriateGestureFrameCountRef = useRef<number>(0);
@@ -445,6 +457,25 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert }: UsePostureA
             smoothedEyeContactRef.current = Math.round(
               0.90 * smoothedEyeContactRef.current + 0.10 * rawEyeScore
             );
+
+            // Rekam sampel telemetri nyata untuk laporan per soal: hanya
+            // saat wajah benar-benar terdeteksi dan kandidat sedang
+            // menjawab, dibatasi 1 sampel per detik agar tidak membanjiri
+            // parent. Tanpa wajah terdeteksi tidak ada sampel, dan tanpa
+            // sampel laporan menampilkan "tidak diukur", bukan angka.
+            const sekarangEmit = Date.now();
+            if (
+              faceDetected &&
+              sedangBicara &&
+              sekarangEmit - terakhirEmitSampelRef.current >= 1000
+            ) {
+              terakhirEmitSampelRef.current = sekarangEmit;
+              onSampelTelemetriRef.current?.({
+                kontakMataPersen: smoothedEyeContactRef.current,
+                postur: currentPostur,
+                tangan: currentTangan,
+              });
+            }
 
             // Debounce Trigger Alert HUD di Kanan Atas Video (Respons Cepat: >= 3 frame / ~140ms, Cooldown 6 Detik)
             const sekarang = Date.now();

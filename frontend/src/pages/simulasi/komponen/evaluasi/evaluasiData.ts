@@ -1,6 +1,6 @@
 // evaluasiData.ts - Generator & Data Evaluasi Realistis Senior Accounting & Financial Controller
 import { PesanChat } from '../types';
-import { EvaluasiPertanyaanItem, SkorTelemetriInput } from './evaluasiTypes';
+import { EvaluasiPertanyaanItem, KontakMataPerSoal, SkorTelemetriInput } from './evaluasiTypes';
 
 export function getDaftarPertanyaanEvaluasiDefault(bahasa: 'id' | 'en' = 'id'): EvaluasiPertanyaanItem[] {
   if (bahasa === 'en') {
@@ -335,12 +335,21 @@ export function hitungMetrikTelemetri(
 
   const modeNorm = normalisasiModeEvaluasi(mode);
 
-  // Kontak mata hanya ada di mode video; mode teks dan suara tidak
-  // mengarang angka kontak mata.
-  const totalKontakMata = daftarSoal.reduce((acc, q) => acc + q.kontakMataPersen, 0);
-  const avgKontakMata = modeNorm === 'video'
-    ? (daftarSoal.length > 0 ? Math.round(totalKontakMata / daftarSoal.length) : 65)
-    : 0;
+  // Kontak mata hanya ada di mode video, dan hanya dari sampel MediaPipe
+  // nyata. Soal yang kontakMataPersen-nya null (tidak ada sampel terekam)
+  // tidak ikut dihitung; kalau tidak satu pun soal terukur, rata-ratanya
+  // 0 yang berarti "tidak diukur", bukan nilai jelek. Angka cadangan 65
+  // dari alur lama sudah dihapus.
+  const nilaiTerukur = daftarSoal
+    .map((q) => q.kontakMataPersen)
+    .filter((v): v is number => typeof v === 'number' && v > 0);
+  // Rata-rata tersimpan (misalnya dari riwayat sesi) juga bukti telemetri
+  // nyata, untuk kasus laporan dibuka ulang tanpa daftar soal tersimpan.
+  const adaTelemetriNyata = modeNorm === 'video'
+    && (nilaiTerukur.length > 0 || (inputKandidat?.kontakMataRataRata ?? 0) > 0);
+  const avgKontakMata = nilaiTerukur.length > 0
+    ? Math.round(nilaiTerukur.reduce((acc, v) => acc + v, 0) / nilaiTerukur.length)
+    : (inputKandidat?.kontakMataRataRata ?? 0);
 
   // Evaluasi pilar disesuaikan dengan rerata skor riil jika tidak diinput manual
   const carScore = inputKandidat?.metodeCar ?? Math.min(100, Math.max(0, avgSkor - 4));
@@ -349,10 +358,13 @@ export function hitungMetrikTelemetri(
 
   // Pilar keempat mengikuti mode: video = bahasa tubuh dari telemetri,
   // suara = artikulasi vokal dari transkrip ucapan, teks = kepemimpinan
-  // dari isi jawaban tertulis.
-  const posturDefault = avgSkor < 45 ? Math.min(avgKontakMata, 58) : avgKontakMata;
+  // dari isi jawaban tertulis. Video tanpa satu pun sampel nyata tidak
+  // mendapat skor dimensi (0 = tidak diukur) dan tidak memotong skor
+  // keseluruhan, sama seperti mode teks yang tidak menilai bahasa tubuh.
+  const rataRataTersimpan = inputKandidat?.kontakMataRataRata ?? 0;
+  const dimensiVideo = rataRataTersimpan > 0 ? rataRataTersimpan : avgKontakMata;
   const dimensiModeScore = modeNorm === 'video'
-    ? (inputKandidat?.kontakMataRataRata ?? posturDefault)
+    ? (adaTelemetriNyata ? dimensiVideo : 0)
     : modeNorm === 'suara'
     ? hitungSkorArtikulasiVokal(daftarSoal)
     : hitungSkorKepemimpinanTeks(daftarSoal, avgSkor);
@@ -360,7 +372,9 @@ export function hitungMetrikTelemetri(
 
   // Bobot skor keseluruhan per mode: teks murni rata-rata substansi jawaban,
   // suara dan video mencampurkan dimensi khas modenya sebesar 15%.
-  const skorKeseluruhanHitung = modeNorm === 'teks'
+  // Video tanpa telemetri memakai rata-rata substansi saja, supaya kandidat
+  // tidak dihukum karena kameranya tidak aktif.
+  const skorKeseluruhanHitung = modeNorm === 'teks' || (modeNorm === 'video' && !adaTelemetriNyata)
     ? avgSkor
     : Math.round(avgSkor * 0.85 + posturScore * 0.15);
   // Aturan nol: jika seluruh jawaban gagal (skor per soal <= 5, misalnya
@@ -383,6 +397,8 @@ export function hitungMetrikTelemetri(
         : `Artikulasi vokal dinilai dari transkrip ucapan selama sesi, dengan skor ${posturScore}%. Pertahankan kejelasan lafal dan tempo bicara yang teratur.`)
       : modeNorm === 'teks'
       ? 'Mode teks tidak menilai postur, kontak mata, atau bahasa tubuh. Penilaian difokuskan pada substansi dan kejelasan jawaban tertulis Anda.'
+      : modeNorm === 'video' && !adaTelemetriNyata
+      ? 'Bahasa tubuh tidak dinilai pada sesi ini karena tidak ada telemetri kamera MediaPipe yang terekam selama jawaban berlangsung. Nyalakan kamera dan jawab sambil kamera aktif agar Bina dapat menilai kontak mata Anda.'
       : avgSkor < 50
       ? 'Fokus pandangan dan postur tubuh perlu diperbaiki. Usahakan duduk tegak dan hindari menyentuh wajah saat berbicara.'
       : `Kontak mata rata-rata ${avgKontakMata}%. Postur tubuh umumnya stabil dan terkendali selama menjawab pertanyaan.`
@@ -519,14 +535,15 @@ function bersihkanPertanyaanKey(teks: string): string {
 export function adaptasiRiwayatChatKeEvaluasi(
   riwayatChat?: PesanChat[],
   bahasa: 'id' | 'en' = 'id',
-  mode: string = 'teks'
+  mode: string = 'teks',
+  kontakMataPerSoal?: KontakMataPerSoal
 ): EvaluasiPertanyaanItem[] {
   const modeNorm = normalisasiModeEvaluasi(mode);
   const defaultList = getDaftarPertanyaanEvaluasiDefault(bahasa).map(item => ({
     ...item,
     // Koreksi postur MediaPipe dan kontak mata hanya bermakna di mode video.
     koreksiPosturMediaPipe: modeNorm === 'video' ? item.koreksiPosturMediaPipe : [],
-    kontakMataPersen: modeNorm === 'video' ? item.kontakMataPersen : 0,
+    kontakMataPersen: modeNorm === 'video' ? item.kontakMataPersen : null,
     durasiAudioDetik: modeNorm === 'teks' ? 0 : item.durasiAudioDetik,
     contohJawabanKonkret: buatContohJawabanKonkret(item.pertanyaan, bahasa),
   }));
@@ -811,11 +828,14 @@ export function adaptasiRiwayatChatKeEvaluasi(
         }
       }
 
-      // Kontak mata hanya bermakna di mode video; di mode lain nilainya 0
-      // dan tidak ditampilkan, bukan angka karangan.
-      const dinamisKontakMata = modeNorm === 'video'
-        ? Math.min(92, Math.max(68, Math.round(75 + (index % 3) * 5)))
-        : 0;
+      // Kontak mata per soal hanya dari sampel MediaPipe nyata yang
+      // direkam saat kandidat menjawab soal itu (parameter
+      // kontakMataPerSoal, rata-rata sampel per soal). Tanpa sampel,
+      // nilainya null (tidak diukur). Rumus estimasi lama
+      // 75 + (index % 3) * 5 sudah dihapus: rumus itu menghasilkan
+      // 75/80/85 berulang tanpa pernah melihat kamera.
+      const sampelSoal = modeNorm === 'video' ? kontakMataPerSoal?.[index] : undefined;
+      const dinamisKontakMata = sampelSoal?.kontakMataPersen ?? null;
 
       return {
         id: `eval_chat_${index + 1}`,
@@ -823,6 +843,7 @@ export function adaptasiRiwayatChatKeEvaluasi(
         pertanyaan: ptj.pertanyaan,
         skor: dinamisSkor,
         kontakMataPersen: dinamisKontakMata,
+        jumlahSampelKontakMata: sampelSoal?.jumlahSampel ?? 0,
         jawabanKandidat: ptj.jawaban,
         durasiAudioDetik: modeNorm === 'teks' ? 0 : Math.max(10, Math.round(kataKandidat * 0.45)),
         kekuatanCAR: kekuatan,

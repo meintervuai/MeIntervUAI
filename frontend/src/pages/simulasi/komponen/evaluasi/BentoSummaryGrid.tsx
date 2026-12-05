@@ -41,6 +41,13 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
   const isVideo = modeSimulasi === 'video';
   const isSuara = modeSimulasi === 'suara';
 
+  // Di mode video, bahasaTubuh 0 berarti tidak ada telemetri yang
+  // terukur (kontak mata nyata tidak pernah di bawah 30), bukan nilai
+  // jelek. Pilar itu ditampilkan sebagai "Tidak diukur" dan tidak ikut
+  // menarik rata-rata 4 pilar ke bawah.
+  const bahasaTubuhTerukur = !(isVideo && bahasaTubuh === 0);
+  const jumlahPilarTerukur = bahasaTubuhTerukur ? 4 : 3;
+
   const pilarList = [
     {
       id: 'car',
@@ -125,6 +132,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
         <div className="space-y-3.5 my-auto">
           {pilarList.map((pilar) => {
             const Icon = pilar.icon;
+            const tampilkanSkor = pilar.id !== 'mediapipe' || bahasaTubuhTerukur;
             return (
               <div key={pilar.id} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
@@ -133,7 +141,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
                     <span>{pilar.nama}</span>
                   </div>
                   <span className="font-extrabold text-stone-900 font-mono">
-                    {pilar.skor}%
+                    {tampilkanSkor ? `${pilar.skor}%` : dict.bento.pilarTidakDiukur}
                   </span>
                 </div>
 
@@ -141,7 +149,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
                 <div className="w-full h-2 rounded-full bg-stone-100 overflow-hidden">
                   <div
                     className={`h-full rounded-full ${pilar.barWarna} transition-all duration-700 ease-out`}
-                    style={{ width: `${pilar.skor}%` }}
+                    style={{ width: `${tampilkanSkor ? pilar.skor : 0}%` }}
                   />
                 </div>
 
@@ -154,9 +162,9 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
         </div>
 
         <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-600">
-          <span>Rata-rata 4 Pilar:</span>
+          <span>Rata-rata {jumlahPilarTerukur} Pilar Terukur:</span>
           <span className="font-extrabold text-stone-900 font-mono">
-            {Math.round((metodeCar + komunikasi + penguasaanTeknis + bahasaTubuh) / 4)}%
+            {Math.round((metodeCar + komunikasi + penguasaanTeknis + bahasaTubuh) / jumlahPilarTerukur)}%
           </span>
         </div>
       </div>
