@@ -242,4 +242,4 @@ def test_stress_fallback_kandidat_jika_cv_kosong():
         })
         assert res.status_code == 200
         data = res.json()
-        assert "Halo Kandidat!" in data["pesan_awal"]["teks"]
+        assert "Halo Kandidat," in data["pesan_awal"]["teks"]

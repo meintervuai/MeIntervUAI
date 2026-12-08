@@ -8,6 +8,7 @@ from typing import Optional, Dict, Any, List
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 from app.services.supabase_service import get_supabase_client, buat_id_terstruktur
+from app.services.bina_service import verifikasi_keaslian_data_cv
 
 router = APIRouter(prefix="/api/cv", tags=["CV ATS"])
 
@@ -153,6 +154,27 @@ async def analisis_skor_ats(data: PermintaanAnalisisCV):
         # Kumpulkan deskripsi pengalaman
         daftar_deskripsi = [p.get("deskripsi", "") for p in pengalaman] + [p.get("deskripsi", "") for p in proyek]
         teks_pengalaman = " ".join(daftar_deskripsi)
+
+        # Normalisasi nama keahlian: item CV bisa berbentuk dict
+        # {"nama_keahlian": "..."} atau string polos. Tanpa normalisasi ini,
+        # nama keahlian tampil sebagai dict mentah di hasil analisis.
+        daftar_nama_keahlian = []
+        for k in keahlian:
+            if isinstance(k, dict):
+                nama_k = str(k.get("nama_keahlian", "")).strip()
+            else:
+                nama_k = str(k).strip()
+            if nama_k:
+                daftar_nama_keahlian.append(nama_k)
+
+        # Teks utuh CV untuk pencocokan kata kunci yang nyata (bukan pool tetap)
+        teks_cv_penuh = " ".join([
+            ringkasan,
+            teks_pengalaman,
+            " ".join(daftar_nama_keahlian),
+            " ".join(str(p.get("tech_stack", "")) for p in proyek if isinstance(p, dict)),
+            " ".join(str(p.get("posisi", "")) for p in pengalaman if isinstance(p, dict)),
+        ]).lower()
         
         import re
         total_poin = max(len(daftar_deskripsi), 1)
@@ -186,19 +208,33 @@ async def analisis_skor_ats(data: PermintaanAnalisisCV):
         slop_terdeteksi = [sl for sl in kata_slop if sl in teks_pengalaman.lower() or sl in ringkasan.lower()]
         skor_anti_slop = max(100 - (len(slop_terdeteksi) * 20), 45)
 
-        # Primitive 4: Relevansi Role Impian (Apri Rokhyadi)
-        skor_relevansi = 55
-        if len(keahlian) >= 3:
-            skor_relevansi += 20
+        # Primitive 4: Relevansi Role Impian (Apri Rokhyadi), dihitung dari
+        # kata kunci industri yang BENAR-BENAR ditemukan di teks CV kandidat
+        keywords_pool_by_role = {
+            "accounting": (["Financial Reporting", "Tax Compliance", "Budgeting", "SAP"], ["IFRS", "Cost Reduction", "Cash Flow Forecasting"]),
+            "keuangan": (["Financial Reporting", "Tax Compliance", "Budgeting", "SAP"], ["IFRS", "Cost Reduction", "Cash Flow Forecasting"]),
+            "frontend": (["React", "TypeScript", "Tailwind CSS", "REST API"], ["Performance Optimization", "State Management", "Unit Testing"]),
+            "backend": (["Python", "FastAPI", "PostgreSQL", "Docker"], ["Microservices", "Redis Caching", "CI/CD Pipeline"]),
+            "umum": (["Komunikasi Tim", "Manajemen Proyek", "Penyelesaian Masalah"], ["Analisis Data", "Efisiensi Operasional", "Strategi Eksekusi"]),
+        }
+        target_lower = role_target.lower()
+        role_key = next((k for k in keywords_pool_by_role if k in target_lower), "umum")
+        pool_awal, pool_tambahan = keywords_pool_by_role[role_key]
+        semua_kata_kunci = pool_awal + pool_tambahan
+        kw_terdeteksi = [kw for kw in semua_kata_kunci if kw.lower() in teks_cv_penuh]
+        kw_hilang = [kw for kw in semua_kata_kunci if kw.lower() not in teks_cv_penuh]
+        rasio_kw = len(kw_terdeteksi) / max(len(semua_kata_kunci), 1)
+
+        skor_relevansi = 40 + int(rasio_kw * 40)
         if len(pengalaman) > 0 or len(proyek) > 0:
             skor_relevansi += 20
-        skor_relevansi = min(skor_relevansi, 98)
+        skor_relevansi = min(skor_relevansi, 100)
 
         # Primitive 5: Kesiapan Validasi Wawancara (Yova Beltz & Ridha Poetri)
         skor_interview = 60
         if len(proyek) > 0:
             skor_interview += 20
-        if poin_dengan_angka > 0 and len(keahlian) >= 3:
+        if poin_dengan_angka > 0 and len(daftar_nama_keahlian) >= 3:
             skor_interview += 15
         skor_interview = min(skor_interview, 95)
 
@@ -229,28 +265,38 @@ async def analisis_skor_ats(data: PermintaanAnalisisCV):
         else:
             poin_perbaikan.append("Lengkapi deskripsi projek atau portofolio untuk menghindari resiko dicecar saat wawancara.")
 
-        # Ekstraksi Kata Kunci Terdeteksi vs Hilang Sesuai Role
-        keywords_pool_by_role = {
-            "accounting": (["Financial Reporting", "Tax Compliance", "Budgeting", "SAP"], ["IFRS", "Cost Reduction", "Cash Flow Forecasting"]),
-            "keuangan": (["Financial Reporting", "Tax Compliance", "Budgeting", "SAP"], ["IFRS", "Cost Reduction", "Cash Flow Forecasting"]),
-            "frontend": (["React", "TypeScript", "Tailwind CSS", "REST API"], ["Performance Optimization", "State Management", "Unit Testing"]),
-            "backend": (["Python", "FastAPI", "PostgreSQL", "Docker"], ["Microservices", "Redis Caching", "CI/CD Pipeline"]),
-            "umum": (["Komunikasi Tim", "Manajemen Proyek", "Penyelesaian Masalah"], ["Analisis Data", "Efisiensi Operasional", "Strategi Eksekusi"]),
-        }
-        
-        target_lower = role_target.lower()
-        role_key = next((k for k in keywords_pool_by_role if k in target_lower), "umum")
-        kw_terdeteksi, kw_hilang = keywords_pool_by_role[role_key]
+        # Verifikasi keaslian seluruh data CV (kampus, perusahaan, IPK,
+        # garis waktu, kontak): temuan kuat masuk sebagai perbaikan wajib
+        verifikasi_keaslian = verifikasi_keaslian_data_cv(konten)
+        for t in verifikasi_keaslian["temuan"]:
+            if t["tingkat"] == "kuat":
+                poin_perbaikan.append(f"Keaslian data: {t['pesan']}")
+        if verifikasi_keaslian["status_keaslian"] == "Konsisten":
+            poin_positif.append("Seluruh data CV Anda lolos pemeriksaan konsistensi dan keaslian dasar Bina.")
 
-        # Temukan kalimat pengalaman pertama untuk Before vs After
-        kalimat_asli = daftar_deskripsi[0] if daftar_deskripsi else "Bertanggung jawab mengelola operasional harian tim."
+        # Before vs After diambil dari kalimat NYATA kandidat; angka hasil
+        # tidak pernah dikarang. Jika kalimat asli belum memiliki metrik,
+        # bagian hasil ditandai sebagai tempat yang wajib diisi kandidat
+        # dengan angka nyatanya sendiri.
+        deskripsi_pertama = next((d.strip() for d in daftar_deskripsi if d and d.strip()), "")
+        if deskripsi_pertama:
+            kalimat_asli = deskripsi_pertama.split(". ")[0].strip()
+            if not kalimat_asli.endswith("."):
+                kalimat_asli += "."
+            if re.search(r'\d+%|\b\d+\b', kalimat_asli):
+                kalimat_sesudah = kalimat_asli
+            else:
+                kalimat_sesudah = kalimat_asli.rstrip(".") + " [tambahkan hasil terukur Anda di sini: persentase, nominal, atau durasi nyata dari pekerjaan ini]."
+        else:
+            kalimat_asli = "(Belum ada deskripsi pengalaman kerja yang dapat ditulis ulang.)"
+            kalimat_sesudah = "(Isi deskripsi pengalaman kerja terlebih dahulu, lalu gunakan pola: kata kerja aktif + tugas utama + hasil terukur.)"
         ai_rewrite = {
             "sebelum": kalimat_asli,
-            "sesudah": f"Mengoptimasi alur kerja operasional tim, berhasil memangkas waktu penyelesaian hingga 20% serta meningkatkan akurasi laporan sebesar 15%."
+            "sesudah": kalimat_sesudah
         }
 
         # Prediksi Pertanyaan Jebakan Wawancara Berdasarkan Kelemahan CV
-        keahlian_utama = keahlian[0] if len(keahlian) > 0 else role_target
+        keahlian_utama = daftar_nama_keahlian[0] if daftar_nama_keahlian else role_target
         pertanyaan_jebakan = f"Di CV Anda menyebut menguasai {keahlian_utama}. Bisakah jelaskan satu studi kasus tersulit saat implementasi alat tersebut dan bagaimana Anda mengatasinya?"
 
         rekomendasi = {
@@ -262,7 +308,7 @@ async def analisis_skor_ats(data: PermintaanAnalisisCV):
             "kriteria_jev": {
                 "skimmability": {
                     "skor": skor_skimmability,
-                    "keterangan": "Estimasi waktu skimming HR: ~7.2 detik. Struktur tajuk linear dan kontak lengkap di bagian atas."
+                    "keterangan": f"Nama dan kontak {'lengkap' if data_kontak.get('nama_lengkap') and (data_kontak.get('email') or data_kontak.get('telepon')) else 'belum lengkap'}, ringkasan profil {'sudah terisi' if len(ringkasan.strip()) >= 30 else 'belum terisi memadai'}, dan {'sudah ada' if len(pengalaman) > 0 else 'belum ada'} riwayat pengalaman kerja di bagian utama CV."
                 },
                 "formula_xyz": {
                     "skor": skor_formula_xyz,
@@ -274,7 +320,7 @@ async def analisis_skor_ats(data: PermintaanAnalisisCV):
                 },
                 "relevansi_role": {
                     "skor": skor_relevansi,
-                    "keterangan": f"Kecocokan pengalaman dan keahlian teknis dengan target posisi '{role_target}'."
+                    "keterangan": f"{len(kw_terdeteksi)} dari {len(semua_kata_kunci)} kata kunci industri untuk posisi '{role_target}' benar-benar ditemukan di CV Anda."
                 },
                 "validasi_interview": {
                     "skor": skor_interview,
@@ -294,7 +340,7 @@ async def analisis_skor_ats(data: PermintaanAnalisisCV):
                 "eza_hazami": {
                     "status": "Lulus Standar" if skor_skimmability >= 75 else "Perlu Revisi",
                     "kontak_lengkap": bool(data_kontak.get("nama_lengkap") and data_kontak.get("email")),
-                    "portofolio_aktif": len(proyek) > 0,
+                    "portofolio_aktif": bool(data_kontak.get("linkedin") or data_kontak.get("github") or data_kontak.get("portofolio") or len(proyek) > 0),
                     "catatan": "Pastikan pencapaian utama ada di 2 baris teratas & pastikan tautan portofolio tidak terkunci publik."
                 },
                 "yova_ridha": {
@@ -309,7 +355,8 @@ async def analisis_skor_ats(data: PermintaanAnalisisCV):
             },
             "poin_positif": poin_positif,
             "poin_perbaikan": poin_perbaikan,
-            "pertanyaan_jebakan": pertanyaan_jebakan
+            "pertanyaan_jebakan": pertanyaan_jebakan,
+            "verifikasi_keaslian": verifikasi_keaslian
         }
 
         # 4. Potong Saldo Token

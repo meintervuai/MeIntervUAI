@@ -3,6 +3,7 @@
 # Mengadopsi Riset Praktisi HR & Karakter Resmi AI Bina (Head of Talent Acquisition & Lead Career Evaluator).
 # Mode Teks & Mode Suara (Full Interactive Audio Mode dengan Edge-TTS Microsoft Neural 'id-ID-ArdiNeural' & Whisper Groq).
 
+import asyncio
 import time
 import os
 import json
@@ -15,6 +16,9 @@ from app.services.supabase_service import get_supabase_client, buat_id_terstrukt
 from app.services.bina_service import (
     hasilkan_respon_bina,
     evaluasi_biner_relevansi_kerja,
+    deteksi_jawaban_ngasal,
+    deteksi_minta_ulang_atau_bingung,
+    ekstraksi_ringkasan_cv_untuk_bina,
     bangun_sapaan_awal_bina,
     analisis_cv_4pilar,
     buat_pertanyaan_fase,
@@ -104,6 +108,7 @@ class PermintaanKirimJawaban(BaseModel):
     target_role: str
     jawaban_kandidat: str
     riwayat_chat: List[Dict[str, Any]]
+    mode: Optional[str] = "teks" # teks (mode suara/video memakai /suara/proses)
 
 class PermintaanTTS(BaseModel):
     teks: str
@@ -318,14 +323,7 @@ async def tangani_jawaban_chat(data: PermintaanKirimJawaban):
             pertanyaan_terakhir = msg.get("teks", "")
             break
 
-    # 3. Evaluasi Relevansi Kerja (Biner Universal)
-    is_relevan = evaluasi_biner_relevansi_kerja(
-        jawaban=data.jawaban_kandidat,
-        target_role=data.target_role,
-        pertanyaan_terakhir=pertanyaan_terakhir
-    )
-
-    # 4. Ambil data CV kandidat untuk grounding respon Bina
+    # 3. Ambil data CV kandidat terlebih dahulu untuk verifikasi silang & grounding
     sb = get_supabase_client()
     konten_cv = {}
     try:
@@ -335,13 +333,38 @@ async def tangani_jawaban_chat(data: PermintaanKirimJawaban):
     except Exception as ecv:
         print("[Simulasi Jawab] Info: Data CV tidak ditemukan / offline:", ecv)
 
-    # 5. Dialog Utama Adaptif Bina (Memanggil bina_service)
-    teks_balasan = hasilkan_respon_bina(
+    # 4. Gerbang Ngasal Deterministik dijalankan SEBELUM evaluator LLM (benar-benar 0 panggilan LLM)
+    mode_aktif = normalisasi_mode_simulasi(data.mode)
+    is_minta_ulang = deteksi_minta_ulang_atau_bingung(data.jawaban_kandidat)
+    deteksi_ngasal = None if is_minta_ulang else deteksi_jawaban_ngasal(
+        data.jawaban_kandidat,
+        pertanyaan_terakhir=pertanyaan_terakhir,
+        ringkasan_cv=ekstraksi_ringkasan_cv_untuk_bina(konten_cv, data.target_role),
+        target_role=data.target_role,
+        riwayat_chat=data.riwayat_chat,
+        cv_data=konten_cv,
+        mode=mode_aktif,
+    )
+    kategori_guardrail = f"NGASAL_{deteksi_ngasal['kategori']}" if deteksi_ngasal else "NORMAL"
+
+    # 5. Evaluasi Relevansi Kerja (hanya dipanggil jika lolos gerbang deterministik)
+    is_relevan = False if deteksi_ngasal else await asyncio.to_thread(
+        evaluasi_biner_relevansi_kerja,
+        jawaban=data.jawaban_kandidat,
+        target_role=data.target_role,
+        pertanyaan_terakhir=pertanyaan_terakhir,
+    )
+
+    # 6. Dialog Utama Adaptif Bina (non-blocking thread pool, tanpa hitung ulang ngasal)
+    teks_balasan = await asyncio.to_thread(
+        hasilkan_respon_bina,
         target_role=data.target_role,
         jawaban_kandidat=data.jawaban_kandidat,
         riwayat_chat=data.riwayat_chat,
         cv_data=konten_cv,
-        is_oot=not is_relevan
+        is_oot=not is_relevan,
+        mode=mode_aktif,
+        pra_deteksi_ngasal=deteksi_ngasal,
     )
 
     pesan_baru = {
@@ -355,6 +378,7 @@ async def tangani_jawaban_chat(data: PermintaanKirimJawaban):
 
     return {
         "status": "sukses",
+        "kategori_guardrail": kategori_guardrail,
         "pesan_pewawancara": pesan_baru
     }
 
@@ -365,7 +389,8 @@ async def proses_interaksi_suara(
     pengguna_id: str = Form(...),
     target_role: str = Form(...),
     live_transcript: str = Form(""),
-    riwayat_chat_json: str = Form("[]")
+    riwayat_chat_json: str = Form("[]"),
+    mode: str = Form("suara")
 ):
     """
     Mode Suara AI Interaktif (Voice Mode ala Gemini / GPT):
@@ -457,14 +482,30 @@ async def proses_interaksi_suara(
             pertanyaan_terakhir = msg.get("teks", "")
             break
 
-    # 4. Evaluasi Relevansi Kerja & Buat Respon Bina
-    is_relevan = evaluasi_biner_relevansi_kerja(
-        jawaban=teks_transkripsi_kandidat,
-        target_role=target_role,
-        pertanyaan_terakhir=pertanyaan_terakhir
-    )
+    # 3b. Pengecualian cek mikrofon ('tes'/'test'/'cek mic') pada mode suara/video (tanpa penalti)
+    if re.fullmatch(r"(tes+|test+|cek(\s+mic|\s+suara)?|check)[\s!?.]*", teks_transkripsi_kandidat.strip().lower()):
+        respon_mic = f"Suara Anda sudah terdengar jelas. Silakan lanjut menjawab pertanyaan saya: {pertanyaan_terakhir}"
+        try:
+            audio_bina = await sintesis_suara_bina_base64(respon_mic)
+        except Exception as ea:
+            print("TTS error on mic check:", ea)
+            audio_bina = ""
+        return {
+            "status": "sukses",
+            "transkripsi_kandidat": teks_transkripsi_kandidat,
+            "kategori_guardrail": "CEK_MIKROFON",
+            "pesan_pewawancara": {
+                "id": f"msg_{int(time.time()*1000)}",
+                "pengirim": "pewawancara",
+                "nama": "Bina",
+                "peran": "Head of Talent Acquisition",
+                "teks": respon_mic,
+                "audio_url": audio_bina,
+                "waktu": "Baru saja"
+            }
+        }
 
-    # Ambil data CV kandidat untuk grounding respon Bina di mode suara
+    # 4. Ambil data CV kandidat terlebih dahulu untuk verifikasi silang & grounding
     sb = get_supabase_client()
     konten_cv = {}
     try:
@@ -474,12 +515,36 @@ async def proses_interaksi_suara(
     except Exception as ecv:
         print("[Simulasi Suara] Info: Data CV tidak ditemukan / offline:", ecv)
 
-    teks_balasan = hasilkan_respon_bina(
+    # 4b. Gerbang Ngasal Deterministik SEBELUM evaluator LLM (benar-benar 0 panggilan LLM)
+    mode_suara_aktif = normalisasi_mode_simulasi(mode or "suara")
+    is_minta_ulang_suara = deteksi_minta_ulang_atau_bingung(teks_transkripsi_kandidat)
+    deteksi_ngasal_suara = None if is_minta_ulang_suara else deteksi_jawaban_ngasal(
+        teks_transkripsi_kandidat,
+        pertanyaan_terakhir=pertanyaan_terakhir,
+        ringkasan_cv=ekstraksi_ringkasan_cv_untuk_bina(konten_cv, target_role),
+        target_role=target_role,
+        riwayat_chat=riwayat_chat,
+        cv_data=konten_cv,
+        mode=mode_suara_aktif,
+    )
+    kategori_guardrail_suara = f"NGASAL_{deteksi_ngasal_suara['kategori']}" if deteksi_ngasal_suara else "NORMAL"
+
+    is_relevan = False if deteksi_ngasal_suara else await asyncio.to_thread(
+        evaluasi_biner_relevansi_kerja,
+        jawaban=teks_transkripsi_kandidat,
+        target_role=target_role,
+        pertanyaan_terakhir=pertanyaan_terakhir,
+    )
+
+    teks_balasan = await asyncio.to_thread(
+        hasilkan_respon_bina,
         target_role=target_role,
         jawaban_kandidat=teks_transkripsi_kandidat,
         riwayat_chat=riwayat_chat,
         cv_data=konten_cv,
-        is_oot=not is_relevan
+        is_oot=not is_relevan,
+        mode=mode_suara_aktif,
+        pra_deteksi_ngasal=deteksi_ngasal_suara,
     )
 
     # 5. Sintesis Suara Bina (Microsoft Neural Voice Ardi)
@@ -492,6 +557,7 @@ async def proses_interaksi_suara(
     return {
         "status": "sukses",
         "transkripsi_kandidat": teks_transkripsi_kandidat,
+        "kategori_guardrail": kategori_guardrail_suara,
         "pesan_pewawancara": {
             "id": f"msg_{int(time.time()*1000)}",
             "pengirim": "pewawancara",
@@ -541,6 +607,33 @@ def _simpan_histori_file(store: Dict[str, List[Dict[str, Any]]]) -> None:
 
 
 penyimpanan_histori_memori: Dict[str, List[Dict[str, Any]]] = _muat_histori_file()
+
+class HitungEvaluasiRequest(BaseModel):
+    target_role: str
+    mode_simulasi: Optional[str] = "teks"
+    riwayat_chat: List[Dict[str, Any]]
+    ringkasan_cv: Optional[str] = ""
+    telemetri: Optional[Dict[str, Any]] = None
+
+
+@router.post("/evaluasi/hitung")
+async def hitung_evaluasi_simulasi(payload: HitungEvaluasiRequest):
+    """
+    Sumber kebenaran tunggal backend untuk menghitung evaluasi 4 pilar + dimensi mode
+    (teks 85/15, suara 80/20, video 80/20, penalti peringatan & keseriusan video).
+    """
+    hasil = evaluasi_skor_wawancara_4pilar(
+        riwayat_chat=payload.riwayat_chat,
+        target_role=payload.target_role,
+        ringkasan_cv=payload.ringkasan_cv or "",
+        mode=payload.mode_simulasi or "teks",
+        telemetri=payload.telemetri,
+    )
+    return {
+        "status": "sukses",
+        "evaluasi": hasil,
+    }
+
 
 class SimpanEvaluasiRequest(BaseModel):
     pengguna_id: str
