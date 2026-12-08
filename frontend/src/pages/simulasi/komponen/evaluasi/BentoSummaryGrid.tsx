@@ -41,6 +41,13 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
   const isVideo = modeSimulasi === 'video';
   const isSuara = modeSimulasi === 'suara';
 
+  // Di mode video, bahasaTubuh 0 berarti tidak ada telemetri yang
+  // terukur (kontak mata nyata tidak pernah di bawah 30), bukan nilai
+  // jelek. Pilar itu ditampilkan sebagai "Tidak diukur" dan tidak ikut
+  // menarik rata-rata 4 pilar ke bawah.
+  const bahasaTubuhTerukur = !(isVideo && bahasaTubuh === 0);
+  const jumlahPilarTerukur = bahasaTubuhTerukur ? 4 : 3;
+
   const pilarList = [
     {
       id: 'car',
@@ -78,17 +85,17 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
       : isSuara
       ? {
           id: 'artikulasi_vokal',
-          nama: 'Artikulasi & Pacing Vokal',
-          skor: bahasaTubuh || 78,
-          desc: 'Kejelasan lafal suara, kelancaran tempo bicara, dan ketegasan intonasi vokal',
+          nama: dict.bento.pilarArtikulasiVokal,
+          skor: bahasaTubuh,
+          desc: dict.bento.pilarArtikulasiVokalDesc,
           icon: Volume2,
           barWarna: 'bg-orange-600',
         }
       : {
           id: 'kepemimpinan',
-          nama: 'Kepemimpinan & Tata Kelola',
-          skor: bahasaTubuh || 75,
-          desc: 'Akuntabilitas pengambilan keputusan dan integritas tata kelola',
+          nama: dict.bento.pilarKepemimpinan,
+          skor: bahasaTubuh,
+          desc: dict.bento.pilarKepemimpinanDesc,
           icon: ShieldCheck,
           barWarna: 'bg-orange-600',
         },
@@ -116,13 +123,14 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
             </h3>
           </div>
           <span className="text-[11px] font-semibold text-stone-600">
-            Standar HR Lead
+            {dict.bento.standarBadge}
           </span>
         </div>
 
         <div className="space-y-3.5 my-auto">
           {pilarList.map((pilar) => {
             const Icon = pilar.icon;
+            const tampilkanSkor = pilar.id !== 'mediapipe' || bahasaTubuhTerukur;
             return (
               <div key={pilar.id} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
@@ -131,7 +139,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
                     <span>{pilar.nama}</span>
                   </div>
                   <span className="font-extrabold text-stone-900 font-mono">
-                    {pilar.skor}%
+                    {tampilkanSkor ? `${pilar.skor}%` : dict.bento.pilarTidakDiukur}
                   </span>
                 </div>
 
@@ -139,7 +147,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
                 <div className="w-full h-2 rounded-full bg-stone-100 overflow-hidden">
                   <div
                     className={`h-full rounded-full ${pilar.barWarna} transition-all duration-700 ease-out`}
-                    style={{ width: `${pilar.skor}%` }}
+                    style={{ width: `${tampilkanSkor ? pilar.skor : 0}%` }}
                   />
                 </div>
 
@@ -152,9 +160,9 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
         </div>
 
         <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-600">
-          <span>Rata-rata 4 Pilar:</span>
+          <span>{dict.bento.rataRataPilarLabel(jumlahPilarTerukur)}</span>
           <span className="font-extrabold text-stone-900 font-mono">
-            {Math.round((metodeCar + komunikasi + penguasaanTeknis + bahasaTubuh) / 4)}%
+            {Math.round((metodeCar + komunikasi + penguasaanTeknis + (bahasaTubuhTerukur ? bahasaTubuh : 0)) / jumlahPilarTerukur)}%
           </span>
         </div>
       </div>
@@ -207,10 +215,10 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
           <div className="pt-2 border-t border-stone-100 space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
               <Volume2 className="w-3.5 h-3.5 text-[#EA580C]" />
-              <span>Catatan Artikulasi Vokal Audio</span>
+              <span>{dict.bento.catatanArtikulasiJudul}</span>
             </div>
             <p className="text-[11px] text-stone-600 leading-normal">
-              Respons vokal dianalisis melalui rekaman audio mikrofon. Pertahankan intonasi mantap, pacing teratur, dan kejelasan diksi saat menjelaskan metodologi kerja.
+              {catatanPostur || dict.bento.catatanArtikulasiDefault}
             </p>
           </div>
         ) : null}

@@ -241,6 +241,7 @@ export const api = {
     target_role: string;
     jawaban_kandidat: string;
     riwayat_chat: any[];
+    mode?: string;
   }): Promise<ResponApi> {
     const res = await fetch(`${BASE_URL}/simulasi/jawab`, {
       method: 'POST',
@@ -267,6 +268,28 @@ export const api = {
       return {
         status: 'galat',
         pesan: json.detail || json.message || json.pesan || 'Gagal memproses interaksi suara.'
+      };
+    }
+    return json;
+  },
+
+  async hitungEvaluasiSimulasi(payload: {
+    target_role: string;
+    mode_simulasi: string;
+    riwayat_chat: any[];
+    ringkasan_cv?: string;
+    telemetri?: Record<string, any> | null;
+  }): Promise<ResponApi> {
+    const res = await fetch(`${BASE_URL}/simulasi/evaluasi/hitung`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      return {
+        status: 'galat',
+        pesan: json.detail || json.message || json.pesan || 'Gagal menghitung evaluasi.'
       };
     }
     return json;

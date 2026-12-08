@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useBahasa } from '../../../i18n';
 import { PesanChat } from './types';
-import { SkorTelemetriInput } from './evaluasi/evaluasiTypes';
+import { EvaluasiPertanyaanItem, SkorTelemetriInput } from './evaluasi/evaluasiTypes';
 import { kamusEvaluasi } from './evaluasi/evaluasiI18n';
 import {
   adaptasiRiwayatChatKeEvaluasi,
@@ -33,6 +33,10 @@ export interface LaporanEvaluasiProps {
   modeSimulasi?: string;
   riwayatChat?: PesanChat[];
   skorTelemetri?: SkorTelemetriInput;
+  // Daftar soal yang sudah dihitung saat sesi berakhir (termasuk kontak
+  // mata nyata per soal). Bila ada, dipakai apa adanya supaya laporan
+  // yang dibuka ulang tidak menghitung ulang angka estimasi dari chat.
+  daftarPertanyaanTersimpan?: EvaluasiPertanyaanItem[];
 }
 
 export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
@@ -41,19 +45,32 @@ export const LaporanEvaluasiWawancara: React.FC<LaporanEvaluasiProps> = ({
   modeSimulasi = 'video',
   riwayatChat = [],
   skorTelemetri,
+  daftarPertanyaanTersimpan,
 }) => {
   const { bahasa } = useBahasa();
   const dict = useMemo(() => kamusEvaluasi[bahasa === 'en' ? 'en' : 'id'], [bahasa]);
 
-  // Siapkan daftar pertanyaan & jawaban evaluasi yang realistis
+  // Siapkan daftar pertanyaan & jawaban evaluasi yang realistis.
+  // Daftar tersimpan (dari akhir sesi) diutamakan: angka kontak mata
+  // per soalnya sudah berasal dari sampel MediaPipe nyata, dan
+  // menghitung ulang dari chat akan mengembalikan estimasi lama.
   const daftarPertanyaan = useMemo(() => {
-    return adaptasiRiwayatChatKeEvaluasi(riwayatChat, bahasa === 'en' ? 'en' : 'id');
-  }, [riwayatChat, bahasa]);
+    if (daftarPertanyaanTersimpan && daftarPertanyaanTersimpan.length > 0) {
+      return daftarPertanyaanTersimpan;
+    }
+    return adaptasiRiwayatChatKeEvaluasi(riwayatChat, bahasa === 'en' ? 'en' : 'id', modeSimulasi);
+  }, [riwayatChat, bahasa, modeSimulasi, daftarPertanyaanTersimpan]);
 
-  // Hitung metrik 4 pilar & skor ringkasan
+  // Hitung metrik 4 pilar & skor ringkasan, disesuaikan mode simulasi & bahasa aktif
   const metrik = useMemo(() => {
-    return hitungMetrikTelemetri(daftarPertanyaan, skorTelemetri);
-  }, [daftarPertanyaan, skorTelemetri]);
+    return hitungMetrikTelemetri(
+      daftarPertanyaan,
+      skorTelemetri,
+      modeSimulasi,
+      bahasa === 'en' ? 'en' : 'id',
+      riwayatChat
+    );
+  }, [daftarPertanyaan, skorTelemetri, modeSimulasi, bahasa, riwayatChat]);
 
   // State Accordion per pertanyaan (Default pertanyaan pertama terbuka)
   const [openIds, setOpenIds] = useState<Record<string, boolean>>(() => {

@@ -427,6 +427,7 @@ export interface PusatBantuanKonten {
     kameraNonaktif: string;
     nyalakanKamera: string;
     matikanKamera: string;
+    gantiKamera: string;
     nyalakanSpeaker: string;
     bisukanSpeaker: string;
     tahanBicaraCta: string;
@@ -445,10 +446,19 @@ export interface PusatBantuanKonten {
     telemetriMenyentuhWajah: string;
     telemetriMenghalangiKamera: string;
     telemetriGesturTidakSopan: string;
+    telemetriGesturBerlebihan: string;
     telemetriTanganNormal: string;
     alertTanganMenyentuh: string;
     alertTanganMenghalangi: string;
     alertTanganTidakSopan: string;
+    alertTanganBerlebihan: string;
+    koreksiEkspresiJudul: string;
+    alertEkspresiMengejek: string;
+    alertEkspresiMarah: string;
+    alertEkspresiKonyol: string;
+    koreksiFokusJudul: string;
+    alertFokusMenatapSekitar: string;
+    alertFokusTidakTerdeteksi: string;
     alertPosturMiring: string;
     // Histori Simulasi & Tab Navigasi
     tabPersiapan: string;

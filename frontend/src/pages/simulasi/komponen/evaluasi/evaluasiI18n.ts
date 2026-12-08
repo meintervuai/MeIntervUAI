@@ -29,9 +29,18 @@ export interface EvaluasiI18nDict {
     pilarTeknisDesc: string;
     pilarMediaPipe: string;
     pilarMediaPipeDesc: string;
+    pilarArtikulasiVokal: string;
+    pilarArtikulasiVokalDesc: string;
+    pilarKepemimpinan: string;
+    pilarKepemimpinanDesc: string;
+    pilarTidakDiukur: string;
+    standarBadge: string;
+    rataRataPilarLabel: (jumlah: number) => string;
     binaExecutiveJudul: string;
     binaRoleBadge: string;
     gesturDominanJudul: string;
+    catatanArtikulasiJudul: string;
+    catatanArtikulasiDefault: string;
   };
   accordion: {
     judulBagian: string;
@@ -47,6 +56,11 @@ export interface EvaluasiI18nDict {
     koreksiPosturJudul: string;
     rekomendasiBinaJudul: string;
     poinKunciJudul: string;
+    contohJawabanJudul: string;
+    standarEksekutifBadge: string;
+    labelKonteks: string;
+    labelAksi: string;
+    labelHasil: string;
     tutupSemua: string;
     bukaSemua: string;
   };
@@ -85,9 +99,18 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       pilarTeknisDesc: 'Kesesuaian standar PSAK/IFRS, audit trail, dan rekonsiliasi',
       pilarMediaPipe: 'Bahasa Tubuh & Postur MediaPipe',
       pilarMediaPipeDesc: 'Stabilitas kontak mata, posisi bahu tegak, dan kontrol gestur',
+      pilarArtikulasiVokal: 'Artikulasi & Pacing Vokal',
+      pilarArtikulasiVokalDesc: 'Kejelasan lafal suara, kelancaran tempo bicara, dan ketegasan intonasi vokal',
+      pilarKepemimpinan: 'Kepemimpinan & Tata Kelola',
+      pilarKepemimpinanDesc: 'Akuntabilitas pengambilan keputusan dan integritas tata kelola',
+      pilarTidakDiukur: 'Tidak diukur',
+      standarBadge: 'Standar HR Lead',
+      rataRataPilarLabel: (jumlah) => `Rata-rata ${jumlah} Pilar Terukur:`,
       binaExecutiveJudul: 'Ringkasan Eksekutif Bina AI',
       binaRoleBadge: 'AI HR Lead & Panelis Eksekutif',
       gesturDominanJudul: 'Catatan Gestur Dominan MediaPipe',
+      catatanArtikulasiJudul: 'Catatan Artikulasi Vokal Audio',
+      catatanArtikulasiDefault: 'Respons vokal dianalisis melalui rekaman audio mikrofon. Pertahankan intonasi mantap, pacing teratur, dan kejelasan diksi saat menjelaskan metodologi kerja.',
     },
     accordion: {
       judulBagian: 'Evaluasi Mendalam Per Pertanyaan',
@@ -103,6 +126,11 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       koreksiPosturJudul: 'Koreksi Postur Real-Time MediaPipe',
       rekomendasiBinaJudul: 'Rekomendasi Jawaban Ideal dari Bina (STAR/CAR Polish)',
       poinKunciJudul: 'Poin Kunci Pembeda',
+      contohJawabanJudul: 'Contoh Jawaban Konkret yang Benar (Benchmark STAR/CAR)',
+      standarEksekutifBadge: 'Standar Eksekutif',
+      labelKonteks: 'Konteks: Lingkup masalah & entitas',
+      labelAksi: 'Aksi: Inisiatif mandiri & sistem kerja',
+      labelHasil: 'Hasil: Metrik terukur & akurasi',
       tutupSemua: 'Tutup Semua',
       bukaSemua: 'Buka Semua',
     },
@@ -139,9 +167,18 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       pilarTeknisDesc: 'Alignment with IFRS/GAAP standards, audit trail, and reconciliation',
       pilarMediaPipe: 'MediaPipe Body Language & Posture',
       pilarMediaPipeDesc: 'Eye contact stability, shoulder alignment, and gesture control',
+      pilarArtikulasiVokal: 'Vocal Articulation & Pacing',
+      pilarArtikulasiVokalDesc: 'Pronunciation clarity, speaking tempo smoothness, and vocal firmness',
+      pilarKepemimpinan: 'Leadership & Governance',
+      pilarKepemimpinanDesc: 'Decision-making accountability and governance integrity',
+      pilarTidakDiukur: 'Not measured',
+      standarBadge: 'HR Lead Standard',
+      rataRataPilarLabel: (jumlah) => `Average of ${jumlah} Measured Pillars:`,
       binaExecutiveJudul: 'Bina AI Executive Summary',
       binaRoleBadge: 'AI HR Lead & Executive Interviewer',
       gesturDominanJudul: 'MediaPipe Dominant Gesture Analysis',
+      catatanArtikulasiJudul: 'Vocal Articulation Analysis',
+      catatanArtikulasiDefault: 'Vocal responses are analyzed from microphone recordings. Maintain steady intonation, measured pacing, and clear diction when explaining your work methodology.',
     },
     accordion: {
       judulBagian: 'Deep-Dive Question Evaluation',
@@ -157,6 +194,11 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       koreksiPosturJudul: 'MediaPipe Real-Time Posture Corrections',
       rekomendasiBinaJudul: 'Recommended Ideal Response from Bina (STAR/CAR Polish)',
       poinKunciJudul: 'Key Differentiators',
+      contohJawabanJudul: 'Concrete Ideal Answer Benchmark (STAR/CAR)',
+      standarEksekutifBadge: 'Executive Standard',
+      labelKonteks: 'Context: Scope & entity',
+      labelAksi: 'Action: Ownership & execution',
+      labelHasil: 'Result: Measurable impact',
       tutupSemua: 'Collapse All',
       bukaSemua: 'Expand All',
     },

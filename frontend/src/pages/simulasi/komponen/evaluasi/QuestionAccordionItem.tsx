@@ -96,8 +96,8 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
 
         {/* Skor & Badges */}
         <div className="flex items-center gap-3 shrink-0 self-start sm:self-center mt-1 sm:mt-0">
-          {/* Kontak Mata MediaPipe (Hanya ditampilkan pada Mode Video) */}
-          {isVideo && (
+          {/* Kontak Mata MediaPipe (Hanya ditampilkan pada Mode Video dan bila benar-benar terukur) */}
+          {isVideo && item.kontakMataPersen !== null && (
             <div
               className="hidden sm:inline-flex items-center gap-1 text-[#EA580C] text-xs font-bold"
               title={`${dict.accordion.kontakMataLabel}: ${item.kontakMataPersen}%`}
@@ -142,9 +142,9 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                 <span className="text-xs font-extrabold text-stone-800 uppercase tracking-wider">
                   {dict.accordion.transkripJawaban}
                 </span>
-                {isVideo && (
+                {isVideo && item.kontakMataPersen !== null && (
                   <span className="inline-block sm:hidden text-[10px] font-bold text-[#EA580C]">
-                    Mata: {item.kontakMataPersen}%
+                    {dict.accordion.kontakMataLabel}: {item.kontakMataPersen}%
                   </span>
                 )}
               </div>
@@ -235,7 +235,7 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
               <div className="flex items-center gap-2 pb-1.5 border-b border-stone-100">
                 <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
                 <h5 className="text-xs font-extrabold text-stone-900 tracking-tight">
-                  {isVideo ? dict.accordion.kotakPeningkatanJudul : 'Area Peningkatan & Catatan Kritis'}
+                  {dict.accordion.kotakPeningkatanJudul}
                 </h5>
               </div>
               <ul className="space-y-2 text-xs text-stone-700">
@@ -319,11 +319,11 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                     CAR
                   </span>
                   <h5 className="text-xs sm:text-sm font-extrabold text-stone-900 tracking-tight">
-                    Contoh Jawaban Konkret yang Benar (Benchmark STAR/CAR)
+                    {dict.accordion.contohJawabanJudul}
                   </h5>
                 </div>
                 <span className="text-[11px] font-bold text-emerald-700 hidden sm:inline-block">
-                  Standar Eksekutif
+                  {dict.accordion.standarEksekutifBadge}
                 </span>
               </div>
 
@@ -334,15 +334,15 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-stone-600">
                 <span className="inline-flex items-center gap-1">
                   <Check className="w-3 h-3 text-emerald-600" />
-                  Konteks: Lingkup masalah &amp; entitas
+                  {dict.accordion.labelKonteks}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Check className="w-3 h-3 text-emerald-600" />
-                  Aksi: Inisiatif mandiri &amp; sistem kerja
+                  {dict.accordion.labelAksi}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Check className="w-3 h-3 text-emerald-600" />
-                  Hasil: Metrik terukur &amp; akurasi
+                  {dict.accordion.labelHasil}
                 </span>
               </div>
             </div>

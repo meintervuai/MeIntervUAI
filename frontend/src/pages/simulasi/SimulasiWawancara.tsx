@@ -5,7 +5,7 @@
 // - VoiceRoomDedicated: Dedicated voice orb & waveform visualizer (Gemini Live / ChatGPT Voice Experience)
 // - TextRoomChat: Dialog tertulis mengalir adaptif STAR/CAR dengan micro-feedback
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { NotifikasiToast } from '../../components/ui/NotifikasiToast';
 import { api } from '../../services/api';
 import { useBahasa } from '../../i18n';
@@ -16,10 +16,11 @@ import { VideoRoomDedicated } from './komponen/VideoRoomDedicated';
 import { TextRoomChat } from './komponen/TextRoomChat';
 import { LaporanEvaluasiWawancara } from './komponen/LaporanEvaluasiWawancara';
 import { HistoriSimulasiList, HistoriSimulasiItem } from './komponen/HistoriSimulasiList';
-import { adaptasiRiwayatChatKeEvaluasi, hitungMetrikTelemetri } from './komponen/evaluasi/evaluasiData';
+import { adaptasiRiwayatChatKeEvaluasi, hitungMetrikTelemetri, hitungRingkasanKeseriusan } from './komponen/evaluasi/evaluasiData';
+import type { EvaluasiPertanyaanItem, KontakMataPerSoal, TelemetriSampel } from './komponen/evaluasi/evaluasiTypes';
 
 export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => {
-  const { t } = useBahasa();
+  const { t, bahasa } = useBahasa();
 
   // Inisialisasi dari cache lokal browser (Stale-While-Revalidate: FE-07 / UX-17)
   const CACHE_KEY = `intervu_simulasi_kelayakan_${pengguna?.pengguna_id || 'guest'}`;
@@ -37,6 +38,7 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
   });
   const [sedangMemuatHistori, setSedangMemuatHistori] = useState(false);
   const [evaluasiTerpilih, setEvaluasiTerpilih] = useState<HistoriSimulasiItem | null>(null);
+  const [evaluasiBaru, setEvaluasiBaru] = useState<HistoriSimulasiItem | null>(null);
 
   // Cek apakah ada sesi wawancara aktif yang tersimpan di localStorage (< 4 jam yang lalu)
   const savedActiveSession = (() => {
@@ -137,6 +139,26 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
   const ujungChatRef = useRef<HTMLDivElement>(null);
   const speechRecognitionRef = useRef<any>(null);
   const waktuMulaiRekamRef = useRef<number>(0);
+
+  // Rekaman telemetri MediaPipe nyata per soal (mode video saja).
+  // Kunci: indeks jawaban kandidat yang sedang dijawab (0 = soal pertama).
+  // Nilai: sampel telemetri penuh (kontak mata, postur, tangan, ekspresi
+  // wajah, gerakan tangan; 1 per detik, hanya saat wajah terdeteksi dan
+  // kandidat sedang merekam jawaban). Tidak ada sampel berarti soal itu
+  // tidak terukur, bukan 0 dan bukan estimasi.
+  const sampelKontakMataRef = useRef<Map<number, TelemetriSampel[]>>(new Map());
+  const daftarPesanRef = useRef<PesanChat[]>(daftarPesan);
+  useEffect(() => {
+    daftarPesanRef.current = daftarPesan;
+  }, [daftarPesan]);
+
+  const tanganiSampelTelemetri = useCallback((sampel: TelemetriSampel) => {
+    if (modeSimulasi !== 'video') return;
+    const indeksSoal = daftarPesanRef.current.filter((p) => p.pengirim === 'kandidat').length;
+    const daftar = sampelKontakMataRef.current.get(indeksSoal) ?? [];
+    daftar.push(sampel);
+    sampelKontakMataRef.current.set(indeksSoal, daftar);
+  }, [modeSimulasi]);
 
   // Putar audio otomatis dari pesan terbaru jika mode suara
   const putarAudioBina = (audioUrl?: string) => {
@@ -272,6 +294,8 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
         setSesiId(res.sesi_id);
         setDaftarPesan([res.pesan_awal]);
         setSesiAktif(true);
+        setEvaluasiBaru(null);
+        sampelKontakMataRef.current = new Map();
 
         // Perbarui saldo token reaktif di state aplikasi dan localStorage
         if (res.saldo_token !== undefined) {
@@ -330,7 +354,8 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
         pengguna_id: pengguna.pengguna_id,
         target_role: targetRole,
         jawaban_kandidat: jawabanBersih,
-        riwayat_chat: riwayatBaru
+        riwayat_chat: riwayatBaru,
+        mode: modeSimulasi
       });
 
       if (res.status === 'sukses' && res.pesan_pewawancara) {
@@ -468,6 +493,7 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
       formData.append('target_role', targetRole);
       formData.append('live_transcript', teksAwalKandidat);
       formData.append('riwayat_chat_json', JSON.stringify(riwayatSanitasi));
+      formData.append('mode', modeSimulasi);
 
       const res = await api.prosesInteraksiSuara(formData);
       if (res.status === 'sukses' && res.pesan_pewawancara) {
@@ -544,9 +570,32 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
     localStorage.removeItem(ACTIVE_SESSION_KEY);
     setSesiAktif(false);
 
-    // Hitung evaluasi otomatis berbasis percakapan aktual
-    const daftarSoalEvaluasi = adaptasiRiwayatChatKeEvaluasi(daftarPesan, 'id');
-    const metrikEvaluasi = hitungMetrikTelemetri(daftarSoalEvaluasi);
+    // Hitung evaluasi otomatis berbasis percakapan aktual, disesuaikan mode.
+    // Kontak mata per soal dirata-rata dari sampel MediaPipe nyata yang
+    // terekam saat soal itu dijawab; soal tanpa sampel bernilai null
+    // (tidak diukur). Urutan sampel mengikuti urutan jawaban kandidat;
+    // bila satu pertanyaan ditanyakan berulang dan digabung, dipakai
+    // sampel jawaban pertama untuk soal itu.
+    const jumlahJawaban = daftarPesan.filter((p) => p.pengirim === 'kandidat').length;
+    const kontakMataPerSoal: KontakMataPerSoal = Array.from({ length: jumlahJawaban }, (_, i) => {
+      const sampel = sampelKontakMataRef.current.get(i) ?? [];
+      // Kontak mata hanya dirata-rata dari detik ketika wajah benar-benar
+      // terdeteksi; detik ketidakhadiran tidak mengencerkan angka ini,
+      // melainkan tercatat terpisah di ringkasan keseriusan/fokus.
+      const nilaiKontakMata = sampel
+        .map((s) => s.kontakMataPersen)
+        .filter((v): v is number => typeof v === 'number');
+      return {
+        kontakMataPersen: nilaiKontakMata.length > 0
+          ? Math.round(nilaiKontakMata.reduce((acc, v) => acc + v, 0) / nilaiKontakMata.length)
+          : null,
+        jumlahSampel: nilaiKontakMata.length,
+        keseriusan: hitungRingkasanKeseriusan(sampel),
+      };
+    });
+    const bahasaAktif = bahasa === 'en' ? 'en' : 'id';
+    const daftarSoalEvaluasi = adaptasiRiwayatChatKeEvaluasi(daftarPesan, bahasaAktif, modeSimulasi, kontakMataPerSoal);
+    const metrikEvaluasi = hitungMetrikTelemetri(daftarSoalEvaluasi, undefined, modeSimulasi, bahasaAktif, daftarPesan);
 
     const itemHistoriBaru: HistoriSimulasiItem = {
       id: `eval_${Date.now()}`,
@@ -603,6 +652,8 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
     }
 
     setTampilkanEvaluasi(true);
+    setEvaluasiBaru(itemHistoriBaru);
+    sampelKontakMataRef.current = new Map();
   };
 
   if (evaluasiTerpilih) {
@@ -611,6 +662,7 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
         targetRole={evaluasiTerpilih.target_role}
         modeSimulasi={evaluasiTerpilih.mode_simulasi}
         riwayatChat={evaluasiTerpilih.riwayat_chat || []}
+        daftarPertanyaanTersimpan={(evaluasiTerpilih.riwayat_pertanyaan as EvaluasiPertanyaanItem[] | undefined) ?? undefined}
         skorTelemetri={{
           skorKeseluruhan: evaluasiTerpilih.skor_keseluruhan,
           persentilKandidat: evaluasiTerpilih.persentil,
@@ -636,9 +688,23 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
         targetRole={targetRole}
         modeSimulasi={modeSimulasi}
         riwayatChat={daftarPesan}
+        daftarPertanyaanTersimpan={(evaluasiBaru?.riwayat_pertanyaan as EvaluasiPertanyaanItem[] | undefined) ?? undefined}
+        skorTelemetri={evaluasiBaru ? {
+          skorKeseluruhan: evaluasiBaru.skor_keseluruhan,
+          persentilKandidat: evaluasiBaru.persentil,
+          metodeCar: evaluasiBaru.skor_car,
+          komunikasi: evaluasiBaru.skor_komunikasi,
+          penguasaanTeknis: evaluasiBaru.skor_teknis,
+          bahasaTubuh: evaluasiBaru.skor_bahasa_tubuh,
+          kontakMataRataRata: evaluasiBaru.kontak_mata_rata_rata,
+          catatanPosturDominan: evaluasiBaru.catatan_postur,
+          kutipanEvaluasiBina: evaluasiBaru.kutipan_bina,
+          durasiSesiFormatted: evaluasiBaru.durasi_formatted,
+        } : undefined}
         onKembaliKeStudio={() => {
           localStorage.removeItem(ACTIVE_SESSION_KEY);
           setTampilkanEvaluasi(false);
+          setEvaluasiBaru(null);
           setSesiAktif(false);
           setDaftarPesan([]);
         }}
@@ -746,6 +812,7 @@ export const SimulasiWawancara: React.FC<{ pengguna: any }> = ({ pengguna }) => 
           onHentikanMerekam={hentikanMerekamSuara}
           onPutarAudio={putarAudioBina}
           ujungChatRef={ujungChatRef}
+          onSampelTelemetri={tanganiSampelTelemetri}
           onTambahPesan={(pesan) => setDaftarPesan((prev) => [...prev, pesan])}
         />
       ) : modeSimulasi === 'suara' ? (

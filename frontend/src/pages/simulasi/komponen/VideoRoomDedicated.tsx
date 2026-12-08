@@ -6,16 +6,18 @@
  * Mematuhi: FE-04 (useBahasa), FE-06 (Split-View / Responsive), UX-11, UX-16, UX-18 & Anti-Slop (No pulsing dot, no em-dash)
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useBahasa } from '../../../i18n';
 import { PesanChat } from './types';
 import { usePostureAnalysis } from '../hooks/usePostureAnalysis';
+import type { TelemetriSampel } from './evaluasi/evaluasiTypes';
 import {
   Volume2,
   VolumeX,
   Mic,
   Camera,
   CameraOff,
+  SwitchCamera,
   RotateCcw,
   AlertTriangle,
 } from 'lucide-react';
@@ -36,6 +38,9 @@ interface PropertiVideoRoom {
   onPutarAudio: (url?: string) => void;
   ujungChatRef: React.RefObject<HTMLDivElement>;
   onTambahPesan?: (pesan: PesanChat) => void;
+  // Sampel telemetri MediaPipe nyata saat kandidat menjawab, diteruskan
+  // ke parent untuk direkam per soal dan dipakai laporan evaluasi.
+  onSampelTelemetri?: (sampel: TelemetriSampel) => void;
 }
 
 export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
@@ -53,27 +58,105 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
   onHentikanMerekam,
   onPutarAudio,
   ujungChatRef,
+  onSampelTelemetri,
 }) => {
   const { t } = useBahasa();
   const [daftarPesanLokal, setDaftarPesanLokal] = useState<PesanChat[]>(daftarPesan);
   // State overlay alert HUD mengambang di kanan atas panggung video avatar Bina
   const [hudAlert, setHudAlert] = useState<{ judul: string; teks: string; tipe: string } | null>(null);
 
+  // Ref untuk shortcut Spacebar PTT / Hands-Free agar selalu membaca state terbaru
+  const spaceHeldRef = useRef<boolean>(false);
+  const sedangMerekamRef = useRef<boolean>(sedangMerekam);
+  const sedangMeresponRef = useRef<boolean>(sedangMerespon);
+  const sedangMemutarAudioRef = useRef<boolean>(sedangMemutarAudio);
+  const modeInteraksiRef = useRef<'ptt' | 'handsfree'>(modeInteraksiSuara);
+  const onMulaiMerekamRef = useRef(onMulaiMerekam);
+  const onHentikanMerekamRef = useRef(onHentikanMerekam);
+
+  useEffect(() => {
+    sedangMerekamRef.current = sedangMerekam;
+    sedangMeresponRef.current = sedangMerespon;
+    sedangMemutarAudioRef.current = sedangMemutarAudio;
+    modeInteraksiRef.current = modeInteraksiSuara;
+    onMulaiMerekamRef.current = onMulaiMerekam;
+    onHentikanMerekamRef.current = onHentikanMerekam;
+  }, [sedangMerekam, sedangMerespon, sedangMemutarAudio, modeInteraksiSuara, onMulaiMerekam, onHentikanMerekam]);
+
+  useEffect(() => {
+    const isEditableElement = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.key !== ' ') return;
+      if (isEditableElement(e.target)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (sedangMeresponRef.current || sedangMemutarAudioRef.current) return;
+
+      if (modeInteraksiRef.current === 'ptt') {
+        if (!sedangMerekamRef.current) {
+          spaceHeldRef.current = true;
+          onMulaiMerekamRef.current();
+        }
+      } else {
+        if (sedangMerekamRef.current) {
+          onHentikanMerekamRef.current();
+        } else {
+          onMulaiMerekamRef.current();
+        }
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' && e.key !== ' ') return;
+      if (isEditableElement(e.target)) return;
+      e.preventDefault();
+      if (spaceHeldRef.current) {
+        spaceHeldRef.current = false;
+        onHentikanMerekamRef.current();
+      }
+    };
+
+    const handleBlur = () => {
+      if (spaceHeldRef.current) {
+        spaceHeldRef.current = false;
+        onHentikanMerekamRef.current();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, []);
+
   // Sinkronkan daftar pesan dari parent saat bertambah
   useEffect(() => {
     setDaftarPesanLokal(daftarPesan);
   }, [daftarPesan]);
 
-  // Ambil ucapan terakhir Bina untuk disajikan sebagai Closed Caption (CC) Subtitle di Panggung Video Utama
-  const ucapanTerakhirBina = [...daftarPesanLokal]
-    .reverse()
-    .find((p) => p.pengirim === 'pewawancara' && !p.kondisi_terdeteksi)?.teks || '';
-
   // Aktifkan Hook Analisis Postur & MediaPipe Tasks Vision
-  const { videoRef, canvasRef, telemetri, mulaiKamera, hentikanKamera } =
-    usePostureAnalysis({
-      sedangBicara: sedangMerekam,
-    });
+  const {
+    videoRef,
+    canvasRef,
+    telemetri,
+    daftarKamera,
+    mulaiKamera,
+    hentikanKamera,
+    gantiKamera,
+    pasangUlangStream,
+  } = usePostureAnalysis({
+    sedangBicara: sedangMerekam,
+    onSampelTelemetri,
+  });
 
   // Sinkronisasi Reaktif HUD Peringatan Mengambang dengan State Telemetri Riil
   // Begitu kondisi tangan atau postur kembali Normal, notifikasi seketika hilang
@@ -90,11 +173,47 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
         teks: t.simulasiWawancara.alertTanganMenghalangi,
         tipe: 'menghalangi_kamera',
       });
+    } else if (telemetri.tangan === 'gestur_berlebihan') {
+      setHudAlert({
+        judul: t.simulasiWawancara.koreksiTanganJudul,
+        teks: t.simulasiWawancara.alertTanganBerlebihan,
+        tipe: 'gestur_berlebihan',
+      });
     } else if (telemetri.tangan === 'menyentuh_wajah') {
       setHudAlert({
         judul: t.simulasiWawancara.koreksiTanganJudul,
         teks: t.simulasiWawancara.alertTanganMenyentuh,
         tipe: 'menyentuh_wajah',
+      });
+    } else if (telemetri.ekspresi === 'mengejek') {
+      setHudAlert({
+        judul: t.simulasiWawancara.koreksiEkspresiJudul,
+        teks: t.simulasiWawancara.alertEkspresiMengejek,
+        tipe: 'ekspresi_mengejek',
+      });
+    } else if (telemetri.ekspresi === 'marah') {
+      setHudAlert({
+        judul: t.simulasiWawancara.koreksiEkspresiJudul,
+        teks: t.simulasiWawancara.alertEkspresiMarah,
+        tipe: 'ekspresi_marah',
+      });
+    } else if (telemetri.ekspresi === 'konyol') {
+      setHudAlert({
+        judul: t.simulasiWawancara.koreksiEkspresiJudul,
+        teks: t.simulasiWawancara.alertEkspresiKonyol,
+        tipe: 'ekspresi_konyol',
+      });
+    } else if (telemetri.arahPandangan === 'tidak_terdeteksi') {
+      setHudAlert({
+        judul: t.simulasiWawancara.koreksiFokusJudul,
+        teks: t.simulasiWawancara.alertFokusTidakTerdeteksi,
+        tipe: 'fokus_pergi',
+      });
+    } else if (telemetri.arahPandangan !== 'kamera') {
+      setHudAlert({
+        judul: t.simulasiWawancara.koreksiFokusJudul,
+        teks: t.simulasiWawancara.alertFokusMenatapSekitar,
+        tipe: 'fokus_sekitar',
       });
     } else if (telemetri.postur === 'miring' || telemetri.postur === 'bungkuk') {
       setHudAlert({
@@ -106,7 +225,7 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
       // Jika status telemetri Normal (tangan normal, postur tegak), langsung hilangkan notif seketika
       setHudAlert(null);
     }
-  }, [telemetri.tangan, telemetri.postur, t]);
+  }, [telemetri.tangan, telemetri.postur, telemetri.ekspresi, telemetri.arahPandangan, t]);
 
   // State deteksi ukuran layar mobile vs desktop agar ref tidak ganda di DOM
   const [isMobile, setIsMobile] = useState<boolean>(() => {
@@ -124,32 +243,33 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Jalankan kamera saat komponen terpasang di layar (jika belum aktif)
+  // Pasang ulang stream ke elemen <video> jika viewport berpindah antara mobile <-> desktop
   useEffect(() => {
-    let timeoutId: any;
-    if (!telemetri.kameraAktif) {
-      timeoutId = setTimeout(() => {
-        mulaiKamera();
-      }, 100);
+    if (telemetri.kameraAktif) {
+      pasangUlangStream();
     }
+  }, [isMobile, telemetri.kameraAktif, pasangUlangStream]);
+
+  // Jalankan kamera saat komponen terpasang di layar dan hentikan bersih saat unmount
+  useEffect(() => {
+    mulaiKamera();
     return () => {
-      if (timeoutId) clearTimeout(timeoutId);
       hentikanKamera();
     };
-  }, []);
+  }, [mulaiKamera, hentikanKamera]);
 
   return (
-    <div className="w-full h-full flex flex-col md:h-[calc(100vh-120px)] md:min-h-[620px] md:max-h-[880px] animate-fadeIn">
+    <div className="w-full h-full flex flex-col md:h-[calc(100vh-168px)] md:min-h-[480px] md:max-h-[780px] animate-fadeIn">
       {/* ============================================================== */}
-      {/* DESKTOP LAYOUT (SPLIT-VIEW 2-KOLOM 58% : 42% FIT TO SCREEN)       */}
+      {/* DESKTOP LAYOUT (SPLIT-VIEW 2-KOLOM 50% : 50% PROPORSIONAL)       */}
       {/* ============================================================== */}
-      <div className="hidden md:grid md:grid-cols-12 gap-5 h-full overflow-hidden">
+      <div className="hidden md:grid md:grid-cols-12 gap-5 h-full min-h-0 overflow-hidden">
         {/* ============================================================== */}
-        {/* PANEL KIRI (58% / 7 KOLOM) - VIDEO UTAMA & KONTROL TELEMETRI    */}
+        {/* PANEL KIRI (50% / 6 KOLOM) - VIDEO UTAMA & KONTROL TELEMETRI    */}
         {/* ============================================================== */}
-        <div className="md:col-span-7 flex flex-col h-full bg-[#18181B] border border-stone-800 rounded-3xl p-5 shadow-xl justify-between relative overflow-hidden">
+        <div className="md:col-span-6 flex flex-col h-full min-h-0 bg-[#18181B] border border-stone-800 rounded-3xl p-4 shadow-xl justify-between relative overflow-hidden">
           {/* 1. Header Bar di Atas Kartu */}
-          <div className="flex items-center justify-between pb-3 border-b border-stone-800/90 z-10">
+          <div className="flex items-center justify-between pb-2.5 border-b border-stone-800/90 z-10 shrink-0">
             <div className="flex items-center gap-2 truncate">
               <span className="text-xs text-white font-bold tracking-tight">
                 {t.simulasiWawancara.judulModeVideo}
@@ -160,11 +280,11 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
               </span>
             </div>
 
-            {/* Kontrol Cepat: Toggle Kamera & Mute Audio */}
+            {/* Kontrol Cepat: Toggle Kamera, Ganti Kamera & Mute Audio */}
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={telemetri.kameraAktif ? hentikanKamera : mulaiKamera}
+                onClick={() => (telemetri.kameraAktif ? hentikanKamera() : mulaiKamera())}
                 className={`p-2 rounded-xl border transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center ${
                   telemetri.kameraAktif
                     ? 'bg-stone-800/90 border-stone-700 text-stone-200 hover:bg-stone-800'
@@ -178,6 +298,18 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
                   <CameraOff className="w-4 h-4" />
                 )}
               </button>
+
+              {daftarKamera.length > 1 && telemetri.kameraAktif && (
+                <button
+                  type="button"
+                  onClick={gantiKamera}
+                  className="p-2 rounded-xl border bg-stone-800/90 border-stone-700 text-stone-200 hover:bg-stone-800 transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+                  title={t.simulasiWawancara.gantiKamera}
+                  aria-label={t.simulasiWawancara.gantiKamera}
+                >
+                  <SwitchCamera className="w-4 h-4" />
+                </button>
+              )}
 
               <button
                 type="button"
@@ -198,110 +330,88 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
             </div>
           </div>
 
-          {/* 2. Panggung Video Utama: Avatar Bina + PiP Kamera Pengguna */}
-          <div className="flex-1 my-3 rounded-2xl bg-stone-900 border border-stone-800 relative overflow-hidden flex items-center justify-center">
-            {/* Badge Live Video di Sudut Kiri Atas */}
-            <div className="absolute top-3 left-3 z-30 px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-stone-700/60 text-white text-[11px] font-bold shadow-md">
-              <span>{t.simulasiWawancara.badgeLiveVideo}</span>
-            </div>
-
-            {/* Video / Visual Avatar Eksekutif Bina */}
-            <div className="w-full h-full flex items-center justify-center bg-radial from-stone-800 to-stone-950 relative">
-              <img
-                src="/illustrations/bina-male-avatar.svg"
-                alt="Bina - AI Head of Talent Acquisition"
-                className={`max-h-[82%] object-contain transition-transform duration-500 ${
-                  sedangMemutarAudio ? 'scale-105' : 'scale-100 opacity-95'
-                }`}
-              />
-
-              {/* Toast HUD Notifikasi Peringatan di Kanan Atas Panggung Video Avatar */}
-              {hudAlert && (
-                <div className="absolute top-3 right-3 z-30 max-w-[280px] sm:max-w-[320px] p-3 rounded-2xl bg-stone-900/95 backdrop-blur-md border border-amber-500/70 text-amber-200 text-xs shadow-2xl animate-fadeIn flex items-start gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5 min-w-0">
-                    <span className="font-bold block text-white text-[11px] leading-tight">
-                      {hudAlert.judul}
-                    </span>
-                    <p className="text-[11px] text-amber-100/90 leading-relaxed">
-                      {hudAlert.teks}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Status Audio Respon Bina Saat Bersuara */}
-              {sedangMemutarAudio && (
-                <div className="absolute top-3 right-3 z-30 px-3 py-1 rounded-xl bg-orange-950/80 border border-orange-500/50 text-orange-200 text-xs font-semibold flex items-center gap-2 shadow-lg">
-                  <Volume2 className="w-3.5 h-3.5 text-orange-400" />
-                  <span>{t.simulasiWawancara.binaSedangBicara}</span>
-                </div>
-              )}
-
-              {/* Subtitle / Closed-Caption (CC) Teks Suara Bina di Panggung Live Video */}
-              {ucapanTerakhirBina && (
-                <div className="absolute bottom-3 left-4 right-48 z-30 pointer-events-none">
-                  <div className="max-w-xl px-4 py-2.5 rounded-2xl bg-black/75 backdrop-blur-md border border-stone-700/70 text-white text-xs sm:text-sm leading-relaxed shadow-xl animate-fadeIn">
-                    <div className="flex items-center gap-1.5 mb-1 text-[11px] font-bold text-amber-400">
-                      <span>Bina</span>
-                      {sedangMemutarAudio && <Volume2 className="w-3 h-3 text-amber-400" />}
-                    </div>
-                    <p className="line-clamp-3 font-medium text-stone-100">
-                      "{ucapanTerakhirBina}"
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Picture-in-Picture (PiP) Kamera User di Pojok Kanan Bawah */}
-            <div className="absolute bottom-3 right-3 z-30 w-44 h-32 rounded-2xl overflow-hidden border-2 border-stone-600/90 shadow-2xl bg-black">
-              <div className="w-full h-full relative">
-                {!isMobile && (
-                  <>
-                    {/* Video Streaming Pengguna (Mirrored) */}
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className={`w-full h-full object-cover scale-x-[-1] ${telemetri.kameraAktif ? 'block' : 'hidden'}`}
-                    />
-                    {/* Canvas Overlay MediaPipe Skeleton (Mirrored) */}
-                    <canvas
-                      ref={canvasRef}
-                      className={`absolute inset-0 w-full h-full object-cover scale-x-[-1] pointer-events-none ${telemetri.kameraAktif ? 'block' : 'hidden'}`}
-                    />
-                  </>
-                )}
-
-                {telemetri.kameraAktif ? (
-                  <>
-                    <div className="absolute top-1.5 left-2 px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-bold text-white tracking-wider">
-                      USER
-                    </div>
-                    {telemetri.sedangMemuatModel ? (
-                      <div className="absolute top-1.5 right-2 px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-semibold text-amber-300 tracking-wider">
-                        AI Loading
-                      </div>
-                    ) : (
-                      <div className="absolute top-1.5 right-2 px-1.5 py-0.5 rounded bg-black/60 text-[9px] font-semibold text-emerald-400 tracking-wider">
-                        AI Active
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center bg-stone-900 text-stone-400">
-                    <CameraOff className="w-5 h-5 mb-1 text-stone-500" />
-                    <span className="text-[10px]">{t.simulasiWawancara.kameraNonaktif}</span>
-                  </div>
-                )}
+          {/* 2. Panggung Video Utama: Feed Kamera Real-Time Kandidat + Overlay MediaPipe */}
+          <div className="flex-1 min-h-0 my-2.5 rounded-2xl bg-stone-950 border border-stone-800 relative overflow-hidden flex items-center justify-center">
+            {/* Badge Live Video & Status AI di Sudut Kiri Atas */}
+            <div className="absolute top-3 left-3 z-30 flex items-center gap-2">
+              <div className="px-3 py-1 rounded-full bg-black/60 backdrop-blur-md border border-stone-700/60 text-white text-[11px] font-bold shadow-md">
+                <span>{t.simulasiWawancara.badgeLiveVideo}</span>
               </div>
+              {telemetri.kameraAktif && (
+                <div
+                  className={`px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md border border-stone-700/60 text-[10px] font-semibold tracking-wider shadow-md ${
+                    telemetri.sedangMemuatModel ? 'text-amber-300' : 'text-emerald-400'
+                  }`}
+                >
+                  {telemetri.sedangMemuatModel ? 'AI Loading' : 'AI Active'}
+                </div>
+              )}
+            </div>
+
+            {/* Video Streaming Real-Time Kandidat (Mirrored) + Overlay Skeleton MediaPipe */}
+            <div className="w-full h-full flex items-center justify-center bg-black relative">
+              {!isMobile && (
+                <>
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className={`w-full h-full object-cover scale-x-[-1] ${telemetri.kameraAktif ? 'block' : 'hidden'}`}
+                  />
+                  <canvas
+                    ref={canvasRef}
+                    className={`absolute inset-0 w-full h-full object-cover scale-x-[-1] pointer-events-none ${telemetri.kameraAktif ? 'block' : 'hidden'}`}
+                  />
+                </>
+              )}
+
+              {!telemetri.kameraAktif && (
+                <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center bg-stone-900 text-stone-300 gap-3">
+                  <CameraOff className="w-9 h-9 text-stone-500" />
+                  <span className="text-xs font-semibold text-stone-300">
+                    {t.simulasiWawancara.kameraNonaktif}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => mulaiKamera()}
+                    className="px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white text-xs font-bold transition-colors cursor-pointer min-h-[44px]"
+                  >
+                    {t.simulasiWawancara.nyalakanKamera}
+                  </button>
+                </div>
+              )}
+
+              {/* Pojok Kanan Atas: Status Suara Bina & HUD Alert Telemetri */}
+              {(sedangMemutarAudio || hudAlert) && (
+                <div className="absolute top-3 right-3 z-30 flex flex-col items-end gap-2 max-w-[260px]">
+                  {sedangMemutarAudio && (
+                    <div className="px-3 py-1 rounded-xl bg-orange-950/85 border border-orange-500/50 text-orange-200 text-xs font-semibold flex items-center gap-2 shadow-lg">
+                      <Volume2 className="w-3.5 h-3.5 text-orange-400" />
+                      <span>{t.simulasiWawancara.binaSedangBicara}</span>
+                    </div>
+                  )}
+
+                  {hudAlert && (
+                    <div className="p-2.5 rounded-2xl bg-stone-900/95 backdrop-blur-md border border-amber-500/70 text-amber-200 text-xs shadow-2xl animate-fadeIn flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                      <div className="space-y-0.5 min-w-0">
+                        <span className="font-bold block text-white text-[11px] leading-tight">
+                          {hudAlert.judul}
+                        </span>
+                        <p className="text-[11px] text-amber-100/90 leading-relaxed">
+                          {hudAlert.teks}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
           {/* 3. Bar 4 Indikator Telemetri Bahasa Tubuh (Clean Badge - Bebas Lingkaran Bulat) */}
-          <div className="grid grid-cols-4 gap-2 mb-3">
+          <div className="grid grid-cols-4 gap-2 mb-2 shrink-0">
             {/* Telemetri 1: Kontak Mata */}
             <div
               className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-center text-[11px] font-bold transition-colors ${
@@ -354,7 +464,9 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
               className={`px-2.5 py-1.5 rounded-xl border flex items-center justify-center gap-1.5 text-[11px] font-bold transition-colors ${
                 telemetri.tangan === 'gestur_tidak_sopan'
                   ? 'bg-rose-900/90 border-rose-500 text-white shadow-sm'
-                  : telemetri.tangan === 'menghalangi_kamera' || telemetri.tangan === 'menyentuh_wajah'
+                  : telemetri.tangan === 'menghalangi_kamera' ||
+                    telemetri.tangan === 'menyentuh_wajah' ||
+                    telemetri.tangan === 'gestur_berlebihan'
                   ? 'bg-amber-700/80 border-amber-500 text-white shadow-sm'
                   : 'bg-emerald-950/70 border-emerald-500/40 text-emerald-300'
               }`}
@@ -368,6 +480,11 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
                 <>
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-200" />
                   <span className="truncate">{t.simulasiWawancara.telemetriMenghalangiKamera}</span>
+                </>
+              ) : telemetri.tangan === 'gestur_berlebihan' ? (
+                <>
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-200" />
+                  <span className="truncate">{t.simulasiWawancara.telemetriGesturBerlebihan}</span>
                 </>
               ) : telemetri.tangan === 'menyentuh_wajah' ? (
                 <>
@@ -383,15 +500,20 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
           </div>
 
           {/* 4. Kontrol Utama: Tombol PTT "Tahan untuk Bicara" & Switch */}
-          <div className="space-y-2">
+          <div className="space-y-1.5 shrink-0">
             <button
               type="button"
-              onMouseDown={onMulaiMerekam}
-              onMouseUp={onHentikanMerekam}
-              onTouchStart={onMulaiMerekam}
-              onTouchEnd={onHentikanMerekam}
+              onMouseDown={modeInteraksiSuara === 'ptt' ? onMulaiMerekam : undefined}
+              onMouseUp={modeInteraksiSuara === 'ptt' ? onHentikanMerekam : undefined}
+              onClick={
+                modeInteraksiSuara === 'handsfree'
+                  ? () => (sedangMerekam ? onHentikanMerekam() : onMulaiMerekam())
+                  : undefined
+              }
+              onTouchStart={modeInteraksiSuara === 'ptt' ? onMulaiMerekam : undefined}
+              onTouchEnd={modeInteraksiSuara === 'ptt' ? onHentikanMerekam : undefined}
               disabled={sedangMerespon || sedangMemutarAudio}
-              className={`w-full py-3.5 px-6 rounded-2xl font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-lg select-none cursor-pointer min-h-[52px] ${
+              className={`w-full py-3 px-6 rounded-2xl font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 transition-all shadow-lg select-none cursor-pointer min-h-[46px] ${
                 sedangMerekam
                   ? 'bg-rose-700 text-white ring-4 ring-rose-500/30'
                   : sedangMerespon
@@ -407,6 +529,11 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
                   ? t.simulasiWawancara.mengevaluasiCta
                   : t.simulasiWawancara.tahanBicaraCta}
               </span>
+              {!sedangMerespon && (
+                <span className="text-xs font-semibold opacity-85">
+                  (Space)
+                </span>
+              )}
             </button>
 
             {/* Switch Mode PTT vs Hands-Free */}
@@ -434,9 +561,9 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
         </div>
 
         {/* ============================================================== */}
-        {/* PANEL KANAN (42% / 5 KOLOM) - TRANSKRIP & EVALUASI REAL-TIME    */}
+        {/* PANEL KANAN (50% / 6 KOLOM) - TRANSKRIP & EVALUASI REAL-TIME    */}
         {/* ============================================================== */}
-        <div className="md:col-span-5 flex flex-col h-full bg-white border border-stone-200/90 rounded-3xl p-5 shadow-sm overflow-hidden">
+        <div className="md:col-span-6 flex flex-col h-full min-h-0 bg-white border border-stone-200/90 rounded-3xl p-5 shadow-sm overflow-hidden">
           {/* Header Transkrip */}
           <div className="flex items-center justify-between pb-3.5 border-b border-stone-200">
             <div className="flex items-center gap-2">
@@ -509,25 +636,43 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
       {/* MOBILE LAYOUT (< 768px: FULL-HEIGHT VERTICAL & STICKY CTA)       */}
       {/* ============================================================== */}
       <div className="md:hidden flex flex-col h-screen -mx-3 -my-3 overflow-hidden bg-stone-900">
-        {/* Panggung Video Atas (~38vh) */}
-        <div className="h-[38vh] w-full relative bg-stone-950 flex items-center justify-center overflow-hidden border-b border-stone-800">
-          <div className="absolute top-3 left-3 z-30 px-2.5 py-1 rounded-full bg-black/60 text-white text-[10px] font-bold">
-            <span>{t.simulasiWawancara.badgeLiveVideo}</span>
+        {/* Panggung Video Atas (~38vh): Feed Kamera Real-Time Kandidat */}
+        <div className="h-[38vh] w-full relative bg-black flex items-center justify-center overflow-hidden border-b border-stone-800">
+          <div className="absolute top-3 left-3 z-30 flex items-center gap-1.5">
+            <div className="px-2.5 py-1 rounded-full bg-black/60 text-white text-[10px] font-bold">
+              <span>{t.simulasiWawancara.badgeLiveVideo}</span>
+            </div>
+            {telemetri.kameraAktif && (
+              <div
+                className={`px-2 py-0.5 rounded-full bg-black/70 text-[9px] font-semibold ${
+                  telemetri.sedangMemuatModel ? 'text-amber-300' : 'text-emerald-400'
+                }`}
+              >
+                {telemetri.sedangMemuatModel ? 'AI...' : 'AI Active'}
+              </div>
+            )}
           </div>
 
-          <img
-            src="/illustrations/bina-male-avatar.svg"
-            alt="Bina"
-            className="h-[80%] object-contain"
-          />
+          {isMobile && (
+            <>
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className={`w-full h-full object-cover scale-x-[-1] ${telemetri.kameraAktif ? 'block' : 'hidden'}`}
+              />
+              <canvas
+                ref={canvasRef}
+                className={`absolute inset-0 w-full h-full object-cover scale-x-[-1] pointer-events-none ${telemetri.kameraAktif ? 'block' : 'hidden'}`}
+              />
+            </>
+          )}
 
-          {/* Subtitle / Closed-Caption (CC) Teks Suara Bina di Panggung Mobile */}
-          {ucapanTerakhirBina && (
-            <div className="absolute bottom-2 left-2.5 right-32 z-30 pointer-events-none">
-              <div className="p-2 rounded-xl bg-black/80 backdrop-blur-md border border-stone-700/70 text-white text-[10px] leading-snug shadow-lg">
-                <span className="font-bold text-amber-400 block text-[9px] mb-0.5">Bina</span>
-                <p className="line-clamp-2 text-stone-100">"{ucapanTerakhirBina}"</p>
-              </div>
+          {!telemetri.kameraAktif && (
+            <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-stone-900 text-stone-300">
+              <CameraOff className="w-7 h-7 text-stone-500" />
+              <span className="text-xs text-stone-400">{t.simulasiWawancara.kameraNonaktif}</span>
             </div>
           )}
 
@@ -545,38 +690,6 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
               </div>
             </div>
           )}
-
-          {/* PiP Kamera Mobile di Pojok Kanan Bawah */}
-          <div className="absolute bottom-2.5 right-2.5 z-30 w-28 h-20 rounded-xl overflow-hidden border-2 border-stone-600 bg-black">
-            <div className="w-full h-full relative">
-              {isMobile && (
-                <>
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    className={`w-full h-full object-cover scale-x-[-1] ${telemetri.kameraAktif ? 'block' : 'hidden'}`}
-                  />
-                  <canvas
-                    ref={canvasRef}
-                    className={`absolute inset-0 w-full h-full object-cover scale-x-[-1] pointer-events-none ${telemetri.kameraAktif ? 'block' : 'hidden'}`}
-                  />
-                </>
-              )}
-              {telemetri.kameraAktif ? (
-                telemetri.sedangMemuatModel && (
-                  <div className="absolute top-1 right-1 px-1 py-0.5 rounded bg-black/70 text-[8px] font-semibold text-amber-300">
-                    AI...
-                  </div>
-                )
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-[9px] text-stone-400">
-                  {t.simulasiWawancara.kameraNonaktif}
-                </div>
-              )}
-            </div>
-          </div>
         </div>
 
         {/* Telemetri Strip Mobile */}
@@ -597,6 +710,10 @@ export const VideoRoomDedicated: React.FC<PropertiVideoRoom> = ({
           ) : telemetri.tangan === 'menghalangi_kamera' ? (
             <div className="px-2 py-1 rounded-lg bg-amber-700 text-white text-[10px] font-bold shrink-0">
               ⚠️ {t.simulasiWawancara.telemetriMenghalangiKamera}
+            </div>
+          ) : telemetri.tangan === 'gestur_berlebihan' ? (
+            <div className="px-2 py-1 rounded-lg bg-amber-700 text-white text-[10px] font-bold shrink-0">
+              ⚠️ {t.simulasiWawancara.telemetriGesturBerlebihan}
             </div>
           ) : telemetri.tangan === 'menyentuh_wajah' ? (
             <div className="px-2 py-1 rounded-lg bg-amber-700 text-white text-[10px] font-bold shrink-0">

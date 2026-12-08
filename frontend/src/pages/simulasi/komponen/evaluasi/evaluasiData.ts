@@ -1,6 +1,113 @@
 // evaluasiData.ts - Generator & Data Evaluasi Realistis Senior Accounting & Financial Controller
 import { PesanChat } from '../types';
-import { EvaluasiPertanyaanItem, SkorTelemetriInput } from './evaluasiTypes';
+import { EvaluasiPertanyaanItem, KontakMataPerSoal, RingkasanKeseriusanPerSoal, SkorTelemetriInput, TelemetriSampel } from './evaluasiTypes';
+
+// Ringkasan keseriusan satu soal dari sampel telemetri nyatanya.
+// Mengembalikan null bila tidak ada sampel: soal itu tidak diukur
+// keseriusannya, bukan otomatis dianggap serius.
+export function hitungRingkasanKeseriusan(sampel: TelemetriSampel[]): RingkasanKeseriusanPerSoal | null {
+  if (!sampel || sampel.length === 0) return null;
+  const total = sampel.length;
+  // Sampel lama tanpa penanda wajah dianggap terdeteksi, karena dulu
+  // sampel memang hanya dikirim saat wajah terdeteksi.
+  const terdeteksi = (s: TelemetriSampel) => s.wajahTerdeteksi !== false;
+  const sampelWajah = sampel.filter(terdeteksi);
+  const nWajah = sampelWajah.length;
+  const persenWajah = (pred: (s: TelemetriSampel) => boolean) =>
+    nWajah > 0 ? Math.round((sampelWajah.filter(pred).length / nWajah) * 100) : 0;
+  const persenTotal = (pred: (s: TelemetriSampel) => boolean) =>
+    Math.round((sampel.filter(pred).length / total) * 100);
+
+  const hitungArah: Record<string, number> = { kiri: 0, kanan: 0, atas: 0, bawah: 0 };
+  sampel.forEach((s) => {
+    if (s.arahPandangan && s.arahPandangan in hitungArah) hitungArah[s.arahPandangan] += 1;
+  });
+  let arahDominanSekitar: RingkasanKeseriusanPerSoal['arahDominanSekitar'] = null;
+  let jumlahArahTerbanyak = 0;
+  (Object.keys(hitungArah) as ('kiri' | 'kanan' | 'atas' | 'bawah')[]).forEach((arah) => {
+    if (hitungArah[arah] > jumlahArahTerbanyak) {
+      jumlahArahTerbanyak = hitungArah[arah];
+      arahDominanSekitar = arah;
+    }
+  });
+
+  let detikTerlamaPergi = 0;
+  let rangkaianPergi = 0;
+  sampel.forEach((s) => {
+    if (!terdeteksi(s)) {
+      rangkaianPergi += 1;
+      if (rangkaianPergi > detikTerlamaPergi) detikTerlamaPergi = rangkaianPergi;
+    } else {
+      rangkaianPergi = 0;
+    }
+  });
+
+  return {
+    persenMengejek: persenWajah((s) => s.ekspresi === 'mengejek'),
+    persenMarah: persenWajah((s) => s.ekspresi === 'marah'),
+    persenKonyol: persenWajah((s) => s.ekspresi === 'konyol'),
+    persenSenyum: persenWajah((s) => s.ekspresi === 'senyum'),
+    persenGerakanTanganBesar: persenWajah((s) => s.gerakanTanganBesar),
+    persenMenyentuhWajah: persenWajah((s) => s.tangan === 'menyentuh_wajah' || s.tangan === 'menghalangi_kamera'),
+    persenGesturTidakSopan: persenWajah((s) => s.tangan === 'gestur_tidak_sopan'),
+    persenPosturMiring: persenWajah((s) => s.postur !== 'tegak'),
+    persenFokusKamera: persenTotal((s) => s.arahPandangan === 'kamera' || (!s.arahPandangan && terdeteksi(s))),
+    persenMenatapSekitar: persenTotal((s) => s.arahPandangan === 'kiri' || s.arahPandangan === 'kanan' || s.arahPandangan === 'atas' || s.arahPandangan === 'bawah'),
+    arahDominanSekitar,
+    persenWajahTidakTerdeteksi: persenTotal((s) => !terdeteksi(s)),
+    detikTerlamaPergi,
+  };
+}
+
+// Penalti skor bahasa tubuh dari perilaku tidak serius pada satu soal.
+// Kalibrasi longgar (atas masukan Raihan bahwa kalibrasi awal terlalu
+// keras): perilaku sesekali di bawah ambang tidak dihukum sama sekali;
+// yang dihukum hanya perilaku yang jelas dan berlangsung lama, dengan
+// pengurangan kecil dan total maksimum 25 per soal. Senyum dan ekspresi
+// serius tidak pernah dihukum.
+export function hitungPenaltiKeseriusan(r?: RingkasanKeseriusanPerSoal | null): number {
+  if (!r) return 0;
+  let penalti = 0;
+  if (r.persenMengejek >= 25) penalti += Math.min(10, Math.round((r.persenMengejek - 20) * 0.3));
+  if (r.persenMarah >= 25) penalti += Math.min(8, Math.round((r.persenMarah - 20) * 0.25));
+  if (r.persenKonyol >= 25) penalti += Math.min(8, Math.round((r.persenKonyol - 20) * 0.25));
+  if (r.persenGesturTidakSopan >= 10) penalti += Math.min(12, Math.round(5 + r.persenGesturTidakSopan * 0.2));
+  if (r.persenMenatapSekitar >= 55) penalti += Math.min(8, Math.round((r.persenMenatapSekitar - 50) * 0.25));
+  if (r.persenWajahTidakTerdeteksi >= 35) penalti += Math.min(10, Math.round((r.persenWajahTidakTerdeteksi - 30) * 0.3));
+  if (r.detikTerlamaPergi >= 30) penalti += 8;
+  else if (r.detikTerlamaPergi >= 15) penalti += 5;
+  if (r.persenGerakanTanganBesar >= 70) penalti += Math.min(6, Math.round((r.persenGerakanTanganBesar - 60) * 0.2));
+  if (r.persenMenyentuhWajah >= 50) penalti += Math.min(5, Math.round((r.persenMenyentuhWajah - 40) * 0.15));
+  if (r.persenPosturMiring >= 70) penalti += Math.min(5, Math.round((r.persenPosturMiring - 60) * 0.15));
+  return Math.min(25, penalti);
+}
+
+// Kalimat koreksi Bina atas perilaku tidak serius pada satu soal, hanya
+// untuk perilaku yang benar-benar terekam di atas ambang wajar.
+export function bangunTemuanKeseriusan(r: RingkasanKeseriusanPerSoal | null | undefined, bahasa: 'id' | 'en' = 'id'): string[] {
+  if (!r) return [];
+  const temuan: string[] = [];
+  if (bahasa === 'en') {
+    if (r.persenMengejek >= 25) temuan.push(`Seriousness: Bina recorded a mocking or dismissive expression during about ${r.persenMengejek}% of your answer time on this question. An interviewer reads that expression as disrespect for the interview process.`);
+    if (r.persenMarah >= 25) temuan.push(`Seriousness: Bina recorded an angry or offended expression during about ${r.persenMarah}% of your answer time on this question. Keep your composure even when a question feels challenging.`);
+    if (r.persenKonyol >= 25) temuan.push(`Seriousness: Bina recorded exaggerated or playful expressions during about ${r.persenKonyol}% of your answer time on this question. A formal interview is not the place for clowning around.`);
+    if (r.persenGesturTidakSopan >= 10) temuan.push(`Seriousness: Bina recorded an inappropriate hand gesture during this question. Such a gesture can end your candidacy immediately in a real interview.`);
+    if (r.persenMenatapSekitar >= 55) temuan.push(`Focus: Your gaze was on the camera for only ${r.persenFokusKamera}% of your answer time on this question; the rest of the time you looked around, most often toward the ${r.arahDominanSekitar ?? 'side'} of the screen. An interviewer reads a constantly shifting gaze as a sign you are unfocused or looking for help outside the camera.`);
+    if (r.persenWajahTidakTerdeteksi >= 35) temuan.push(`Presence: Your face was not captured by the camera during ${r.persenWajahTidakTerdeteksi}% of your answer time on this question${r.detikTerlamaPergi >= 15 ? `, including ${r.detikTerlamaPergi} consecutive seconds away from the camera` : ''}. Leaving the camera in the middle of an interview signals disrespect for the process.`);
+    if (r.persenGerakanTanganBesar >= 70) temuan.push(`Seriousness: Your hands moved in large motions almost continuously during ${r.persenGerakanTanganBesar}% of your answer time on this question. Uncontrolled hand movement reads as restless and unserious; gesture only to emphasize a point.`);
+    if (r.persenMenyentuhWajah >= 50) temuan.push(`Seriousness: You touched or covered your face during ${r.persenMenyentuhWajah}% of your answer time on this question. Keep your hands visible and still so your face stays fully visible.`);
+    return temuan;
+  }
+  if (r.persenMengejek >= 25) temuan.push(`Keseriusan: Bina mencatat ekspresi mengejek atau meremehkan pada sekitar ${r.persenMengejek}% waktu Anda menjawab soal ini. Pewawancara akan membaca ekspresi itu sebagai sikap tidak menghargai proses wawancara.`);
+  if (r.persenMarah >= 25) temuan.push(`Keseriusan: Bina mencatat ekspresi marah atau tersinggung pada sekitar ${r.persenMarah}% waktu Anda menjawab soal ini. Jaga ketenangan ekspresi Anda sekalipun pertanyaannya terasa menantang.`);
+  if (r.persenKonyol >= 25) temuan.push(`Keseriusan: Bina mencatat ekspresi berlebihan atau bermain-main pada sekitar ${r.persenKonyol}% waktu Anda menjawab soal ini. Wawancara formal bukan tempat untuk bertingkah konyol.`);
+  if (r.persenGesturTidakSopan >= 10) temuan.push(`Keseriusan: Bina mencatat gestur tangan yang tidak sopan saat Anda menjawab soal ini. Gestur seperti itu dapat langsung menggugurkan peluang Anda di wawancara sungguhan.`);
+  if (r.persenMenatapSekitar >= 55) temuan.push(`Fokus: Pandangan Anda hanya tertuju ke kamera pada ${r.persenFokusKamera}% waktu menjawab soal ini; selebihnya Anda menatap ke sekitar, paling sering ke arah ${r.arahDominanSekitar ?? 'samping'} layar. Pewawancara membaca pandangan yang terus berpindah sebagai tanda Anda tidak fokus atau sedang mencari bantuan di luar kamera.`);
+  if (r.persenWajahTidakTerdeteksi >= 35) temuan.push(`Kehadiran: Wajah Anda tidak tertangkap kamera pada ${r.persenWajahTidakTerdeteksi}% waktu menjawab soal ini${r.detikTerlamaPergi >= 15 ? `, termasuk ${r.detikTerlamaPergi} detik berturut-turut meninggalkan kamera` : ''}. Meninggalkan kamera di tengah wawancara memberi kesan Anda tidak menghargai proses ini.`);
+  if (r.persenGerakanTanganBesar >= 70) temuan.push(`Keseriusan: Tangan Anda bergerak besar hampir terus-menerus pada ${r.persenGerakanTanganBesar}% waktu menjawab soal ini. Gerakan tangan yang tidak terkendali memberi kesan gelisah dan tidak serius; gunakan gestur seperlunya hanya untuk menekankan poin.`);
+  if (r.persenMenyentuhWajah >= 50) temuan.push(`Keseriusan: Anda menyentuh atau menutupi wajah pada ${r.persenMenyentuhWajah}% waktu menjawab soal ini. Jaga tangan tetap terlihat dan tenang agar wajah Anda tampak penuh oleh pewawancara.`);
+  return temuan;
+}
 
 export function getDaftarPertanyaanEvaluasiDefault(bahasa: 'id' | 'en' = 'id'): EvaluasiPertanyaanItem[] {
   if (bahasa === 'en') {
@@ -267,9 +374,73 @@ export function getDaftarPertanyaanEvaluasiDefault(bahasa: 'id' | 'en' = 'id'): 
   ];
 }
 
+export type ModeEvaluasi = 'teks' | 'suara' | 'video';
+
+export function normalisasiModeEvaluasi(mode?: string): ModeEvaluasi {
+  if (mode === 'video' || mode === 'vid') return 'video';
+  if (mode === 'suara' || mode === 'audio' || mode === 'voice') return 'suara';
+  return 'teks';
+}
+
+// Skor artikulasi vokal mode suara, dihitung jujur dari transkrip ucapan:
+// kata pengisi (filler), kelengkapan jawaban, dan jumlah jawaban yang gagal.
+export function hitungSkorArtikulasiVokal(daftarSoal: EvaluasiPertanyaanItem[]): number {
+  const jawaban = daftarSoal.map((q) => (q.jawabanKandidat || '').toLowerCase()).filter(Boolean);
+  if (jawaban.length === 0) return 60;
+  const totalKata = jawaban.reduce((acc, j) => acc + j.split(/\s+/).filter(Boolean).length, 0);
+  const gabung = jawaban.join(' ');
+  const jumlahFiller = (gabung.match(/\b(eee+|hmm+|anu|eh|apa ya|gitu sih)\b/g) || []).length;
+  const rasioFiller = jumlahFiller / Math.max(1, totalKata);
+  let skor = 78;
+  const rataKata = totalKata / jawaban.length;
+  if (rataKata >= 30) skor += 14;
+  else if (rataKata >= 20) skor += 10;
+  else if (rataKata >= 12) skor += 5;
+  else if (rataKata < 6) skor -= 14;
+  if (jumlahFiller === 0) skor += 8;
+  if (rasioFiller > 0.05) skor -= 18;
+  else if (rasioFiller > 0.02) skor -= 10;
+  const jumlahJawabanLemah = daftarSoal.filter((q) => q.skor < 30).length;
+  skor -= Math.min(20, jumlahJawabanLemah * 10);
+  return Math.min(100, Math.max(0, Math.round(skor)));
+}
+
+// Pilar keempat mode teks adalah Kepemimpinan & Tata Kelola (bukan bahasa
+// tubuh): diturunkan dari isi jawaban tertulis kandidat.
+export function hitungSkorKepemimpinanTeks(daftarSoal: EvaluasiPertanyaanItem[], avgSkor: number): number {
+  const gabung = daftarSoal.map((q) => (q.jawabanKandidat || '').toLowerCase()).join(' ');
+  const jumlahKataKunci = (gabung.match(/(memimpin|keputusan|prioritas|bertanggung jawab|inisiatif|strategi|delegasi|risiko|solusi)/g) || []).length;
+  return Math.min(100, Math.max(0, Math.round(avgSkor - 2 + Math.min(12, jumlahKataKunci * 3))));
+}
+
+export function hitungJumlahPeringatanBina(riwayatChat?: PesanChat[]): number {
+  if (!riwayatChat || riwayatChat.length === 0) return 0;
+  const penanda = [
+    'merusak kredibilitas',
+    'peringatan pertama',
+    'peringatan kedua',
+    'peringatan ketiga',
+    'penilaian akhir',
+    'tidak saya nilai',
+    'tidak akan saya nilai',
+    'tidak dapat saya nilai',
+  ];
+  let jumlah = 0;
+  for (const msg of riwayatChat) {
+    if (msg.pengirim === 'pewawancara') {
+      const low = (msg.teks || '').toLowerCase();
+      if (penanda.some((p) => low.includes(p))) jumlah += 1;
+    }
+  }
+  return jumlah;
+}
+
 export function hitungMetrikTelemetri(
   daftarSoal: EvaluasiPertanyaanItem[],
-  inputKandidat?: SkorTelemetriInput
+  inputKandidat?: SkorTelemetriInput,
+  mode?: string,
+  bahasa: 'id' | 'en' = 'id',
+  riwayatChat?: PesanChat[]
 ): {
   skorKeseluruhan: number;
   persentilKandidat: number;
@@ -293,40 +464,155 @@ export function hitungMetrikTelemetri(
 
   const avgSkor = Math.round(avgSkorMentah * faktorKelengkapan);
 
-  const totalKontakMata = daftarSoal.reduce((acc, q) => acc + q.kontakMataPersen, 0);
-  const avgKontakMata = daftarSoal.length > 0 ? Math.round(totalKontakMata / daftarSoal.length) : 65;
+  const modeNorm = normalisasiModeEvaluasi(mode);
 
-  // Persentil realistis berdasarkan skor keseluruhan
-  let persentil = 50;
-  if (avgSkor >= 85) persentil = 10;
-  else if (avgSkor >= 75) persentil = 25;
-  else if (avgSkor >= 60) persentil = 45;
-  else if (avgSkor >= 40) persentil = 70;
-  else persentil = 90;
+  // Kontak mata hanya ada di mode video, dan hanya dari sampel MediaPipe
+  // nyata. Soal yang kontakMataPersen-nya null (tidak ada sampel terekam)
+  // tidak ikut dihitung; kalau tidak satu pun soal terukur, rata-ratanya
+  // 0 yang berarti "tidak diukur", bukan nilai jelek. Angka cadangan 65
+  // dari alur lama sudah dihapus.
+  const nilaiTerukur = daftarSoal
+    .map((q) => q.kontakMataPersen)
+    .filter((v): v is number => typeof v === 'number' && v > 0);
+  // Rata-rata tersimpan (misalnya dari riwayat sesi) juga bukti telemetri
+  // nyata, untuk kasus laporan dibuka ulang tanpa daftar soal tersimpan.
+  const adaTelemetriNyata = modeNorm === 'video'
+    && (nilaiTerukur.length > 0 || (inputKandidat?.kontakMataRataRata ?? 0) > 0);
+  const avgKontakMata = nilaiTerukur.length > 0
+    ? Math.round(nilaiTerukur.reduce((acc, v) => acc + v, 0) / nilaiTerukur.length)
+    : (inputKandidat?.kontakMataRataRata ?? 0);
 
   // Evaluasi pilar disesuaikan dengan rerata skor riil jika tidak diinput manual
-  const carScore = inputKandidat?.metodeCar ?? Math.min(95, Math.max(10, avgSkor - 4));
-  const komScore = inputKandidat?.komunikasi ?? Math.min(95, Math.max(15, avgSkor));
-  const tekScore = inputKandidat?.penguasaanTeknis ?? Math.min(95, Math.max(10, avgSkor - 2));
-  const posturDefault = avgSkor < 45 ? Math.min(avgKontakMata, 58) : avgKontakMata;
-  const posturScore = inputKandidat?.bahasaTubuh ?? (inputKandidat?.kontakMataRataRata ?? posturDefault);
+  const carScore = inputKandidat?.metodeCar ?? Math.min(100, Math.max(0, avgSkor - 4));
+  const komScore = inputKandidat?.komunikasi ?? Math.min(100, Math.max(0, avgSkor));
+  const tekScore = inputKandidat?.penguasaanTeknis ?? Math.min(100, Math.max(0, avgSkor - 2));
+
+  // Pilar keempat mengikuti mode: video = bahasa tubuh dari telemetri,
+  // suara = artikulasi vokal dari transkrip ucapan, teks = kepemimpinan
+  // dari isi jawaban tertulis. Video tanpa satu pun sampel nyata tidak
+  // mendapat skor dimensi (0 = tidak diukur) dan tidak memotong skor
+  // keseluruhan, sama seperti mode teks yang tidak menilai bahasa tubuh.
+  const rataRataTersimpan = inputKandidat?.kontakMataRataRata ?? 0;
+  // Penalti keseriusan mode video: rata-rata penalti dari soal-soal yang
+  // keseriusannya terukur. Soal tanpa sampel tidak ikut menghukum.
+  const soalKeseriusanTerukur = daftarSoal.filter((q) => q.keseriusan);
+  const rataPenaltiKeseriusan = soalKeseriusanTerukur.length > 0
+    ? Math.round(soalKeseriusanTerukur.reduce((acc, q) => acc + hitungPenaltiKeseriusan(q.keseriusan), 0) / soalKeseriusanTerukur.length)
+    : 0;
+  const dimensiVideoMentah = rataRataTersimpan > 0 ? rataRataTersimpan : avgKontakMata;
+  const dimensiVideo = Math.max(0, dimensiVideoMentah - rataPenaltiKeseriusan);
+  const dimensiModeScore = modeNorm === 'video'
+    ? (adaTelemetriNyata ? dimensiVideo : 0)
+    : modeNorm === 'suara'
+    ? hitungSkorArtikulasiVokal(daftarSoal)
+    : hitungSkorKepemimpinanTeks(daftarSoal, avgSkor);
+  const posturScore = inputKandidat?.bahasaTubuh ?? dimensiModeScore;
+
+  // Bobot skor keseluruhan diselaraskan identik dengan backend (bina_scoring.py):
+  // teks = 85% rata-rata 4 pilar + 15% dimensi mode;
+  // suara = 80% + 20% dimensi vokal;
+  // video = 80% + 20% dimensi bahasa tubuh (tanpa telemetri -> rata-rata substansi saja).
+  const rataTigaPilar = (carScore + komScore + tekScore) / 3;
+  const skorSebelumPeringatan =
+    modeNorm === 'video' && !adaTelemetriNyata
+      ? Math.round(rataTigaPilar)
+      : modeNorm === 'teks'
+      ? Math.round(avgSkor * 0.85 + posturScore * 0.15)
+      : Math.round(avgSkor * 0.80 + posturScore * 0.20);
+
+  // Penalti peringatan Bina identik backend: -5 per peringatan (maks 15),
+  // dan peringatan ketiga atau semua jawaban gagal memaksa skor total menjadi 0.
+  const jumlahPeringatan = riwayatChat
+    ? hitungJumlahPeringatanBina(riwayatChat)
+    : daftarSoal.filter((q) => q.skor <= 5).length;
+  const penaltiPeringatan = Math.min(15, jumlahPeringatan * 5);
+  const skorKeseluruhanHitung = Math.max(0, Math.min(100, skorSebelumPeringatan - penaltiPeringatan));
+
+  const semuaGagal = daftarSoal.length === 0 || daftarSoal.every((q) => q.skor <= 5);
+  const gagalTotal = semuaGagal || jumlahPeringatan >= 3;
+  const skorFinal = inputKandidat?.skorKeseluruhan ?? (gagalTotal ? 0 : skorKeseluruhanHitung);
+
+  // Persentil realistis berdasarkan skor keseluruhan final
+  let persentil = 50;
+  if (skorFinal >= 85) persentil = 10;
+  else if (skorFinal >= 75) persentil = 25;
+  else if (skorFinal >= 60) persentil = 45;
+  else if (skorFinal >= 40) persentil = 70;
+  else persentil = 90;
 
   const catatanPostur = inputKandidat?.catatanPosturDominan ?? (
-    avgSkor < 50
-      ? 'Fokus pandangan dan postur tubuh perlu diperbaiki. Usahakan duduk tegak dan hindari menyentuh wajah saat berbicara.'
-      : `Kontak mata rata-rata ${avgKontakMata}%. Postur tubuh umumnya stabil dan terkendali selama menjawab pertanyaan.`
+    modeNorm === 'suara'
+      ? (posturScore < 50
+        ? (bahasa === 'en'
+          ? 'Vocal articulation needs practice: reduce filler words and complete every sentence clearly.'
+          : 'Artikulasi vokal perlu dilatih: kurangi kata pengisi seperti "eee" dan "anu", lalu selesaikan setiap kalimat sampai tuntas.')
+        : (bahasa === 'en'
+          ? `Vocal articulation was evaluated from your session transcript with a score of ${posturScore}%. Maintain clear pronunciation and steady pacing.`
+          : `Artikulasi vokal dinilai dari transkrip ucapan selama sesi, dengan skor ${posturScore}%. Pertahankan kejelasan lafal dan tempo bicara yang teratur.`))
+      : modeNorm === 'teks'
+      ? (bahasa === 'en'
+        ? 'Text mode does not assess posture, eye contact, or body language. Evaluation focuses on answer substance and written clarity.'
+        : 'Mode teks tidak menilai postur, kontak mata, atau bahasa tubuh. Penilaian difokuskan pada substansi dan kejelasan jawaban tertulis Anda.')
+      : modeNorm === 'video' && !adaTelemetriNyata
+      ? (bahasa === 'en'
+        ? 'Body language was not measured in this session because no MediaPipe camera telemetry was recorded while answering. Turn on your camera so Bina can measure eye contact.'
+        : 'Bahasa tubuh tidak dinilai pada sesi ini karena tidak ada telemetri kamera MediaPipe yang terekam selama jawaban berlangsung. Nyalakan kamera dan jawab sambil kamera aktif agar Bina dapat menilai kontak mata Anda.')
+      : modeNorm === 'video' && rataPenaltiKeseriusan >= 5
+      ? (() => {
+          const agregat: RingkasanKeseriusanPerSoal = {
+            persenMengejek: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMengejek ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenMarah: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMarah ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenKonyol: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenKonyol ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenSenyum: 0,
+            persenGerakanTanganBesar: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenGerakanTanganBesar ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenMenyentuhWajah: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMenyentuhWajah ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenGesturTidakSopan: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenGesturTidakSopan ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenPosturMiring: 0,
+            persenFokusKamera: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenFokusKamera ?? 0), 0) / soalKeseriusanTerukur.length),
+            persenMenatapSekitar: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenMenatapSekitar ?? 0), 0) / soalKeseriusanTerukur.length),
+            arahDominanSekitar: soalKeseriusanTerukur.reduce((terbaik, q) => ((q.keseriusan?.persenMenatapSekitar ?? 0) > (terbaik?.persen ?? -1) ? { arah: q.keseriusan?.arahDominanSekitar ?? null, persen: q.keseriusan?.persenMenatapSekitar ?? 0 } : terbaik), null as { arah: RingkasanKeseriusanPerSoal['arahDominanSekitar']; persen: number } | null)?.arah ?? null,
+            persenWajahTidakTerdeteksi: Math.round(soalKeseriusanTerukur.reduce((a, q) => a + (q.keseriusan?.persenWajahTidakTerdeteksi ?? 0), 0) / soalKeseriusanTerukur.length),
+            detikTerlamaPergi: Math.max(0, ...soalKeseriusanTerukur.map((q) => q.keseriusan?.detikTerlamaPergi ?? 0)),
+          };
+          const temuanAgregat = bangunTemuanKeseriusan(agregat, bahasa);
+          if (bahasa === 'en') {
+            return temuanAgregat.length > 0
+              ? `${temuanAgregat[0]} Your body language score was reduced by ${rataPenaltiKeseriusan} points due to this behavior.`
+              : `Your body language score was reduced by ${rataPenaltiKeseriusan} points due to unserious behavior while answering.`;
+          }
+          return temuanAgregat.length > 0
+            ? `${temuanAgregat[0]} Skor bahasa tubuh Anda dikurangi ${rataPenaltiKeseriusan} poin karena perilaku tersebut.`
+            : `Skor bahasa tubuh Anda dikurangi ${rataPenaltiKeseriusan} poin karena perilaku yang menunjukkan ketidakseriusan selama menjawab.`;
+        })()
+      : avgSkor < 50
+      ? (bahasa === 'en'
+        ? 'Gaze focus and posture need improvement. Sit upright and avoid touching your face while speaking.'
+        : 'Fokus pandangan dan postur tubuh perlu diperbaiki. Usahakan duduk tegak dan hindari menyentuh wajah saat berbicara.')
+      : (bahasa === 'en'
+        ? `Average eye contact is ${avgKontakMata}%. Posture remained generally steady and composed throughout your answers.`
+        : `Kontak mata rata-rata ${avgKontakMata}%. Postur tubuh umumnya stabil dan terkendali selama menjawab pertanyaan.`)
   );
 
   const kutipanBina = inputKandidat?.kutipanEvaluasiBina ?? (
-    avgSkor < 50
-      ? 'Jawaban Anda masih sangat ringkas atau belum relevan dengan pertanyaan yang diajukan. Gunakan struktur STAR/CAR (Konteks, Aksi, Hasil) dan sebutkan contoh riil pengalaman kerja Anda agar rekruter memahami kapasitas Anda.'
+    gagalTotal
+      ? (bahasa === 'en'
+        ? 'This session failed to meet interview standards due to non-substantive responses or repeated warnings. Provide real, structured STAR/CAR answers in your next attempt.'
+        : 'Sesi ini belum memenuhi standar wawancara karena jawaban tidak substantif atau peringatan berulang telah tercapai. Berikan jawaban nyata berstruktur STAR/CAR pada percobaan berikutnya.')
+      : avgSkor < 50
+      ? (bahasa === 'en'
+        ? 'Your responses are still too brief or off-topic. Use the STAR/CAR structure (Context, Action, Result) with concrete examples from your work history.'
+        : 'Jawaban Anda masih sangat ringkas atau belum relevan dengan pertanyaan yang diajukan. Gunakan struktur STAR/CAR (Konteks, Aksi, Hasil) dan sebutkan contoh riil pengalaman kerja Anda agar rekruter memahami kapasitas Anda.')
       : avgSkor < 70
-      ? 'Anda memiliki pemahaman dasar, namun jawaban perlu diperkuat dengan data konkret, metodologi kerja, dan hasil terukur untuk meyakinkan tim rekruter.'
-      : 'Komunikasi dan penyampaian Anda solid. Tingkatkan ketajaman metrik dampak bisnis untuk memperkuat nilai tawar profesional Anda.'
+      ? (bahasa === 'en'
+        ? 'You show foundational understanding, but your answers need stronger concrete data, clear methodology, and measurable outcomes.'
+        : 'Anda memiliki pemahaman dasar, namun jawaban perlu diperkuat dengan data konkret, metodologi kerja, dan hasil terukur untuk meyakinkan tim rekruter.')
+      : (bahasa === 'en'
+        ? 'Your communication and substance are solid. Sharpen your business impact metrics to further strengthen your candidacy.'
+        : 'Komunikasi dan penyampaian Anda solid. Tingkatkan ketajaman metrik dampak bisnis untuk memperkuat nilai tawar profesional Anda.')
   );
 
   return {
-    skorKeseluruhan: inputKandidat?.skorKeseluruhan ?? avgSkor,
+    skorKeseluruhan: skorFinal,
     persentilKandidat: inputKandidat?.persentilKandidat ?? persentil,
     metodeCar: carScore,
     komunikasi: komScore,
@@ -447,19 +733,27 @@ function bersihkanPertanyaanKey(teks: string): string {
 
 export function adaptasiRiwayatChatKeEvaluasi(
   riwayatChat?: PesanChat[],
-  bahasa: 'id' | 'en' = 'id'
+  bahasa: 'id' | 'en' = 'id',
+  mode: string = 'teks',
+  kontakMataPerSoal?: KontakMataPerSoal
 ): EvaluasiPertanyaanItem[] {
+  const modeNorm = normalisasiModeEvaluasi(mode);
   const defaultList = getDaftarPertanyaanEvaluasiDefault(bahasa).map(item => ({
     ...item,
+    // Koreksi postur MediaPipe dan kontak mata hanya bermakna di mode video.
+    koreksiPosturMediaPipe: modeNorm === 'video' ? item.koreksiPosturMediaPipe : [],
+    kontakMataPersen: modeNorm === 'video' ? item.kontakMataPersen : null,
+    durasiAudioDetik: modeNorm === 'teks' ? 0 : item.durasiAudioDetik,
     contohJawabanKonkret: buatContohJawabanKonkret(item.pertanyaan, bahasa),
   }));
   if (!riwayatChat || riwayatChat.length === 0) {
     return defaultList;
   }
 
-  // Cari pasangan pesan pewawancara -> jawaban kandidat (+ respon Bina berikutnya untuk deteksi OOT)
-  const pasangTanyaJawab: { pertanyaan: string; jawaban: string; responBinaBerikutnya: string }[] = [];
+  // Cari pasangan pesan pewawancara -> jawaban kandidat (+ indeks jawaban asli agar telemetri tidak bergeser saat deduplikasi)
+  const pasangTanyaJawab: { pertanyaan: string; jawaban: string; responBinaBerikutnya: string; indeksJawabanAsli: number }[] = [];
   let pertanyaanTerakhir = '';
+  let indeksKandidat = 0;
 
   for (let i = 0; i < riwayatChat.length; i++) {
     const pesan = riwayatChat[i];
@@ -472,13 +766,15 @@ export function adaptasiRiwayatChatKeEvaluasi(
         pertanyaan: pertanyaanTerakhir || (bahasa === 'en' ? 'Tell me about yourself and your professional background.' : 'Ceritakan tentang diri, latar belakang, dan motivasi profesional Anda.'),
         jawaban: pesan.teks,
         responBinaBerikutnya: responBina,
+        indeksJawabanAsli: indeksKandidat,
       });
+      indeksKandidat += 1;
       pertanyaanTerakhir = '';
     }
   }
 
-  // Deduplikasi & Pengelompokan Pertanyaan Berulang Menjadi 1 Item
-  const pasangTanyaJawabUnik: { pertanyaan: string; jawaban: string; responBinaBerikutnya: string; key: string }[] = [];
+  // Deduplikasi & Pengelompokan Pertanyaan Berulang Menjadi 1 Item (simpan seluruh indeks jawaban asli milik grup ini)
+  const pasangTanyaJawabUnik: { pertanyaan: string; jawaban: string; responBinaBerikutnya: string; key: string; indeksJawabanList: number[] }[] = [];
   for (const ptj of pasangTanyaJawab) {
     const key = bersihkanPertanyaanKey(ptj.pertanyaan);
     const existingIdx = pasangTanyaJawabUnik.findIndex((item) => item.key === key && key.length > 5);
@@ -489,12 +785,14 @@ export function adaptasiRiwayatChatKeEvaluasi(
       }
       pasangTanyaJawabUnik[existingIdx].jawaban = ptj.jawaban;
       pasangTanyaJawabUnik[existingIdx].responBinaBerikutnya = ptj.responBinaBerikutnya;
+      pasangTanyaJawabUnik[existingIdx].indeksJawabanList.push(ptj.indeksJawabanAsli);
     } else {
       pasangTanyaJawabUnik.push({
         pertanyaan: ptj.pertanyaan,
         jawaban: ptj.jawaban,
         responBinaBerikutnya: ptj.responBinaBerikutnya,
         key,
+        indeksJawabanList: [ptj.indeksJawabanAsli],
       });
     }
   }
@@ -535,7 +833,16 @@ export function adaptasiRiwayatChatKeEvaluasi(
         responBinaLower.includes('belum menjawab pertanyaan') ||
         responBinaLower.includes('belum menyentuh substansi') ||
         responBinaLower.includes('tidak menjawab pertanyaan') ||
-        responBinaLower.includes('simulasi wawancara profesional');
+        responBinaLower.includes('simulasi wawancara profesional') ||
+        // Penanda respon marah Bina saat ini (peringatan bernomor dari
+        // gerbang ngasal deterministik di backend)
+        responBinaLower.includes('peringatan pertama') ||
+        responBinaLower.includes('peringatan kedua') ||
+        responBinaLower.includes('peringatan ketiga') ||
+        responBinaLower.includes('tidak saya nilai') ||
+        responBinaLower.includes('merusak kredibilitas') ||
+        responBinaLower.includes('tidak tercantum dalam cv') ||
+        responBinaLower.includes('tidak membentuk kalimat yang dapat saya pahami');
       const isNgacoTrolling = /(10\s*abad|1000\s*tahun|ribu\s*tahun|mencari\s*cinta|cipas\s*jadi|planet\s*mars|mengada-ada)/i.test(lower);
       const isPertanyaanKlarifikasi = /(boleh(\s+saya)?\s+tanya|bisa(\s+tolong)?\s+dijelaskan|maksud(nya| dari)?|seperti apa|apa itu|kurang paham maksud|artinya apa)/i.test(lower);
 
@@ -547,8 +854,10 @@ export function adaptasiRiwayatChatKeEvaluasi(
       let poinKunci: string[] = [];
 
       if (ditandaiOotOlehBina || isNgacoTrolling) {
-        // Jawaban OOT atau ngaco/trolling -> skor jatuh tajam
-        dinamisSkor = 18;
+        // Jawaban OOT atau ngaco/trolling -> skor jatuh tajam. Jika Bina
+        // sampai mengeluarkan peringatan bernomor, skornya nyaris nol.
+        const adaPeringatanBina = /peringatan (pertama|kedua|ketiga)/.test(responBinaLower);
+        dinamisSkor = adaPeringatanBina ? 5 : 15;
         if (bahasa === 'en') {
           kekuatan = ['None - Answer was off-topic or did not address the interview question seriously.'];
           peningkatan = [
@@ -582,7 +891,7 @@ export function adaptasiRiwayatChatKeEvaluasi(
         }
       } else if (isMengelak) {
         // Jawaban mengelak, berputar-putar, atau melantur tidak menjawab pertanyaan
-        dinamisSkor = 20;
+        dinamisSkor = 10;
         if (bahasa === 'en') {
           kekuatan = ['None - Candidate deflected or gave an evasive, non-substantive response.'];
           peningkatan = [
@@ -608,7 +917,7 @@ export function adaptasiRiwayatChatKeEvaluasi(
         }
       } else if (isAsalAsalan || isSangatSingkat || (isBasaBasi && kataKandidat < 8)) {
         // Jawaban ngawur, basa-basi kosong, atau 1-5 kata (misal "Terima kasih.")
-        dinamisSkor = Math.min(25, Math.max(10, kataKandidat * 3));
+        dinamisSkor = Math.min(25, Math.max(0, kataKandidat * 3));
         if (bahasa === 'en') {
           kekuatan = ['None - No professional substance or substantive answer provided.'];
           peningkatan = [
@@ -663,14 +972,18 @@ export function adaptasiRiwayatChatKeEvaluasi(
         // Hitung kelengkapan indikator STAR (kata kunci aksi, dampak, angka)
         const hasNumbers = /\d+/.test(teksBersih);
         const hasActionWords = /(memimpin|mengembangkan|mengelola|mengoptimalkan|menganalisis|menyelesaikan|menerapkan|lead|built|managed|optimized|analyzed|solved)/i.test(teksBersih);
+        const hasResult = /(persen|%|efisiensi|penghematan|meningkat|menurun|berkurang|berhasil|efficiency|increased|reduced)/i.test(teksBersih);
         const adaSedikitNgaco = /(sambil|ngopi|tidur|main\s*game|santai\s*aja|lucu|iseng|menurut\s*zodiak|pakai\s*feeling|asal\s*tebak)/i.test(lower);
 
         let bonus = 0;
         if (hasNumbers) bonus += 8;
         if (hasActionWords) bonus += 7;
+        if (hasResult) bonus += 8;
         if (adaSedikitNgaco) bonus -= 18;
 
-        dinamisSkor = Math.min(94, Math.max(42, Math.round(55 + Math.min(25, kataKandidat / 3) + bonus)));
+        // Jawaban yang benar-benar sempurna (panjang, terukur, ada hasil)
+        // dapat mencapai 100; tidak ada lagi plafon 94/95.
+        dinamisSkor = Math.min(100, Math.max(42, Math.round(58 + Math.min(28, kataKandidat / 2) + bonus)));
 
         if (bahasa === 'en') {
           kekuatan = [
@@ -679,12 +992,20 @@ export function adaptasiRiwayatChatKeEvaluasi(
           ];
           peningkatan = [
             'Further quantify long-term ROI or organizational efficiency improvements.',
-            'Ensure body language remains poised and steady when articulating technical terms.',
+            modeNorm === 'teks'
+              ? 'Keep your written structure clear and concise when explaining important decisions.'
+              : modeNorm === 'suara'
+              ? 'Keep your vocal articulation clear and your pacing steady when discussing important decisions.'
+              : 'Ensure body language remains poised and steady when articulating technical terms.',
           ];
           rekomendasiBina = 'Strengthen the concluding Result: specify percentage efficiency gained, cost savings, or timeline improvements achieved.';
           poinKunci = [
             'Highlight strategic leadership and risk mitigation.',
-            'Maintain confident eye contact when delivering key milestones.',
+            modeNorm === 'teks'
+              ? 'Keep your writing clear and direct when delivering key milestones.'
+              : modeNorm === 'suara'
+              ? 'Maintain a confident, steady tone of voice when delivering key milestones.'
+              : 'Maintain confident eye contact when delivering key milestones.',
           ];
         } else {
           kekuatan = [
@@ -693,17 +1014,44 @@ export function adaptasiRiwayatChatKeEvaluasi(
           ];
           peningkatan = [
             'Dapat diperkaya dengan metrik efisiensi jangka panjang atau penghematan sumber daya.',
-            'Pertahankan postur tubuh stabil saat mendiskusikan keputusan penting.',
+            modeNorm === 'teks'
+              ? 'Pertahankan kejelasan struktur tulisan saat menjelaskan keputusan penting.'
+              : modeNorm === 'suara'
+              ? 'Pertahankan kejelasan artikulasi dan tempo bicara yang stabil saat mendiskusikan keputusan penting.'
+              : 'Pertahankan postur tubuh stabil saat mendiskusikan keputusan penting.',
           ];
           rekomendasiBina = 'Pertegas bagian Result: sebutkan persentase kenaikan efisiensi, nilai penghematan, atau pengakuan dari manajemen atas hasil kerja Anda.';
           poinKunci = [
             'Tunjukkan kepemimpinan strategis dan kehati-hatian mitigasi risiko.',
-            'Jaga kontak mata tegak dan percaya diri saat menyampaikan kesimpulan.',
+            modeNorm === 'teks'
+              ? 'Jaga kejelasan dan keringkasan tulisan saat menyampaikan kesimpulan.'
+              : modeNorm === 'suara'
+              ? 'Jaga intonasi yang mantap dan percaya diri saat menyampaikan kesimpulan.'
+              : 'Jaga kontak mata tegak dan percaya diri saat menyampaikan kesimpulan.',
           ];
         }
       }
 
-      const dinamisKontakMata = Math.min(92, Math.max(68, Math.round(75 + (index % 3) * 5)));
+      // Kontak mata per soal dicocokkan menggunakan indeks jawaban asli
+      // (terbaru yang memiliki sampel dalam grup deduplikasi), sehingga
+      // pengulangan pertanyaan tidak menggeser telemetri ke soal lain.
+      let sampelSoal = undefined;
+      if (modeNorm === 'video' && kontakMataPerSoal) {
+        for (let k = ptj.indeksJawabanList.length - 1; k >= 0; k -= 1) {
+          const kandidatSampel = kontakMataPerSoal[ptj.indeksJawabanList[k]];
+          if (kandidatSampel && (kandidatSampel.jumlahSampel > 0 || kandidatSampel.keseriusan)) {
+            sampelSoal = kandidatSampel;
+            break;
+          }
+        }
+        if (!sampelSoal) {
+          const indeksTerakhir = ptj.indeksJawabanList[ptj.indeksJawabanList.length - 1];
+          sampelSoal = kontakMataPerSoal[indeksTerakhir];
+        }
+      }
+      const dinamisKontakMata = sampelSoal?.kontakMataPersen ?? null;
+      const keseriusanSoal = modeNorm === 'video' ? (sampelSoal?.keseriusan ?? null) : null;
+      const temuanKeseriusan = bangunTemuanKeseriusan(keseriusanSoal, bahasa);
 
       return {
         id: `eval_chat_${index + 1}`,
@@ -711,10 +1059,13 @@ export function adaptasiRiwayatChatKeEvaluasi(
         pertanyaan: ptj.pertanyaan,
         skor: dinamisSkor,
         kontakMataPersen: dinamisKontakMata,
+        jumlahSampelKontakMata: sampelSoal?.jumlahSampel ?? 0,
         jawabanKandidat: ptj.jawaban,
-        durasiAudioDetik: Math.max(10, Math.round(kataKandidat * 0.45)),
+        keseriusan: keseriusanSoal,
+        temuanKeseriusan,
+        durasiAudioDetik: modeNorm === 'teks' ? 0 : Math.max(10, Math.round(kataKandidat * 0.45)),
         kekuatanCAR: kekuatan,
-        areaPeningkatan: peningkatan,
+        areaPeningkatan: [...peningkatan, ...temuanKeseriusan],
         koreksiPosturMediaPipe: [],
         rekomendasiJawabanBina: rekomendasiBina,
         poinKunciBina: poinKunci,
