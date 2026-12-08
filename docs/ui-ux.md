@@ -105,24 +105,24 @@ Tata letak wajib diuji dan bertahan pada seluruh ukuran standar:
 
 ### UX-19: Standar Studio Video & Telemetri Bahasa Tubuh Real-Time
 Berdasarkan spesifikasi desain mockup resmi:
-- **Layout Split-View Desktop (`h-[calc(100vh-120px)]`)**:
-  - **Panel Kiri (58%)**:
-    * Panggung Video Utama: Menampilkan avatar visual Pria Eksekutif HR (Bina) dengan transisi visual saat audio berbicara aktif.
-    * Picture-in-Picture (PiP) Kamera Kandidat: Diposisikan di pojok kanan bawah video stage dengan overlay skeleton kanvas MediaPipe (Face mesh cyan, Pose bahu emerald, Hand landmarks amber).
+- **Layout Split-View Desktop (`h-[calc(100vh-168px)]`)**:
+  - **Panel Kiri (50%)**:
+    * Panggung Video Utama: Menampilkan feed kamera real-time kandidat berukuran penuh (`1280x720` ideal, mirrored) secara bersih tanpa subtitle yang menutupi wajah, dilengkapi kanvas overlay skeleton MediaPipe (Face mesh cyan, Pose bahu emerald, Hand landmarks amber) dan status AI di sudut kiri atas; transkrip ucapan Bina tampil di panel kanan.
     * 4 Indikator Telemetri Bahasa Tubuh: Ditampilkan sebagai status pills dengan dot indikator solid statis:
       1. Kontak Mata: Persentase fokus pandangan mata ke lensa.
       2. Postur: Status tegak vs miring.
       3. Bibir / Suara: Status bukaan artikulasi (Jelas / Normal / Kurang Terbuka).
       4. Tangan: Status gestur (Normal vs Menyentuh Wajah).
-    * Kontrol Bawah: Tombol utama PTT (Push-To-Talk) oranye terakota (`bg-amber-700 hover:bg-amber-800`, `min-h-[52px]`), switch mode PTT / Hands-Free, serta toggle kamera dan audio.
-  - **Panel Kanan (42%)**:
+    * Kontrol Bawah: Tombol utama PTT (Push-To-Talk) oranye terakota (`bg-amber-700 hover:bg-amber-800`, `min-h-[46px]`) dengan shortcut keyboard **Spacebar**, switch mode PTT / Hands-Free, serta toggle kamera dan audio.
+  - **Panel Kanan (50%)**:
     * Transkrip Percakapan Real-Time: Alur riwayat tanya jawab terstruktur dengan penghitung interaksi.
     * Inline AI Vision Alert Card: Kartu peringatan visual kontekstual (`bg-amber-50/90 border border-amber-300`) yang muncul otomatis ketika postur miring atau tangan menyentuh wajah terdeteksi secara berulang.
     * Pemutar Ulang Audio: Tombol interaktif untuk memutar kembali suara pertanyaan Bina.
 - **Pengalaman Layar Seluler Mobile-First (`< 768px`)**:
   - Susunan vertikal penuh (`h-screen flex flex-col`): stage video proporsional (~38vh), deretan horizontal chip telemetri dengan scroll halus, transkrip scrollable mandiri, dan sticky footer CTA jangkauan ibu jari (`min-h-[48px]`) dengan padding lingkungan aman `env(safe-area-inset-bottom)`.
-- **Standar Anti-Slop Visual Ketat**:
-  - Dilarang keras menggunakan pill atau titik berkedip AI (`animate-pulse` pada status dot). Seluruh indikator telemetri wajib menggunakan status dot solid (`●`).
+- **Standar Anti-Slop Visual & Deteksi Keseriusan Live**:
+  - Koreksi ekspresi tidak profesional (`mengejek`, `marah`, `konyol`) dan fokus pandangan (`menatap sekitar` bertahan >= 2 detik, `tidak_terdeteksi`) ditampilkan di HUD live secara non-intrusif; senyum dan ekspresi serius wajar tidak pernah dihukum.
+  - Dilarang keras menggunakan pill atau titik berkedip AI (`animate-pulse` pada status dot) maupun kotak/pill teks berwarna pada laporan evaluasi (skor, kontak mata, status pilar "Tidak diukur" tampil bersih di atas `#FFFFFF`).
   - Dilarang keras menggunakan karakter em-dash (garis pisah panjang); gunakan tanda hubung biasa `-` atau titik dua `:`.
 
 ### UX-20: Standar Laporan Evaluasi Wawancara (Post-Interview Scorecard Bento Grid & Accordion)

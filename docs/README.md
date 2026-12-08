@@ -21,7 +21,7 @@ d:\MeIntervUAI\
 │   │   ├── main.py               # Gateway FastAPI & middleware CORS/SlowAPI
 │   │   ├── config.py             # Parser environment & setting rate-limit
 │   │   ├── routers/              # Endpoint auth, csm_publik, profil, pengaturan, cv, simulasi, lowongan, bina_lab
-│   │   └── services/             # Supabase service, ID generator, bina_service.py (Engine Adaptif CV 6-Fase), & audio_service.py (Fish Audio & Edge-TTS)
+│   │   └── services/             # Supabase, ID generator, modul Bina (bina_service, bina_guardrail, bina_cv_verifier, bina_scoring, bina_llm_client, bina_colab_client), & audio_service
 │   ├── bina_test_logs/           # Folder lokal penyimpanan hasil uji & skor Bina Lab (non-DB, diabaikan git)
 │   ├── tests/                    # Pengujian unit otomatis (pytest)
 │   └── requirements.txt
@@ -74,7 +74,7 @@ d:\MeIntervUAI\
 ## Format Mode Simulasi Wawancara Aktif
 1. **Mode Teks Interaktif (10 Token)**: Tanya jawab cepat berbasis teks dengan verifikasi substansi jawaban dan umpan balik adaptif.
 2. **Mode Suara / Audio AI (15 Token)**: Tanya jawab vokal interaktif berlatar dark charcoal visualizer konsentris dengan sintesis Fish Audio / Edge-TTS Brian Multilingual.
-3. **Mode Video & Postur MediaPipe (25 Token)**: Simulasi tatap muka split-view (58% : 42%) dengan avatar eksekutif Bina, PiP kamera kandidat dengan kanvas overlay kerangka MediaPipe real-time (18 FPS), 4 telemetri bahasa tubuh (Kontak Mata %, Postur, Artikulasi Bibir, Gestur Tangan), serta Inline Vision Alert Card.
+3. **Mode Video & Postur MediaPipe (25 Token)**: Simulasi tatap muka split-view (58% : 42%) dengan feed kamera real-time kandidat berukuran penuh sebagai panggung utama beserta kanvas overlay kerangka MediaPipe (18 FPS), panel transkrip ucapan Bina di sisi kanan, 4 telemetri bahasa tubuh (Kontak Mata %, Postur, Artikulasi Bibir, Gestur Tangan), serta Inline Vision Alert Card.
 4. **Laporan Evaluasi Simulasi Wawancara (Scorecard Purna Wawancara)**: Akses instan pasca-sesi menyajikan Bento Grid 3 Kolom (Circular Gauge 84/100, 4 Pilar Metrik, Ringkasan Eksekutif Bina) dan Accordion Per Pertanyaan dengan komparasi Kekuatan vs Catatan Kritis bertanda waktu, rekomendasi STAR/CAR ideal, serta unduh PDF terformat bersih.
 
 

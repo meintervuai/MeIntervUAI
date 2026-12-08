@@ -63,21 +63,29 @@ Pada modul telemetri visi real-time (`src/pages/simulasi/hooks/usePostureAnalysi
   - Pemuatan aset WASM dan model task secara non-blocking dari CDN resmi Google (`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm`). Inisialisasi kamera tidak diblokir saat model diunduh.
 - **Optimasi Performa & Throttling Loop (18 FPS)**:
   - Siklus inferensi dibatasi pada interval ~55ms (~18 FPS) menggunakan `requestAnimationFrame` dan `performance.now()`, menjaga beban CPU/GPU perangkat mobile dan laptop non-GPU tetap ringan (< 15% utilitas).
-  - Penghitungan skor kontak mata menggunakan penghalusan *Exponential Moving Average* (EMA, alpha = 0.10) guna mencegah kedipan nilai (*jitter*).
+  - Penghitungan skor kontak mata menggunakan `hitungKontakMataIrisDanPose` berbasis standar MediaPipe FaceLandmarker 478-landmark: `outputFacialTransformationMatrixes` (3D Head Yaw/Pitch), rasio posisi *Iris Landmarks* (`468` & `473` terhadap sudut mata dan kelopak), serta *Blink Filter* (`eyeBlinkLeft/Right > 0.55`) dengan penghalusan *Exponential Moving Average* (EMA, alpha = 0.25).
 - **4 Metrik Telemetri Bahasa Tubuh Real-Time**:
   1. *Kontak Mata*: Persentase fokus pandangan mata ke arah lensa kamera.
   2. *Postur*: Evaluasi kemiringan bahu dan kepala (`tegak` vs `miring`).
   3. *Bibir / Suara*: Analisis bukaan bibir saat bersuara (`jelas`, `kurang_terbuka`, `normal`).
-  4. *Tangan*: Deteksi gestur tangan menyentuh area wajah (`normal` vs `menyentuh_wajah`).
+  4. *Tangan*: Deteksi gestur tangan menyentuh wajah, menghalangi kamera, gestur jari tidak sopan/tidak serius (jari tengah, simbol metal/rock-on, shaka), dan gestur tangan berlebihan (`gestur_berlebihan`: mengangkat tangan tinggi di atas garis mata/dahi atau melambai-lambai) via `HandLandmarker`.
+  5. *Ekspresi Wajah*: Klasifikasi dari blendshapes FaceLandmarker (`klasifikasiEkspresiWajah`) yang diperbarui live di setiap frame (tanpa menunggu PTT): `senyum` dan `serius` adalah ekspresi wajar; `mengejek`, `marah`, dan `konyol` (termasuk lidah menjulur `tongueOut > 0.15` atau rahang terbuka lebar sambil tersenyum) memicu koreksi HUD langsung (`koreksiEkspresiJudul` dan `alertEkspresi*` di i18n) dan penalti penilaian.
+  6. *Gerakan Tangan Besar*: Jarak tempuh pergelangan tangan (HandLandmarker) diakumulasi per jendela 1 detik; melewati ambang 0,9 satuan ternormalisasi berarti tangan bergerak besar hampir terus-menerus, penanda kegelisahan/ketidakseriusan.
 - **Live Mirrored Skeleton Overlay Canvas**:
-  - Merender overlay kerangka visual langsung di atas elemen canvas Picture-in-Picture (PiP): kontur wajah cyan, mata biru, sambungan bahu emerald, dan landmark tangan amber.
+  - Merender overlay kerangka visual langsung di atas elemen canvas panggung video utama kamera kandidat: kontur wajah cyan, mata biru, sambungan bahu emerald, dan landmark tangan amber.
 - **Pencegahan Notifikasi Berulang (Alert Debouncing)**:
   - Peringatan kartu visi AI (*Inline Vision Alert Card*) dilengkapi jeda waktu cooldown 35 detik agar tidak membanjiri transkrip kandidat.
+- **Perekaman Sampel Per Soal untuk Laporan (`onSampelTelemetri`)**:
+  - Hook mengirim 1 sampel per detik (kontak mata EMA, postur, tangan, ekspresi dominan detik itu, gerakan tangan besar) hanya saat wajah terdeteksi dan kandidat sedang menjawab; tanpa wajah terdeteksi tidak ada sampel.
+  - Sampel kini dikirim setiap detik selama kandidat menjawab, termasuk detik ketika wajah tidak terdeteksi (`wajahTerdeteksi: false`, `arahPandangan: 'tidak_terdeteksi'`, kontak mata `null`), agar fokus dan kehadiran tercatat. Arah pandangan (`klasifikasiArahPandangan`) dihitung dari posisi hidung relatif terhadap pipi dan garis mata yang dinormalisasi ukuran wajah: `kamera`, `kiri`, `kanan`, `atas`, `bawah`. Kontak mata per soal hanya dirata-rata dari detik wajah terdeteksi.
+  - Dari sampel per soal, `hitungRingkasanKeseriusan` (di `evaluasiData.ts`) menghitung persentase ekspresi mengejek/marah/konyol, gerakan tangan besar, sentuhan wajah, gestur tidak sopan, dan postur miring terhadap detik wajah terdeteksi, serta fokus kamera, menatap sekitar (dengan arah dominan), wajah tidak terdeteksi, dan rangkaian terlama meninggalkan kamera terhadap seluruh detik menjawab. Penalti tambahan: menatap sekitar >= 55% (maksimum 8), wajah tidak terdeteksi >= 35% (maksimum 10), meninggalkan kamera >= 15 detik berturut-turut (5 poin) atau >= 30 detik (8 poin). Koreksi fokus/kehadiran juga muncul live di HUD (`koreksiFokusJudul`, `alertFokusMenatapSekitar`, `alertFokusTidakTerdeteksi`) setelah arah non-kamera yang sama bertahan 2 detik. `hitungPenaltiKeseriusan` mengubahnya menjadi penalti skor Bahasa Tubuh (kalibrasi longgar: ambang tinggi, total maksimum 25 per soal, dirata-rata antar soal yang terukur; perilaku sesekali di bawah ambang tidak dihukum) dan `bangunTemuanKeseriusan` menulis kalimat koreksi Bina per soal yang masuk ke area peningkatan laporan. Senyum dan ekspresi serius tidak pernah dihukum. Soal tanpa sampel tidak dihukum.
+  - `SimulasiWawancara` mengelompokkan sampel per indeks jawaban kandidat dan merata-ratanya saat sesi berakhir, lalu meneruskannya sebagai `kontakMataPerSoal` ke `adaptasiRiwayatChatKeEvaluasi`. Soal tanpa sampel bernilai `null` (tidak diukur), bukan estimasi.
+  - Rumus estimasi lama `75 + (index % 3) * 5` dan rata-rata cadangan 65 sudah dihapus dari `evaluasiData.ts`.
 
 ### FE-10: Arsitektur Video Room Dedicated & Laporan Evaluasi Wawancara (Scorecard)
 - **Komponen `VideoRoomDedicated.tsx`**:
-  - Mengimplementasikan tata letak split-view responsif desktop 58% : 42% (`h-[calc(100vh-120px)]`) dan stack vertikal terpadu mobile `< 768px` (`h-screen flex flex-col`).
-  - Panel Kiri: Avatar Pria Eksekutif HR (Bina) dengan animasi mikro saat audio diputar, PiP kamera kandidat di sudut kanan bawah dengan kanvas kerangka MediaPipe, 4 pill telemetri berstatus solid (bebas animasi pulsing), serta tombol PTT oranye terakota (`min-h-[52px]`).
+  - Mengimplementasikan tata letak split-view responsif desktop 50% : 50% (`md:col-span-6` : `md:col-span-6`, `h-[calc(100vh-168px)]`) dan stack vertikal terpadu mobile `< 768px` (`h-screen flex flex-col`).
+  - Panel Kiri: Feed kamera real-time kandidat berukuran penuh sebagai panggung utama tanpa overlay yang menutupi wajah dengan kanvas kerangka MediaPipe, 4 pill telemetri berstatus solid (bebas animasi pulsing), serta tombol PTT oranye terakota (`min-h-[46px]`) dengan dukungan shortcut keyboard **Spacebar** (tahan Space untuk PTT, tekan Space untuk toggle Hands-Free).
   - Panel Kanan: Alur transkrip percakapan real-time dengan penghitung interaksi, kartu peringatan visi AI inline, dan tombol putar ulang audio Bina.
 - **Komponen `LaporanEvaluasiWawancara.tsx` (Scorecard Purna Wawancara)**:
   - Dibangun modular di bawah direktori `src/pages/simulasi/komponen/evaluasi/` (terdiri atas `evaluasiTypes.ts`, `evaluasiI18n.ts`, `evaluasiData.ts`, `ScoreRingGauge.tsx`, `BentoSummaryGrid.tsx`, `QuestionAccordionItem.tsx`).
@@ -94,7 +102,12 @@ Pada modul telemetri visi real-time (`src/pages/simulasi/hooks/usePostureAnalysi
   - *Adaptasi Mode Non-Video (Suara / Teks)*:
     - Jika `modeSimulasi !== 'video'`, seluruh elemen visual kamera dan bahasa tubuh MediaPipe disembunyikan.
     - Pilar ke-4 dialihkan menjadi "Artikulasi & Pacing Vokal" (pada mode suara) atau "Kepemimpinan & Tata Kelola" (pada mode teks), dan subjudul laporan secara adaptif tidak menyebutkan telemetri MediaPipe.
-  - *Tindakan Multi-Device & Ekspor PDF*:
+  - **Pemetaan Telemetri Per Soal, Siklus Kamera & Sinkronisasi Skor (`evaluasiData.ts`, `usePostureAnalysis.ts`, `VideoRoomDedicated.tsx`)**:
+  - Penempelan `MediaStream` ke elemen `<video>` bersifat idempoten (cek `video.srcObject !== stream`, resolusi ideal `1280x720` dengan fallback `{ video: true }`, pelindung pembatalan *React StrictMode*, auto-hindari kamera virtual seperti OBS/DroidCam/IR, serta tombol `SwitchCamera` jika > 1 kamera terdeteksi).
+  - Sampel telemetri MediaPipe (1 sampel/detik saat kandidat menjawab, termasuk ketidakhadiran wajah) dipetakan berdasarkan indeks jawaban asli sebelum deduplikasi pertanyaan agar tidak bergeser saat pertanyaan diulang.
+  - Saat wajah tidak terdeteksi, EMA kontak mata berhenti naik ke default 90% dan state ekspresi direset ke `netral` agar alert HUD tidak tersangkut.
+  - Bobot skor akhir frontend diselaraskan identik dengan backend (`teks` 85/15, `suara` 80/20, `video` 80/20, penalti peringatan -5 maks -15, peringatan ke-3 -> 0) dengan dukungan dwibahasa penuh ID/EN (`evaluasiI18n.ts`, `BentoSummaryGrid.tsx`, `QuestionAccordionItem.tsx`) serta mematuhi aturan Zero Colored Text Box.
+- **Tindakan Multi-Device & Ekspor PDF**:
     - Tombol "Latih Ulang Sesi" dan "Unduh Laporan PDF" tersedia di header desktop dan floating bottom bar mobile.
     - Fungsi unduh PDF secara otomatis membuka seluruh accordion sebelum memanggil `window.print()` dengan stylesheet cetak bersih (`@media print`).
 
