@@ -44,6 +44,22 @@
     background-color: #ea580c;
     color: #ffffff;
   }
+
+  /* Sembunyikan visual scrollbar di seluruh halaman & panel menu (tetap 100% scrollable) */
+  html,
+  body,
+  * {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
 }
 
 /* Custom Accessibility Focus State (Orange Executive) */
@@ -88,6 +104,18 @@
   animation: authFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Skeleton Shimmer Sweep (FE-07 / UX-17: gerak kilau jelas dan ringan GPU) */
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #e7e5e4 25%, #f5f5f4 50%, #e7e5e4 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease-in-out infinite;
+}
+
 /* Hide scrollbar utility (tetap bisa di-scroll tapi track & thumb tidak terlihat) */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -95,6 +123,72 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Animasi Looping Marquee Ulasan & Progres Auto-Loop Hero (GPU-Accelerated) */
+@keyframes marqueeLoop {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee-ulasan {
+  display: flex;
+  width: max-content;
+  animation: marqueeLoop 28s linear infinite;
+  will-change: transform;
+}
+
+.marquee-kontainer:hover .animate-marquee-ulasan,
+.marquee-kontainer:focus-within .animate-marquee-ulasan {
+  animation-play-state: paused;
+}
+
+@keyframes tabProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-tab-progress {
+  transform-origin: left;
+  animation: tabProgressFill 4s linear forwards;
+}
+
+/* Latar Hero Opsi 2 Responsif: Mobile lebih ringan & menyatu mulus ke putih, Desktop penuh */
+.hero-ambient-dots {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(ellipse 95% 32% at 50% 0%, rgba(234, 88, 12, 0.07), transparent 72%),
+    radial-gradient(#e7e5e4 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
+}
+
+@media (min-width: 768px) {
+  .hero-ambient-dots {
+    background-image:
+      radial-gradient(circle at 16% 18%, rgba(234, 88, 12, 0.14), transparent 42%),
+      radial-gradient(circle at 84% 34%, rgba(251, 146, 60, 0.16), transparent 45%),
+      radial-gradient(#d6d3d1 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 24px 24px;
+  }
+}
+
+/* Pelindung pemotongan blok CV antar halaman (Multi-Page PDF & Print) */
+.cv-avoid-break {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.cv-heading-keep {
+  break-after: avoid;
+  page-break-after: avoid;
 }
 
 /* ========================================================================= */

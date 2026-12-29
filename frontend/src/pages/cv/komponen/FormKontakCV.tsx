@@ -1,5 +1,6 @@
 import React from 'react';
 import { Kartu } from '../../../components/ui/Kartu';
+import { GambarSkeleton } from '../../../components/ui/GambarSkeleton';
 import { useBahasa } from '../../../i18n';
 import { User, Mail, Phone, MapPin, Globe, Camera, Info, Target, FileText, Code2, ExternalLink } from 'lucide-react';
 import { KonfigurasiVisualCV } from '../tipePengaturanCV';
@@ -118,20 +119,23 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
             <div className="flex items-center gap-3.5">
               <div className="relative w-12 h-14 rounded-lg border border-stone-300 bg-stone-100 flex items-center justify-center overflow-hidden shrink-0 shadow-inner group">
                 {fotoSaatIni ? (
-                  <img
+                  <GambarSkeleton
                     src={fotoSaatIni}
                     alt="Pasfoto"
+                    wrapperClassName="w-full h-full rounded-lg"
+                    skeletonClassName="rounded-lg"
                     className="w-full h-full object-cover"
+                    fallback={<Camera className="w-5 h-5 text-stone-400" />}
                   />
                 ) : (
                   <Camera className="w-5 h-5 text-stone-400" />
                 )}
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-bold text-stone-900">
+                <h4 className="text-sm sm:text-base font-bold text-stone-900">
                   {t.cvBuilder.pasfotoJudul}
                 </h4>
-                <p className="text-[11px] text-stone-500 mt-0.5">
+                <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
                   {t.cvBuilder.pasfotoBantuan}
                 </p>
               </div>
@@ -143,7 +147,7 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
             <button
               type="button"
               onClick={() => inputFotoRef.current?.click()}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition-colors cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5" />
               <span>{fotoSaatIni ? t.cvBuilder.pasfotoGanti : t.cvBuilder.pasfotoUnggah}</span>
@@ -153,13 +157,13 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
               <button
                 type="button"
                 onClick={tanganiHapusFoto}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 hover:text-rose-900 border border-rose-300 bg-white transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-rose-700 hover:text-rose-900 border border-rose-300 bg-white transition-colors cursor-pointer"
               >
                 <span>{t.cvBuilder.pasfotoHapus}</span>
               </button>
             )}
 
-            <span className="text-[11px] text-stone-400 ml-auto">
+            <span className="text-xs text-stone-400 ml-auto">
               JPG, PNG, WebP (Maks. 3MB)
             </span>
           </div>
@@ -167,7 +171,7 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
 
 
           {/* Notif Status Resmi Template (Bersih tanpa box berwarna) */}
-          <div className="pt-2 border-t border-stone-100 text-xs flex items-center gap-2 text-stone-700">
+          <div className="pt-2 border-t border-stone-100 text-xs sm:text-sm flex items-center gap-2 text-stone-700">
             <Info className="w-4 h-4 shrink-0 text-orange-700" />
             <span>{t.cvBuilder.pasfotoStatusOtomatisAktif}</span>
           </div>
@@ -176,13 +180,13 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
 
       {/* Kartu Form Isian Kontak */}
       <Kartu className="p-4 sm:p-6 space-y-4">
-        <h3 className="text-sm font-bold text-stone-900 border-b border-stone-200 pb-2">
+        <h3 className="text-base sm:text-lg font-bold text-stone-900 border-b border-stone-200 pb-2">
           {t.cvBuilder.bagianKontak}
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
+            <label className="block text-xs sm:text-sm font-semibold text-stone-700 mb-1 flex items-center gap-1">
               <User className="w-3.5 h-3.5 text-stone-500" />
               <span>{t.cvBuilder.namaLengkap}</span>
               <span className="text-rose-500">*</span>
@@ -191,12 +195,12 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
               type="text"
               value={namaLengkap}
               onChange={(e) => setNamaLengkap(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+              className="w-full px-3.5 py-2 text-base sm:text-[15px] rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
+            <label className="block text-xs sm:text-sm font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
               <Target className="w-3.5 h-3.5 text-stone-500" />
               <span>{t.cvBuilder.targetRoleLabel}</span>
               <span className="text-rose-500">*</span>
@@ -206,12 +210,12 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
               value={targetRole}
               onChange={(e) => setTargetRole(e.target.value)}
               placeholder={t.cvBuilder.targetRolePlaceholder}
-              className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+              className="w-full px-3.5 py-2 text-base sm:text-[15px] rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
+            <label className="block text-xs sm:text-sm font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5 text-stone-500" />
               <span>{t.cvBuilder.email}</span>
               <span className="text-rose-500">*</span>
@@ -220,12 +224,12 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
               type="email"
               value={emailKontak}
               onChange={(e) => setEmailKontak(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+              className="w-full px-3.5 py-2 text-base sm:text-[15px] rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
+            <label className="block text-xs sm:text-sm font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
               <Phone className="w-3.5 h-3.5 text-stone-500" />
               <span>{t.cvBuilder.telepon}</span>
             </label>
@@ -234,12 +238,12 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
               value={teleponKontak}
               onChange={(e) => setTeleponKontak(e.target.value)}
               placeholder="+62 812-3456-7890"
-              className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+              className="w-full px-3.5 py-2 text-base sm:text-[15px] rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
+            <label className="block text-xs sm:text-sm font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-stone-500" />
               <span>{t.cvBuilder.domisili}</span>
             </label>
@@ -248,14 +252,14 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
               value={domisiliKontak}
               onChange={(e) => setDomisiliKontak(e.target.value)}
               placeholder="Jakarta, Indonesia"
-              className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+              className="w-full px-3.5 py-2 text-base sm:text-[15px] rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
             />
           </div>
 
           {/* Kolom Khusus: Tempat, Tanggal Lahir (KTP) - Wajib Standar Nasional BUMN */}
           {konfigurasiVisual.templateId === 'bumn_nasional' && setTempatTanggalLahir && (
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
+              <label className="block text-xs sm:text-sm font-semibold text-stone-700 mb-1 flex items-center gap-1.5">
                 <FileText className="w-3.5 h-3.5 text-stone-500" />
                 <span>{t.cvBuilder.tempatTanggalLahir}</span>
                 <span className="text-rose-600">*</span>
@@ -266,7 +270,7 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
                 value={tempatTanggalLahir}
                 onChange={(e) => setTempatTanggalLahir(e.target.value)}
                 placeholder={t.cvBuilder.tempatTanggalLahirPlaceholder}
-                className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+                className="w-full px-3.5 py-2 text-base sm:text-[15px] rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
               />
             </div>
           )}
@@ -276,23 +280,23 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
             <>
               {setGithubKontak && (
                 <div>
-                  <label className="block text-xs font-bold text-stone-800 mb-1 flex items-center gap-1.5">
+                  <label className="block text-xs sm:text-sm font-bold text-stone-800 mb-1 flex items-center gap-1.5">
                     <Code2 className="w-3.5 h-3.5 text-stone-600" />
                     <span>{t.cvBuilder.github}</span>
-                    <span className="text-[10px] font-normal text-stone-500 ml-auto">Tech Stack Repo</span>
+                    <span className="text-xs font-normal text-stone-500 ml-auto">Tech Stack Repo</span>
                   </label>
                   <input
                     type="text"
                     value={githubKontak}
                     onChange={(e) => setGithubKontak(e.target.value)}
                     placeholder="https://github.com/username"
-                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+                    className="w-full px-3.5 py-2 text-base sm:text-[15px] rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
                   />
                 </div>
               )}
               {setPortofolioKontak && (
                 <div>
-                  <label className="block text-xs font-bold text-stone-800 mb-1 flex items-center gap-1.5">
+                  <label className="block text-xs sm:text-sm font-bold text-stone-800 mb-1 flex items-center gap-1.5">
                     <ExternalLink className="w-3.5 h-3.5 text-stone-600" />
                     <span>{t.cvBuilder.portofolio}</span>
                   </label>
@@ -301,7 +305,7 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
                     value={portofolioKontak}
                     onChange={(e) => setPortofolioKontak(e.target.value)}
                     placeholder="https://myportfolio.dev"
-                    className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+                    className="w-full px-3.5 py-2 text-base sm:text-[15px] rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
                   />
                 </div>
               )}
@@ -310,7 +314,7 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-stone-700 mb-1 flex items-center gap-1">
+          <label className="block text-xs sm:text-sm font-semibold text-stone-700 mb-1 flex items-center gap-1">
             <Globe className="w-3.5 h-3.5 text-stone-500" />
             <span>{t.cvBuilder.linkedin}</span>
           </label>
@@ -319,12 +323,12 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
             value={linkedinKontak}
             onChange={(e) => setLinkedinKontak(e.target.value)}
             placeholder="https://linkedin.com/in/username"
-            className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+            className="w-full px-3.5 py-2 text-base sm:text-[15px] rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-stone-700 mb-1">
+          <label className="block text-xs sm:text-sm font-semibold text-stone-700 mb-1">
             {t.cvBuilder.ringkasan}
           </label>
           <textarea
@@ -332,7 +336,7 @@ export const FormKontakCV: React.FC<PropertiFormKontakCV> = ({
             value={ringkasan}
             onChange={(e) => setRingkasan(e.target.value)}
             placeholder={t.cvBuilder.ringkasanPlaceholder}
-            className="w-full px-3 py-2.5 text-xs sm:text-sm rounded-xl border border-stone-300 leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+            className="w-full px-3.5 py-2.5 text-base sm:text-[15px] rounded-xl border border-stone-300 leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
           />
         </div>
       </Kartu>

@@ -141,14 +141,12 @@ Berdasarkan pedoman tipografi resume resmi institusional (Harvard OCS, DIN 5008,
 1. **Prinsip Utama Resume ATS**:
    - Untuk pelamar *entry-level* hingga *mid-level* (< 5 tahun pengalaman), standar baku internasional adalah **1 Halaman Penuh (Single Page)**.
    - Untuk pelamar *senior*, *akademisi*, atau *eksekutif* (> 5–10 tahun pengalaman), dokumen dapat bertambah menjadi **2 Halaman**.
-2. **Perilaku Pratinjau Kertas (*Adaptive Page Height*)**:
-   - Kertas menggunakan `min-height: 297mm` (A4) atau `min-height: 11in` (Letter).
-   - Apabila isian pengalaman atau proyek melebihi 1 halaman, kanvas kertas otomatis memanjang vertikal secara proporsional kelipatan lembar fisik.
-3. **Ekspor & Unduh Langsung PDF Fisik (`html2pdf.js`)**:
-   - Sekali klik pada tombol **"Unduh PDF"**, browser langsung mengunduh file `.pdf` siap kirim (tanpa dialog popup printer `window.print()`).
-   - Merender kanvas presisi 1:1 (*pixel-perfect*) sesuai konfigurasi visual:
-     - Dimensi A4 ISO 216 (210mm x 297mm) atau US Letter (8.5in x 11in).
-     - Margin, sidebar layout Modern ATS 35%, pasfoto, dan aksen garis tersalin utuh.
-     - Penamaan file otomatis rapi: `CV_<Nama_Lengkap>.pdf`.
-   - Tetap mendukung stylesheet cetak printer `@media print` jika pengguna mencetak fisik secara manual.
+2. **Perilaku Pratinjau Kertas (*Adaptive Multi-Page Height*)**:
+   - Kertas menggunakan `height: auto` dengan `min-height: 297mm` (A4) atau `11in` (Letter) serta padding margin 1:1 sesuai pilihan Pengaturan (`kompak: 12mm`, `standar: 18mm`, `lega: 24mm`) yang dipantau secara *real-time* melalui `ResizeObserver`.
+   - Apabila isian pengalaman, proyek, pendidikan, atau keahlian melebihi 1 halaman efektif, kanvas kertas otomatis memanjang vertikal, area gulir zoom ikut menyesuaikan tinggi penuh, toolbar menampilkan jumlah halaman aktif (misal `2 Halaman`), dan blok yang melampaui batas isi halaman otomatis didorong ke halaman berikutnya dengan margin bawah halaman sebelumnya, pita pemisah lembar kertas visual, dan margin atas halaman berikutnya sesuai pilihan margin (`12mm`/`18mm`/`24mm`).
+   - Deskripsi pengalaman kerja dan proyek multi-baris (`Enter`) dirender otomatis sebagai daftar poin (`<ul><li>`) standar ATS, dan bidang Tempat & Tanggal Lahir (template `bumn_nasional`) ditampilkan bersih tanpa awalan `TTL:`.
+3. **Ekspor & Unduh Langsung PDF Vektor 1:1 (`POST /api/cv/ekspor-pdf` + Fallback Native Print)**:
+   - Sekali klik pada tombol **"Unduh PDF"**, frontend (`frontend/src/pages/cv/eksporPdfCV.ts`) mengirim HTML bersih `#lembar-cv-target`, CSS aktif terkompilasi, dan pasfoto ter-inline ke backend FastAPI (`backend/app/services/pdf_service.py`) untuk dirender oleh Headless Chrome (`--headless=new --no-pdf-header-footer --print-to-pdf`).
+   - Menghasilkan file `.pdf` **teks vektor asli 100% lolos parser ATS** dan **100% identik dengan Pratinjau Chrome** (posisi pasfoto, proporsi `object-fit: cover`, kerning huruf, bullet points, dan pemenggalan baris persis sama), utuh 1, 2, atau lebih halaman dengan margin `@page` konsisten (`12mm`/`18mm`/`24mm` untuk template 1-kolom; `0mm` untuk `modern_ats` agar sidebar gelap penuh utuh) serta aturan `break-inside: avoid` (`.cv-avoid-break`) dan `break-after: avoid` (`.cv-heading-keep`).
+   - Penamaan file otomatis `CV_<Nama_Lengkap>.pdf`, dengan fallback otomatis ke Native Browser Print Iframe bila dijalankan di server tanpa Chromium (HTTP `503`).
 

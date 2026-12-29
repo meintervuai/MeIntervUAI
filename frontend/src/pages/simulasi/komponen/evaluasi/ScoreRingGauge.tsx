@@ -3,6 +3,7 @@
 
 import React from 'react';
 import { Award, TrendingUp } from 'lucide-react';
+import { useBahasa } from '../../../../i18n';
 
 interface ScoreRingGaugeProps {
   skor: number; // 0 - 100
@@ -17,6 +18,8 @@ export const ScoreRingGauge: React.FC<ScoreRingGaugeProps> = ({
   statusLabel,
   tagPersentilText,
 }) => {
+  const { bahasa } = useBahasa();
+  const isEn = bahasa === 'en';
   // Geometri Lingkaran SVG
   const radius = 54;
   const strokeWidth = 10;
@@ -42,13 +45,15 @@ export const ScoreRingGauge: React.FC<ScoreRingGaugeProps> = ({
         <div className="flex items-center gap-2">
           <Award className="w-4 h-4 text-emerald-700 shrink-0" />
           <span className="text-xs font-bold text-stone-700 uppercase tracking-wider">
-            Hasil Evaluasi
+            {isEn ? 'Evaluation Result' : 'Hasil Evaluasi'}
           </span>
         </div>
-        <div className="flex items-center gap-1 text-stone-600 text-[11px] font-semibold">
-          <TrendingUp className="w-3 h-3 text-stone-500" />
-          <span>Top {persentil}%</span>
-        </div>
+        {skor > 0 && persentil < 100 && (
+          <div className="flex items-center gap-1 text-stone-600 text-xs font-semibold">
+            <TrendingUp className="w-3.5 h-3.5 text-stone-500" />
+            <span>Top {persentil}%</span>
+          </div>
+        )}
       </div>
 
       {/* Circular SVG Ring Gauge */}
@@ -56,7 +61,7 @@ export const ScoreRingGauge: React.FC<ScoreRingGaugeProps> = ({
         <svg
           className="w-36 h-36 sm:w-40 sm:h-40 transform -rotate-90 drop-shadow-2xs"
           viewBox="0 0 130 130"
-          aria-label={`Skor wawancara ${skor} dari 100`}
+          aria-label={isEn ? `Interview score ${skor} out of 100` : `Skor wawancara ${skor} dari 100`}
         >
           {/* Background Track Circle */}
           <circle
@@ -87,18 +92,18 @@ export const ScoreRingGauge: React.FC<ScoreRingGaugeProps> = ({
           <span className="text-4xl sm:text-5xl font-black text-[#18181B] tracking-tight leading-none">
             {skor}
           </span>
-          <span className="text-[11px] font-bold text-stone-500 uppercase tracking-widest mt-1">
-            dari 100
+          <span className="text-xs font-bold text-stone-500 uppercase tracking-widest mt-1">
+            {isEn ? 'out of 100' : 'dari 100'}
           </span>
         </div>
       </div>
 
       {/* Status Kelayakan & Tag Persentil */}
       <div className="w-full space-y-1.5 pt-2">
-        <p className={`text-xs sm:text-sm font-extrabold ${statusTextClass}`}>
+        <p className={`text-sm sm:text-base font-extrabold ${statusTextClass}`}>
           {statusLabel}
         </p>
-        <p className="text-xs text-stone-600 font-medium">
+        <p className="text-xs sm:text-sm text-stone-600 font-medium">
           {tagPersentilText}
         </p>
       </div>

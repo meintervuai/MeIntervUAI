@@ -219,6 +219,8 @@ export const api = {
     pengguna_id: string;
     target_role: string;
     mode?: string;
+    bahasa?: string;
+    konteks_lowongan?: Record<string, any> | null;
   }): Promise<ResponApi> {
     const res = await fetch(`${BASE_URL}/simulasi/mulai`, {
       method: 'POST',
@@ -242,6 +244,8 @@ export const api = {
     jawaban_kandidat: string;
     riwayat_chat: any[];
     mode?: string;
+    bahasa?: string;
+    konteks_lowongan?: Record<string, any> | null;
   }): Promise<ResponApi> {
     const res = await fetch(`${BASE_URL}/simulasi/jawab`, {
       method: 'POST',
@@ -273,26 +277,94 @@ export const api = {
     return json;
   },
 
+  async selesaikanSimulasi(payload: {
+    sesi_id: string;
+    pengguna_id: string;
+    mode: string;
+    target_role?: string;
+    riwayat_chat: any[];
+  }): Promise<ResponApi> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const res = await fetch(`${BASE_URL}/simulasi/selesai`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        return {
+          status: 'galat',
+          pesan: json.detail || json.message || json.pesan || 'Gagal menyelesaikan sesi simulasi.',
+        };
+      }
+      return json;
+    } finally {
+      clearTimeout(timer);
+    }
+  },
+
   async hitungEvaluasiSimulasi(payload: {
     target_role: string;
     mode_simulasi: string;
     riwayat_chat: any[];
     ringkasan_cv?: string;
+    pengguna_id?: string;
     telemetri?: Record<string, any> | null;
+    bahasa?: string;
+    gunakan_ai?: boolean;
+    konteks_lowongan?: Record<string, any> | null;
   }): Promise<ResponApi> {
-    const res = await fetch(`${BASE_URL}/simulasi/evaluasi/hitung`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      return {
-        status: 'galat',
-        pesan: json.detail || json.message || json.pesan || 'Gagal menghitung evaluasi.'
-      };
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(`${BASE_URL}/simulasi/evaluasi/hitung`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        return {
+          status: 'galat',
+          pesan: json.detail || json.message || json.pesan || 'Gagal menghitung evaluasi.'
+        };
+      }
+      return json;
+    } finally {
+      clearTimeout(timer);
     }
-    return json;
+  },
+
+  async terjemahkanEvaluasiSimulasi(payload: {
+    target_bahasa: 'id' | 'en';
+    kutipan_bina?: string;
+    catatan_postur?: string;
+    daftar_pertanyaan?: any[];
+  }): Promise<ResponApi> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(`${BASE_URL}/simulasi/evaluasi/terjemah`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        return {
+          status: 'galat',
+          pesan: json.detail || json.pesan || 'Gagal menerjemahkan evaluasi.',
+        };
+      }
+      return json;
+    } finally {
+      clearTimeout(timer);
+    }
   },
 
   async simpanEvaluasiSimulasi(payload: any): Promise<ResponApi> {
@@ -348,6 +420,36 @@ export const api = {
 
     const res = await fetch(`${BASE_URL}/lowongan/cari?${q.toString()}`);
     return res.json();
+  },
+
+  async ambilDetailLowongan(payload: {
+    url_asli?: string;
+    sumber?: string;
+    judul?: string;
+    perusahaan?: string;
+    lokasi?: string;
+    tipe_kerja?: string;
+    pendidikan_min?: string;
+    pengalaman_min_tahun?: number;
+    kata_kunci?: string[];
+    bahasa?: 'id' | 'en';
+  }): Promise<ResponApi> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 9000);
+    try {
+      const res = await fetch(`${BASE_URL}/lowongan/detail`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        return { status: 'galat', pesan: 'Gagal memuat detail lowongan.' };
+      }
+      return res.json();
+    } finally {
+      clearTimeout(timer);
+    }
   },
 
   async ambilRekomendasiLowongan(pengguna_id: string): Promise<ResponApi> {

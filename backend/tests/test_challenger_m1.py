@@ -16,15 +16,15 @@ client = TestClient(app)
 
 @pytest.mark.parametrize("saldo,mode,biaya_diharapkan,nama_mode_diharapkan", [
     (0, "teks", 10, "teks"),
-    (0, "suara", 15, "suara"),
-    (0, "audio", 15, "suara"),
-    (0, "video", 25, "video"),
+    (0, "suara", 20, "suara"),
+    (0, "audio", 20, "suara"),
+    (0, "video", 24, "video"),
     (9, "teks", 10, "teks"),
-    (14, "suara", 15, "suara"),
-    (14, "audio", 15, "suara"),
-    (24, "video", 25, "video"),
+    (19, "suara", 20, "suara"),
+    (19, "audio", 20, "suara"),
+    (23, "video", 24, "video"),
     (-5, "teks", 10, "teks"),
-    (-10, "video", 25, "video"),
+    (-10, "video", 24, "video"),
 ])
 def test_challenge_insufficient_balance_all_modes_blocking(saldo, mode, biaya_diharapkan, nama_mode_diharapkan):
     """
@@ -195,9 +195,9 @@ def test_challenge_invalid_mode_execution_deducts_teks_token(invalid_mode):
 
 @pytest.mark.parametrize("mode,biaya", [
     ("teks", 10),
-    ("suara", 15),
-    ("audio", 15),
-    ("video", 25),
+    ("suara", 20),
+    ("audio", 20),
+    ("video", 24),
 ])
 def test_challenge_exact_balance_boundary(mode, biaya):
     """

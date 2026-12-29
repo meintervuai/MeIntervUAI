@@ -133,7 +133,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
         <button
           type="button"
           onClick={() => setSubTabAktif('template')}
-          className={`flex items-center justify-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all shrink-0 min-h-[44px] cursor-pointer ${
+          className={`flex items-center justify-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 min-h-[44px] cursor-pointer ${
             subTabAktif === 'template'
               ? 'bg-white text-orange-900 shadow-sm border border-stone-200/80'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
@@ -146,7 +146,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
         <button
           type="button"
           onClick={() => setSubTabAktif('kertas')}
-          className={`flex items-center justify-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all shrink-0 min-h-[44px] cursor-pointer ${
+          className={`flex items-center justify-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 min-h-[44px] cursor-pointer ${
             subTabAktif === 'kertas'
               ? 'bg-white text-orange-900 shadow-sm border border-stone-200/80'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
@@ -159,7 +159,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
         <button
           type="button"
           onClick={() => setSubTabAktif('warna')}
-          className={`flex items-center justify-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all shrink-0 min-h-[44px] cursor-pointer ${
+          className={`flex items-center justify-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 min-h-[44px] cursor-pointer ${
             subTabAktif === 'warna'
               ? 'bg-white text-orange-900 shadow-sm border border-stone-200/80'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
@@ -172,7 +172,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
         <button
           type="button"
           onClick={() => setSubTabAktif('tipografi')}
-          className={`flex items-center justify-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all shrink-0 min-h-[44px] cursor-pointer ${
+          className={`flex items-center justify-center gap-2 py-2 px-3 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all shrink-0 min-h-[44px] cursor-pointer ${
             subTabAktif === 'tipografi'
               ? 'bg-white text-orange-900 shadow-sm border border-stone-200/80'
               : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/50'
@@ -191,10 +191,10 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
               <LayoutTemplate className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-stone-900">
+              <h3 className="text-base sm:text-lg font-bold text-stone-900">
                 {t.cvBuilder.pilihTemplateJudul}
               </h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
                 {t.cvBuilder.arsitekturScannerAtsBadge}
               </p>
             </div>
@@ -293,7 +293,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                     {/* Judul & Badge Template */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-xs font-bold text-stone-900 truncate">
+                        <span className="text-sm font-bold text-stone-900 truncate">
                           {tmpl.nama}
                         </span>
                         <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
@@ -302,7 +302,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                           <Check className="w-2.5 h-2.5 stroke-[3]" />
                         </div>
                       </div>
-                      <span className="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-100 text-stone-600 mt-1">
+                      <span className="inline-block text-xs font-semibold text-stone-600 mt-1">
                         {tmpl.badge}
                       </span>
                     </div>
@@ -313,13 +313,13 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
           </div>
 
           {/* Kotak Info Dinamis Terpusat: Keterangan Template yang Sedang Terpilih */}
-          <div className="p-3.5 rounded-xl bg-orange-50/70 border border-orange-200/80 flex items-start gap-2.5">
+          <div className="p-3.5 rounded-xl bg-white border border-stone-200 flex items-start gap-2.5">
             <Info className="w-4 h-4 text-orange-700 shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <span className="block text-xs font-bold text-orange-950">
+              <span className="block text-sm font-bold text-stone-900">
                 {templateTerpilih.nama} - {templateTerpilih.badge}
               </span>
-              <p className="text-[11px] text-stone-700 mt-0.5 leading-relaxed">
+              <p className="text-xs sm:text-sm text-stone-600 mt-0.5 leading-relaxed">
                 {templateTerpilih.desc}
               </p>
             </div>
@@ -335,10 +335,10 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
               <FileCheck className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-stone-900">
+              <h3 className="text-base sm:text-lg font-bold text-stone-900">
                 {t.cvBuilder.formatKertasJudul}
               </h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
                 {t.cvBuilder.standarKertasSubjudul}
               </p>
             </div>
@@ -347,14 +347,14 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Pilihan Kertas */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-stone-800">
+              <label className="block text-xs sm:text-sm font-bold text-stone-800">
                 {t.cvBuilder.formatKertasJudul}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => handleUpdate('ukuranKertas', 'a4')}
-                  className={`py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-all min-h-[44px] cursor-pointer ${
+                  className={`py-2 px-3 text-xs sm:text-sm font-semibold rounded-xl border text-center transition-all min-h-[44px] cursor-pointer ${
                     konfigurasiVisual.ukuranKertas === 'a4'
                       ? 'border-orange-600 bg-orange-50 text-orange-800 font-bold'
                       : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
@@ -366,7 +366,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                   type="button"
                   disabled={isDin}
                   onClick={() => handleUpdate('ukuranKertas', 'letter')}
-                  className={`py-2 px-3 text-xs font-semibold rounded-xl border text-center transition-all min-h-[44px] cursor-pointer ${
+                  className={`py-2 px-3 text-xs sm:text-sm font-semibold rounded-xl border text-center transition-all min-h-[44px] cursor-pointer ${
                     isDin ? 'opacity-40 cursor-not-allowed bg-stone-100 border-stone-200 text-stone-400' :
                     konfigurasiVisual.ukuranKertas === 'letter'
                       ? 'border-orange-600 bg-orange-50 text-orange-800 font-bold'
@@ -380,11 +380,11 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
 
             {/* Pilihan Margin */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-bold text-stone-800">
+              <label className="block text-xs sm:text-sm font-bold text-stone-800">
                 {t.cvBuilder.marginLabel}
               </label>
               {konfigurasiVisual.templateId === 'modern_ats' ? (
-                <div className="p-3 bg-stone-50 rounded-xl border border-stone-200 text-xs text-stone-600 flex items-center gap-2">
+                <div className="p-3 bg-white rounded-xl border border-stone-200 text-xs sm:text-sm text-stone-600 flex items-center gap-2">
                   <Info className="w-4 h-4 text-orange-600 shrink-0" />
                   <span>{t.cvBuilder.marginTerkunciModern}</span>
                 </div>
@@ -395,7 +395,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                       key={m}
                       type="button"
                       onClick={() => handleUpdate('margin', m)}
-                      className={`py-2 px-1 text-[11px] sm:text-xs font-semibold rounded-xl border text-center capitalize transition-all min-h-[44px] cursor-pointer ${
+                      className={`py-2 px-1 text-xs sm:text-sm font-semibold rounded-xl border text-center capitalize transition-all min-h-[44px] cursor-pointer ${
                         konfigurasiVisual.margin === m
                           ? 'border-orange-600 bg-orange-50 text-orange-800 font-bold'
                           : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
@@ -419,10 +419,10 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
               <Palette className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-stone-900">
+              <h3 className="text-base sm:text-lg font-bold text-stone-900">
                 {t.cvBuilder.warnaElemenJudul}
               </h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
                 {t.cvBuilder.pilihPresetWarnaSubjudul}
               </p>
             </div>
@@ -430,24 +430,24 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
 
           {/* Jika Template Ivy Classic: Terkunci Monokrom Wajib Sesuai Standar Harvard OCS */}
           {isIvyClassic ? (
-            <div className="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
-              <div className="flex items-center gap-2 text-stone-900 font-bold text-xs">
+            <div className="p-4 rounded-xl bg-white border border-stone-200 space-y-2">
+              <div className="flex items-center gap-2 text-stone-900 font-bold text-sm">
                 <Lock className="w-4 h-4 text-stone-600" />
                 <span>{t.cvBuilder.warnaTerkunciMonokrom}</span>
               </div>
-              <p className="text-xs text-stone-600 leading-relaxed">
+              <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
                 {t.cvBuilder.warnaTerkunciDesc}
               </p>
               <div className="flex items-center gap-3 pt-2">
                 <div className="w-7 h-7 rounded-lg bg-[#111827] border border-black/20 shadow-xs" />
-                <span className="text-xs font-mono font-bold text-stone-800">#111827 (Classic Noir)</span>
+                <span className="text-xs sm:text-sm font-mono font-bold text-stone-800">#111827 (Classic Noir)</span>
               </div>
             </div>
           ) : (
             <>
               {/* Preset Palet Warna Aksen */}
               <div className="space-y-2">
-                <span className="block text-xs font-bold text-stone-800">
+                <span className="block text-xs sm:text-sm font-bold text-stone-800">
                   {t.cvBuilder.warnaPresetLabel}
                 </span>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -471,7 +471,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                           className="w-5 h-5 rounded-full shadow-inner border border-black/10 shrink-0"
                           style={{ backgroundColor: p.hex }}
                         />
-                        <span className="text-[10px] font-semibold text-stone-800 truncate w-full">
+                        <span className="text-xs font-semibold text-stone-800 truncate w-full">
                           {p.nama.split(' ')[0]}
                         </span>
                       </button>
@@ -484,7 +484,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
               <div className="pt-2 border-t border-stone-200 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* 1. Warna Heading */}
                 <div className="space-y-1.5 p-3 rounded-xl bg-stone-50/70 border border-stone-200">
-                  <label className="block text-xs font-bold text-stone-800">
+                  <label className="block text-xs sm:text-sm font-bold text-stone-800">
                     {t.cvBuilder.warnaHeadingLabel}
                   </label>
                   <div className="flex items-center gap-2">
@@ -498,14 +498,14 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                       type="text"
                       value={konfigurasiVisual.warnaHeading || konfigurasiVisual.warnaAksen}
                       onChange={(e) => handleUpdate('warnaHeading', e.target.value)}
-                      className="w-full px-2 py-1.5 text-xs font-mono font-bold rounded-lg border border-stone-300 text-stone-900 bg-white focus:outline-none focus:ring-1 focus:ring-orange-600"
+                      className="w-full px-2.5 py-1.5 text-sm font-mono font-bold rounded-lg border border-stone-300 text-stone-900 bg-white focus:outline-none focus:ring-1 focus:ring-orange-600"
                     />
                   </div>
                 </div>
 
                 {/* 2. Warna Garis Divider */}
                 <div className="space-y-1.5 p-3 rounded-xl bg-stone-50/70 border border-stone-200">
-                  <label className="block text-xs font-bold text-stone-800">
+                  <label className="block text-xs sm:text-sm font-bold text-stone-800">
                     {t.cvBuilder.warnaGarisLabel}
                   </label>
                   <div className="flex items-center gap-2">
@@ -519,14 +519,14 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                       type="text"
                       value={konfigurasiVisual.warnaGaris || '#d1d5db'}
                       onChange={(e) => handleUpdate('warnaGaris', e.target.value)}
-                      className="w-full px-2 py-1.5 text-xs font-mono font-bold rounded-lg border border-stone-300 text-stone-900 bg-white focus:outline-none focus:ring-1 focus:ring-orange-600"
+                      className="w-full px-2.5 py-1.5 text-sm font-mono font-bold rounded-lg border border-stone-300 text-stone-900 bg-white focus:outline-none focus:ring-1 focus:ring-orange-600"
                     />
                   </div>
                 </div>
 
                 {/* 3. Warna Teks Body */}
                 <div className="space-y-1.5 p-3 rounded-xl bg-stone-50/70 border border-stone-200">
-                  <label className="block text-xs font-bold text-stone-800">
+                  <label className="block text-xs sm:text-sm font-bold text-stone-800">
                     {t.cvBuilder.warnaTeksLabel}
                   </label>
                   <div className="flex items-center gap-2">
@@ -540,7 +540,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                       type="text"
                       value={konfigurasiVisual.warnaTeks || '#1f2937'}
                       onChange={(e) => handleUpdate('warnaTeks', e.target.value)}
-                      className="w-full px-2 py-1.5 text-xs font-mono font-bold rounded-lg border border-stone-300 text-stone-900 bg-white focus:outline-none focus:ring-1 focus:ring-orange-600"
+                      className="w-full px-2.5 py-1.5 text-sm font-mono font-bold rounded-lg border border-stone-300 text-stone-900 bg-white focus:outline-none focus:ring-1 focus:ring-orange-600"
                     />
                   </div>
                 </div>
@@ -558,10 +558,10 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
               <Type className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-stone-900">
+              <h3 className="text-base sm:text-lg font-bold text-stone-900">
                 {t.cvBuilder.tipografiJudul}
               </h3>
-              <p className="text-xs text-stone-500 mt-0.5">
+              <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
                 {t.cvBuilder.pengaturanFontPixelSubjudul}
               </p>
             </div>
@@ -570,17 +570,17 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
           {/* PEMILIH KELUARGA FONT (FONT FAMILY) */}
           <div className="space-y-2 p-3.5 rounded-xl bg-stone-50/70 border border-stone-200">
             <div className="flex items-center justify-between gap-2">
-              <label className="block text-xs font-bold text-stone-900">
+              <label className="block text-xs sm:text-sm font-bold text-stone-900">
                 {t.cvBuilder.jenisFontLabel}
               </label>
               {isIvyClassic && (
-                <span className="text-[10px] font-semibold text-orange-900 bg-orange-100/80 px-2 py-0.5 rounded-md flex items-center gap-1">
-                  <Lock className="w-3 h-3" />
+                <span className="text-xs font-semibold text-orange-800 flex items-center gap-1">
+                  <Lock className="w-3.5 h-3.5" />
                   {t.cvBuilder.fontTerkunciOtomatis}
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-stone-500">
+            <p className="text-xs sm:text-sm text-stone-500">
               {t.cvBuilder.jenisFontBantuan}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
@@ -597,10 +597,10 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                         : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
                     }`}
                   >
-                    <span className={`text-xs truncate ${f.kategori === 'serif' ? 'font-serif' : 'font-sans'}`}>
+                    <span className={`text-sm truncate ${f.kategori === 'serif' ? 'font-serif' : 'font-sans'}`}>
                       {f.nama}
                     </span>
-                    {aktif && <Check className="w-3.5 h-3.5 text-orange-700 shrink-0" />}
+                    {aktif && <Check className="w-4 h-4 text-orange-700 shrink-0" />}
                   </button>
                 );
               })}
@@ -611,7 +611,7 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
             {/* Title (Nama) */}
             <div className="space-y-1.5 p-3 rounded-xl border border-stone-200 bg-white">
-              <label className="block text-xs font-bold text-stone-800">
+              <label className="block text-xs sm:text-sm font-bold text-stone-800">
                 {t.cvBuilder.ukuranTitleLabel}
               </label>
               <div className="flex items-center gap-2">
@@ -625,15 +625,15 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                     const val = Number(e.target.value);
                     handleUpdate('ukuranTitle', val ? Math.min(Math.max(val, 20), 28) : 24);
                   }}
-                  className="w-full px-3 py-2 text-sm font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
+                  className="w-full px-3 py-2 text-base sm:text-[15px] font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
                 />
-                <span className="text-xs font-semibold text-stone-500 shrink-0">px (20-28)</span>
+                <span className="text-xs sm:text-sm font-semibold text-stone-500 shrink-0">px (20-28)</span>
               </div>
             </div>
 
             {/* Subtitle (Target Role) */}
             <div className="space-y-1.5 p-3 rounded-xl border border-stone-200 bg-white">
-              <label className="block text-xs font-bold text-stone-800">
+              <label className="block text-xs sm:text-sm font-bold text-stone-800">
                 {t.cvBuilder.ukuranSubtitleLabel}
               </label>
               <div className="flex items-center gap-2">
@@ -647,15 +647,15 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                     const val = Number(e.target.value);
                     handleUpdate('ukuranSubtitle', val ? Math.min(Math.max(val, 12), 16) : 14);
                   }}
-                  className="w-full px-3 py-2 text-sm font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
+                  className="w-full px-3 py-2 text-base sm:text-[15px] font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
                 />
-                <span className="text-xs font-semibold text-stone-500 shrink-0">px (12-16)</span>
+                <span className="text-xs sm:text-sm font-semibold text-stone-500 shrink-0">px (12-16)</span>
               </div>
             </div>
 
             {/* Heading Section H1 */}
             <div className="space-y-1.5 p-3 rounded-xl border border-stone-200 bg-white">
-              <label className="block text-xs font-bold text-stone-800">
+              <label className="block text-xs sm:text-sm font-bold text-stone-800">
                 {t.cvBuilder.ukuranH1Label}
               </label>
               <div className="flex items-center gap-2">
@@ -669,15 +669,15 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                     const val = Number(e.target.value);
                     handleUpdate('ukuranH1', val ? Math.min(Math.max(val, 13), 18) : 14);
                   }}
-                  className="w-full px-3 py-2 text-sm font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
+                  className="w-full px-3 py-2 text-base sm:text-[15px] font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
                 />
-                <span className="text-xs font-semibold text-stone-500 shrink-0">px (13-18)</span>
+                <span className="text-xs sm:text-sm font-semibold text-stone-500 shrink-0">px (13-18)</span>
               </div>
             </div>
 
             {/* Sub-Heading H2 / H3 */}
             <div className="space-y-1.5 p-3 rounded-xl border border-stone-200 bg-white">
-              <label className="block text-xs font-bold text-stone-800">
+              <label className="block text-xs sm:text-sm font-bold text-stone-800">
                 {t.cvBuilder.ukuranH2H3Label}
               </label>
               <div className="flex items-center gap-2">
@@ -691,15 +691,15 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                     const val = Number(e.target.value);
                     handleUpdate('ukuranH2H3', val ? Math.min(Math.max(val, 11), 14) : 12);
                   }}
-                  className="w-full px-3 py-2 text-sm font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
+                  className="w-full px-3 py-2 text-base sm:text-[15px] font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
                 />
-                <span className="text-xs font-semibold text-stone-500 shrink-0">px (11-14)</span>
+                <span className="text-xs sm:text-sm font-semibold text-stone-500 shrink-0">px (11-14)</span>
               </div>
             </div>
 
             {/* Body Text & Bullets P */}
             <div className="space-y-1.5 p-3 rounded-xl border border-stone-200 bg-white">
-              <label className="block text-xs font-bold text-stone-800">
+              <label className="block text-xs sm:text-sm font-bold text-stone-800">
                 {t.cvBuilder.ukuranBodyLabel}
               </label>
               <div className="flex items-center gap-2">
@@ -713,14 +713,14 @@ export const FormPengaturanCV: React.FC<PropertiFormPengaturanCV> = ({
                     const val = Number(e.target.value);
                     handleUpdate('ukuranBody', val ? Math.min(Math.max(val, 10), 12) : 11);
                   }}
-                  className="w-full px-3 py-2 text-sm font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
+                  className="w-full px-3 py-2 text-base sm:text-[15px] font-mono font-bold rounded-lg border border-stone-300 text-stone-900 focus:outline-none focus:ring-2 focus:ring-orange-600 bg-stone-50/50 min-h-[44px]"
                 />
-                <span className="text-xs font-semibold text-stone-500 shrink-0">px (10-12)</span>
+                <span className="text-xs sm:text-sm font-semibold text-stone-500 shrink-0">px (10-12)</span>
               </div>
             </div>
           </div>
 
-          <p className="text-[11px] text-stone-500 pt-1">
+          <p className="text-xs text-stone-500 pt-1">
             {t.cvBuilder.catatanBatasMinAts}
           </p>
         </Kartu>

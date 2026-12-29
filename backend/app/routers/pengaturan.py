@@ -255,8 +255,16 @@ async def hapus_akun_permanen(data: PermintaanHapusAkun):
                 detail="Teks konfirmasi tidak sesuai dengan email atau nama akun Anda."
             )
 
-        # Hapus data relasi anak terlebih dahulu sebelum tabel induk pengguna
-        for tabel in ["saldo_token", "profil_pengguna", "cv_pengguna", "ulasan_aplikasi", "evaluasi_wawancara"]:
+        # Hapus seluruh data relasi anak terlebih dahulu sebelum tabel induk pengguna
+        for tabel in [
+            "transaksi_token",
+            "saldo_token",
+            "sesi_wawancara",
+            "evaluasi_wawancara",
+            "cv_pengguna",
+            "ulasan_aplikasi",
+            "profil_pengguna",
+        ]:
             try:
                 sb.table(tabel).delete().eq("pengguna_id", pid).execute()
             except Exception:
@@ -264,7 +272,13 @@ async def hapus_akun_permanen(data: PermintaanHapusAkun):
 
         sb.table("pengguna").delete().eq("pengguna_id", pid).execute()
 
-        # Hapus cache histori lokal jika ada
+        # Hapus cache histori & cache kuota harian di memori lokal
+        try:
+            from app.services.token_scheduler_service import hapus_cache_refill_pengguna
+            hapus_cache_refill_pengguna(pid)
+        except Exception:
+            pass
+
         try:
             from app.routers.simulasi import penyimpanan_histori_memori, _simpan_histori_file
             if pid in penyimpanan_histori_memori:

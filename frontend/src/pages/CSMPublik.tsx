@@ -1,29 +1,111 @@
-import React, { useState, useEffect } from 'react';
+// Halaman Utama Publik MeIntervUAI (CSMPublik.tsx)
+// Konsep Opsi 3: Editorial Centered Hero + Wide Interactive App Preview (Simulasi Bina | CV ATS | Lowongan)
+// Bebas seksi Bank Soal, bebas kotak/pill teks pastel, lebar seragam max-w-[1440px], penuh ID/EN.
+
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { GambarSkeleton } from '../components/ui/GambarSkeleton';
+import { NotifikasiToast } from '../components/ui/NotifikasiToast';
+import { CSMPublikMobile } from './csm/CSMPublikMobile';
+import {
+  AVATAR_BINA_SVG,
+  ILUSTRASI_SIMULASI_TEKS,
+  ILUSTRASI_SIMULASI_SUARA,
+  ILUSTRASI_SIMULASI_VIDEO,
+  ILUSTRASI_SIMULASI_CV_TERKUNCI,
+  ILUSTRASI_SIMULASI_HISTORI_KOSONG,
+} from '../assets/ilustrasi';
 import {
   CheckCircle2,
   ChevronDown,
   Globe,
-  BookOpen,
   HelpCircle,
   Mail,
   Send,
-  ShieldCheck,
-  Award,
   ArrowRight,
   Star,
   Plus,
+  MessageSquareText,
+  Mic,
+  Video,
+  FileText,
+  Briefcase,
 } from 'lucide-react';
 import { useBahasa } from '../i18n';
 import { UlasanPenggunaItem } from '../i18n/types';
 import { api } from '../services/api';
 
+type TabPratinjau = 'simulasi' | 'cv' | 'lowongan';
+const URUTAN_TAB_PRATINJAU: TabPratinjau[] = ['simulasi', 'cv', 'lowongan'];
+
+// Komponen Scroll-Reveal berulang (looping saat scroll masuk/keluar layar)
+const BagianReveal: React.FC<{
+  children: React.ReactNode;
+  className?: string;
+  delayMs?: number;
+}> = ({ children, className = '', delayMs = 0 }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [terlihat, setTerlihat] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setTerlihat(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setTerlihat(true);
+          } else if (entry.intersectionRatio === 0) {
+            setTerlihat(false);
+          }
+        });
+      },
+      { threshold: [0, 0.12], rootMargin: '0px 0px -24px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      style={{
+        transitionDelay: terlihat ? `${delayMs}ms` : '0ms',
+        transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
+      }}
+      className={`transition-all duration-700 will-change-transform ${
+        terlihat
+          ? 'opacity-100 translate-y-0 scale-100'
+          : 'opacity-0 translate-y-8 scale-[0.98]'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
+
 export const CSMPublik: React.FC = () => {
   const { bahasa, setBahasa, t } = useBahasa();
+  const isEn = bahasa === 'en';
 
-  // State Interaktif Bank Soal
-  const [kategoriSoalAktif, setKategoriSoalAktif] = useState('behavioral');
-  const [soalTerbuka, setSoalTerbuka] = useState<string | null>('soal-1');
+  // Tab interaktif pada pratinjau aplikasi lebar di Hero (Auto-loop 4 detik, jeda saat hover)
+  const [tabPratinjau, setTabPratinjau] = useState<TabPratinjau>('simulasi');
+  const [jedaAutoTab, setJedaAutoTab] = useState(false);
+
+  useEffect(() => {
+    if (jedaAutoTab) return;
+
+    const timer = window.setInterval(() => {
+      setTabPratinjau((prev) => {
+        const idx = URUTAN_TAB_PRATINJAU.indexOf(prev);
+        return URUTAN_TAB_PRATINJAU[(idx + 1) % URUTAN_TAB_PRATINJAU.length];
+      });
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, [jedaAutoTab]);
 
   // State FAQ Terbuka
   const [faqTerbuka, setFaqTerbuka] = useState<number | null>(0);
@@ -32,39 +114,44 @@ export const CSMPublik: React.FC = () => {
   const [formNama, setFormNama] = useState('');
   const [formEmail, setFormEmail] = useState('');
   const [formPesan, setFormPesan] = useState('');
-  const [pesanTerkirim, setPesanTerkirim] = useState(false);
+  const [notif, setNotif] = useState<{ tipe: 'sukses' | 'gagal'; pesan: string } | null>(null);
 
-  // State Seksi Ulasan & Rating Pengguna Interaktif (Database + Local Fallback)
+  // State Seksi Ulasan & Rating Pengguna (Database + Fallback Lokal)
   const [daftarUlasan, setDaftarUlasan] = useState<UlasanPenggunaItem[]>(t.ulasan.daftarAwal);
-
-  // Ambil ulasan nyata dari database Supabase
-  useEffect(() => {
-    api.getUlasanPublik().then((res) => {
-      if (res.status === 'sukses' && res.ulasan && res.ulasan.length > 0) {
-        const ulasanDb: UlasanPenggunaItem[] = res.ulasan.map((u: any) => ({
-          id: u.ulasan_id,
-          nama: u.pengguna?.nama_pengguna || 'Kandidat MeIntervUAI',
-          peran: u.pengguna?.profil_pengguna?.[0]?.role_impian || (bahasa === 'id' ? 'Pengguna Terverifikasi' : 'Verified Candidate'),
-          rating: u.bintang_rating,
-          tanggal: new Date(u.dibuat_pada).toLocaleDateString(bahasa === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short' }),
-          komentar: u.isi_ulasan || '',
-        }));
-        setDaftarUlasan([...ulasanDb, ...t.ulasan.daftarAwal]);
-      } else {
-        setDaftarUlasan(t.ulasan.daftarAwal);
-      }
-    }).catch(() => {
-      setDaftarUlasan(t.ulasan.daftarAwal);
-    });
-  }, [bahasa, t.ulasan.daftarAwal]);
-
   const [formUlasanBuka, setFormUlasanBuka] = useState(false);
   const [namaPengulas, setNamaPengulas] = useState('');
   const [peranPengulas, setPeranPengulas] = useState('');
   const [ratingPengulas, setRatingPengulas] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
   const [komentarPengulas, setKomentarPengulas] = useState('');
-  const [ulasanSuksesKirim, setUlasanSuksesKirim] = useState(false);
+
+  useEffect(() => {
+    api
+      .getUlasanPublik()
+      .then((res) => {
+        if (res.status === 'sukses' && res.ulasan && res.ulasan.length > 0) {
+          const ulasanDb: UlasanPenggunaItem[] = res.ulasan.map((u: any) => ({
+            id: u.ulasan_id,
+            nama: u.pengguna?.nama_pengguna || 'Kandidat MeIntervUAI',
+            peran:
+              u.pengguna?.profil_pengguna?.[0]?.role_impian ||
+              (isEn ? 'Verified Candidate' : 'Pengguna Terverifikasi'),
+            rating: u.bintang_rating,
+            tanggal: new Date(u.dibuat_pada).toLocaleDateString(isEn ? 'en-US' : 'id-ID', {
+              day: 'numeric',
+              month: 'short',
+            }),
+            komentar: u.isi_ulasan || '',
+          }));
+          setDaftarUlasan([...ulasanDb, ...t.ulasan.daftarAwal]);
+        } else {
+          setDaftarUlasan(t.ulasan.daftarAwal);
+        }
+      })
+      .catch(() => {
+        setDaftarUlasan(t.ulasan.daftarAwal);
+      });
+  }, [isEn, t.ulasan.daftarAwal]);
 
   const tanganiKirimUlasan = (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,9 +160,9 @@ export const CSMPublik: React.FC = () => {
     const ulasanBaru: UlasanPenggunaItem = {
       id: `rev-${Date.now()}`,
       nama: namaPengulas.trim(),
-      peran: peranPengulas.trim() || (bahasa === 'id' ? 'Pengguna Latihan' : 'Practice Candidate'),
+      peran: peranPengulas.trim() || (isEn ? 'Practice Candidate' : 'Pengguna Latihan'),
       rating: ratingPengulas,
-      tanggal: bahasa === 'id' ? 'Baru saja' : 'Just now',
+      tanggal: isEn ? 'Just now' : 'Baru saja',
       komentar: komentarPengulas.trim(),
     };
 
@@ -84,80 +171,135 @@ export const CSMPublik: React.FC = () => {
     try {
       localStorage.setItem('meintervu_ulasan_pengguna', JSON.stringify(updateList));
     } catch {
-      // Ignore
+      // Abaikan error storage
     }
 
-    setUlasanSuksesKirim(true);
+    setNotif({ tipe: 'sukses', pesan: t.ulasan.form.suksesNotif });
     setNamaPengulas('');
     setPeranPengulas('');
     setKomentarPengulas('');
     setRatingPengulas(5);
-    setTimeout(() => {
-      setUlasanSuksesKirim(false);
-      setFormUlasanBuka(false);
-    }, 2500);
+    setFormUlasanBuka(false);
   };
 
   const tanganiKirimForm = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formEmail.trim() || !formPesan.trim()) return;
-    setPesanTerkirim(true);
-    setTimeout(() => {
-      setFormNama('');
-      setFormEmail('');
-      setFormPesan('');
-    }, 2000);
+    setNotif({ tipe: 'sukses', pesan: t.kontak.pesanTerkirim });
+    setFormNama('');
+    setFormEmail('');
+    setFormPesan('');
   };
 
+  const gambarModeInline: Record<string, string> = {
+    teks: ILUSTRASI_SIMULASI_TEKS,
+    suara: ILUSTRASI_SIMULASI_SUARA,
+    video: ILUSTRASI_SIMULASI_VIDEO,
+  };
+
+  const tautanFooterBersih = t.footer.kolomTautan.map((kolom) => ({
+    ...kolom,
+    tautan: kolom.tautan.filter((item) => item.href !== '#bank-soal'),
+  }));
+
   return (
-    <div className="min-h-screen bg-[#fdfbf7] text-stone-900 font-sans selection:bg-orange-200 selection:text-orange-950 flex flex-col">
-      {/* 1. HEADER MANDIRI (STANDALONE TOPBAR TANPA MENU JUALAN / NAVIGASI) */}
-      <header className="sticky top-0 z-50 bg-[#fdfbf7] border-b border-stone-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16 sm:h-20">
-            {/* Logo Brand Mandiri */}
-            <Link to="/" className="flex items-center gap-3 group focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-800 rounded-lg">
-              <div className="w-10 h-10 rounded-xl bg-orange-700 text-white flex items-center justify-center font-black text-base shadow-sm shadow-orange-700/30 group-hover:bg-orange-800 transition-colors">
+    <div id="atas" className="min-h-screen bg-white text-stone-900 font-sans selection:bg-orange-200 selection:text-orange-950 flex flex-col">
+      {notif && (
+        <NotifikasiToast
+          tipe={notif.tipe}
+          pesan={notif.pesan}
+          onTutup={() => setNotif(null)}
+        />
+      )}
+
+      {/* TAMPILAN KHUSUS MOBILE (< 768px): TERPISAH, HEMAT SCROLL & ERGONOMIS IBU JARI */}
+      <CSMPublikMobile
+        daftarUlasan={daftarUlasan}
+        onKirimUlasan={({ nama, peran, rating, komentar }) => {
+          const ulasanBaru: UlasanPenggunaItem = {
+            id: `rev-${Date.now()}`,
+            nama,
+            peran: peran || (isEn ? 'Practice Candidate' : 'Pengguna Latihan'),
+            rating,
+            tanggal: isEn ? 'Just now' : 'Baru saja',
+            komentar,
+          };
+          const updateList = [ulasanBaru, ...daftarUlasan];
+          setDaftarUlasan(updateList);
+          try {
+            localStorage.setItem('meintervu_ulasan_pengguna', JSON.stringify(updateList));
+          } catch {
+            // Abaikan error storage
+          }
+          setNotif({ tipe: 'sukses', pesan: t.ulasan.form.suksesNotif });
+        }}
+        onKirimKontak={() => {
+          setNotif({ tipe: 'sukses', pesan: t.kontak.pesanTerkirim });
+        }}
+      />
+
+      {/* TAMPILAN DESKTOP & TABLET (>= 768px) */}
+      <div className="hidden md:flex md:flex-col flex-1">
+      {/* 1. HEADER MANDIRI 1 BARIS RAPI (DESKTOP, MAX-W-1440PX) */}
+      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-xs border-b border-[#E5DDD5]">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16 gap-3">
+            {/* Logo Brand Bersih */}
+            <Link
+              to="/"
+              className="flex items-center gap-2.5 group focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-700 rounded-lg shrink-0"
+            >
+              <div className="w-8 h-8 rounded-xl bg-orange-700 text-white flex items-center justify-center font-black text-sm shadow-xs group-hover:bg-orange-800 transition-colors">
                 MI
               </div>
-              <div className="flex flex-col">
-                <span className="tracking-tight text-stone-900 font-black text-lg leading-tight">
-                  MeIntervU<span className="text-orange-800">AI</span>
-                </span>
-                <span className="text-xs tracking-wide text-stone-600 font-bold uppercase">
-                  {t.hero.kicker.slice(0, 24)}
-                </span>
-              </div>
+              <span className="tracking-tight text-stone-900 font-extrabold text-lg">
+                MeIntervU<span className="text-orange-700">AI</span>
+              </span>
             </Link>
 
-            {/* Kontrol Kanan: Pengalih Bahasa & CTA Langsung */}
-            <div className="flex items-center gap-3">
-              {/* Pengalih Bahasa Dwibahasa ID / EN */}
+            {/* Navigasi Anchor Desktop (Tanpa Bank Soal) */}
+            <nav aria-label="Navigasi Halaman Utama" className="hidden md:flex items-center gap-6 text-sm font-semibold text-stone-600">
+              <a href="#simulator" className="hover:text-orange-800 transition-colors py-2">
+                {isEn ? 'Features' : 'Fitur'}
+              </a>
+              <a href="#ulasan" className="hover:text-orange-800 transition-colors py-2">
+                {isEn ? 'Reviews' : 'Ulasan'}
+              </a>
+              <a href="#faq" className="hover:text-orange-800 transition-colors py-2">
+                FAQ
+              </a>
+              <a href="#bantuan" className="hover:text-orange-800 transition-colors py-2">
+                {isEn ? 'Support' : 'Bantuan'}
+              </a>
+            </nav>
+
+            {/* Kontrol Kanan: Pengalih Bahasa + Masuk + Daftar */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <div
-                className="inline-flex items-center p-1 bg-stone-100 rounded-xl border border-stone-200/80"
+                className="inline-flex items-center p-0.5 bg-stone-100 rounded-lg border border-stone-200/80"
                 role="group"
                 aria-label="Pilih Bahasa Antarmuka"
               >
+                <Globe className="w-3.5 h-3.5 text-stone-500 ml-1.5 mr-0.5 hidden sm:block" />
                 <button
                   type="button"
                   onClick={() => setBahasa('id')}
-                  className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all min-h-[36px] flex items-center gap-1.5 ${
+                  className={`px-2 py-1 text-xs font-bold rounded-md transition-colors min-h-[32px] cursor-pointer ${
                     bahasa === 'id'
-                      ? 'bg-orange-700 text-white shadow-sm shadow-orange-700/25'
-                      : 'text-stone-700 hover:text-stone-900 hover:bg-stone-200/50'
+                      ? 'bg-orange-700 text-white'
+                      : 'text-stone-700 hover:text-stone-900'
                   }`}
                   aria-pressed={bahasa === 'id'}
                 >
-                  <Globe className="w-3.5 h-3.5" />
                   ID
                 </button>
                 <button
                   type="button"
                   onClick={() => setBahasa('en')}
-                  className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all min-h-[36px] flex items-center gap-1.5 ${
+                  className={`px-2 py-1 text-xs font-bold rounded-md transition-colors min-h-[32px] cursor-pointer ${
                     bahasa === 'en'
-                      ? 'bg-orange-700 text-white shadow-sm shadow-orange-700/25'
-                      : 'text-stone-700 hover:text-stone-900 hover:bg-stone-200/50'
+                      ? 'bg-orange-700 text-white'
+                      : 'text-stone-700 hover:text-stone-900'
                   }`}
                   aria-pressed={bahasa === 'en'}
                 >
@@ -165,157 +307,348 @@ export const CSMPublik: React.FC = () => {
                 </button>
               </div>
 
-              {/* Tombol Masuk Akun */}
               <Link
                 to="/masuk"
-                className="hidden sm:inline-flex px-4 py-2 text-sm font-bold rounded-xl text-stone-800 hover:text-orange-900 hover:bg-orange-100/60 transition-colors min-h-[44px] items-center"
+                className="hidden sm:inline-flex px-3.5 py-2 text-sm font-bold text-stone-700 hover:text-orange-800 transition-colors min-h-[44px] items-center whitespace-nowrap"
               >
                 {t.nav.ctaMasuk}
               </Link>
 
-              {/* Tombol Mulai Simulasi */}
               <Link
-                to="/masuk"
-                className="px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-orange-700 text-white hover:bg-orange-800 transition-all shadow-sm shadow-orange-700/25 min-h-[44px] flex items-center gap-2"
+                to="/daftar"
+                className="px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-bold rounded-lg sm:rounded-xl bg-orange-700 text-white hover:bg-orange-800 transition-colors shadow-xs min-h-[36px] sm:min-h-[42px] inline-flex items-center gap-1.5 whitespace-nowrap"
               >
-                <span>{t.nav.ctaMulai}</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>{isEn ? 'Start Free' : 'Mulai Gratis'}</span>
+                <ArrowRight className="w-3.5 h-3.5 hidden sm:block" />
               </Link>
             </div>
           </div>
         </div>
       </header>
 
-      {/* 2. AREA KONTEN UTAMA */}
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-20 sm:space-y-28 w-full">
-        {/* HERO SECTION DENGAN GAMBAR VEKTOR INTERAKTIF */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-stone-900 tracking-tight leading-[1.12]">
-              {t.hero.judul}
+      {/* 2. KONTEN UTAMA (FULL-BLEED SECTION BANDING, INNER MAX-W-1440PX) */}
+      <main className="flex-1 w-full">
+        {/* HERO OPSI 3 + LATAR OPSI 2 (RESPONSIF MOBILE & DESKTOP) */}
+        <section className="w-full hero-ambient-dots">
+          <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-14 pb-12 sm:pb-24 space-y-8 sm:space-y-12">
+          <div className="max-w-3xl mx-auto text-center space-y-4 sm:space-y-5">
+            <h1 className="text-[26px] sm:text-5xl lg:text-[54px] font-extrabold sm:font-black text-stone-900 tracking-tight leading-[1.18] sm:leading-[1.12]">
+              {isEn ? (
+                <>
+                  One Platform for <span className="text-orange-700">ATS CVs</span> &amp; Job Interview Practice
+                </>
+              ) : (
+                <>
+                  Satu Platform untuk <span className="text-orange-700">CV ATS</span> &amp; Latihan Wawancara Kerja
+                </>
+              )}
             </h1>
 
-            <p className="text-lg sm:text-xl text-stone-700 leading-relaxed max-w-[65ch]">
-              {t.hero.subjudul}
+            <p className="text-sm sm:text-lg text-stone-600 leading-relaxed max-w-2xl mx-auto">
+              {isEn
+                ? 'Build recruiter-ready ATS CVs, practice answering with Bina across Text, Natural Voice, and MediaPipe Video modes, and match your profile with curated openings.'
+                : 'Susun CV standar rekruter, uji kesiapan menjawab bersama Bina lewat mode Teks, Suara alami, hingga Video MediaPipe, lalu cocokkan profil Anda dengan lowongan terbaru.'}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-1">
+              <Link
+                to="/daftar"
+                className="px-6 py-3.5 text-sm sm:text-base font-bold rounded-xl bg-orange-700 text-white hover:bg-orange-800 transition-colors shadow-xs min-h-[48px] inline-flex items-center justify-center gap-2 group"
+              >
+                <span>{isEn ? 'Start Free (100 Tokens/Day)' : 'Mulai Gratis (100 Token/Hari)'}</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </Link>
               <a
                 href="#simulator"
-                className="px-6 py-3.5 text-sm sm:text-base font-bold rounded-xl bg-orange-700 text-white hover:bg-orange-800 transition-all shadow-sm shadow-orange-700/25 min-h-[48px] inline-flex items-center gap-2 group"
+                className="px-6 py-3.5 text-sm sm:text-base font-bold rounded-xl bg-white border border-stone-300 text-stone-800 hover:border-orange-400 hover:text-orange-800 transition-colors min-h-[48px] inline-flex items-center justify-center gap-2"
               >
-                <span>{t.hero.ctaPrimer}</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </a>
-              <a
-                href="#bank-soal"
-                className="px-6 py-3.5 text-sm sm:text-base font-bold rounded-xl bg-white border border-stone-300 text-stone-800 hover:bg-stone-50 hover:border-orange-300 transition-all min-h-[48px] inline-flex items-center gap-2"
-              >
-                <BookOpen className="w-4 h-4 text-orange-800" />
-                <span>{t.hero.ctaSekunder}</span>
+                <span>{isEn ? 'Explore Studio Features' : 'Lihat Fitur Studio'}</span>
               </a>
             </div>
 
-            {/* PILAR KAPABILITAS PLATFORM (JUJUR & NYATA TANPA KLAIM HIPERBOLA) */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-stone-200">
-              {t.hero.pilarPlatform.map((pilar, idx) => (
-                <div key={idx} className="space-y-1.5 p-3 rounded-2xl bg-white/70 border border-stone-200/80 shadow-[0_1px_2px_rgba(0,0,0,0.03)] hover:border-orange-300 transition-colors">
-                  <div className="text-sm font-black text-stone-900 tracking-tight">
-                    {pilar.judul}
-                  </div>
-                  <div className="text-xs font-bold text-orange-800 uppercase tracking-wider">
-                    {pilar.label}
-                  </div>
-                  <p className="text-xs text-stone-600 leading-relaxed">
-                    {pilar.keterangan}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <p className="text-xs sm:text-sm text-stone-500">
+              {isEn
+                ? 'Free 100 tokens refilled daily at 00:01 WIB · No credit card required'
+                : 'Gratis 100 token diisi ulang otomatis tiap 00:01 WIB · Tanpa kartu kredit'}
+            </p>
           </div>
 
-          {/* ILUSTRASI VEKTOR WAWANCARA KERJA DENGAN MICRO-ANIMATION */}
-          <div className="lg:col-span-5 flex justify-center">
-            <div className="relative w-full max-w-md p-6 bg-white rounded-3xl border border-stone-200 shadow-sm transition-transform duration-500 hover:scale-[1.02]">
-              <img
-                src="/illustrations/interview.svg"
-                alt="Ilustrasi Simulasi Wawancara Kerja Interaktif"
-                className="w-full h-auto object-contain max-h-[320px]"
-                loading="eager"
-              />
-              <div className="mt-4 pt-4 border-t border-stone-100 flex items-center justify-between text-xs text-stone-600">
-                <span className="font-bold text-stone-800">Sesi Wawancara Adaptif</span>
-                <span className="inline-flex items-center gap-1.5 font-bold text-emerald-800">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Siap Latihan</span>
-                </span>
-              </div>
+          {/* WIDE INTERACTIVE APP PREVIEW FRAME (AUTO-LOOP 5 DETIK, JEDA SAAT HOVER) */}
+          <div
+            onMouseEnter={() => setJedaAutoTab(true)}
+            onMouseLeave={() => setJedaAutoTab(false)}
+            className="max-w-5xl mx-auto bg-white rounded-2xl sm:rounded-3xl border border-[#E5DDD5] shadow-[0_12px_36px_-16px_rgba(28,25,23,0.14)] overflow-hidden"
+          >
+            {/* Bilah Progres Auto-Loop Tipis */}
+            <div className="h-1 w-full bg-stone-100 overflow-hidden">
+              {!jedaAutoTab && (
+                <div
+                  key={tabPratinjau}
+                  className="h-full w-full bg-orange-700 animate-tab-progress"
+                />
+              )}
             </div>
+
+            {/* Bar Atas Frame Pratinjau */}
+            <div className="bg-stone-50 border-b border-stone-200 px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="hidden sm:flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-stone-300" />
+                <span className="w-2.5 h-2.5 rounded-full bg-stone-300" />
+                <span className="w-2.5 h-2.5 rounded-full bg-stone-300" />
+              </div>
+
+              {/* Switcher 3 Modul Utama Aplikasi */}
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {[
+                  { id: 'simulasi' as TabPratinjau, icon: Video, label: isEn ? 'Bina Interview' : 'Simulasi Bina' },
+                  { id: 'cv' as TabPratinjau, icon: FileText, label: isEn ? 'ATS CV & Audit' : 'CV ATS & Audit' },
+                  { id: 'lowongan' as TabPratinjau, icon: Briefcase, label: isEn ? 'Matched Jobs' : 'Lowongan Cocok' },
+                ].map((tab) => {
+                  const Icon = tab.icon;
+                  const aktif = tabPratinjau === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setTabPratinjau(tab.id)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors min-h-[38px] whitespace-nowrap cursor-pointer ${
+                        aktif
+                          ? 'bg-orange-700 text-white'
+                          : 'text-stone-600 hover:text-stone-900 hover:bg-stone-200/70'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <span className="hidden sm:inline-block text-xs font-mono font-bold text-orange-700 tabular-nums">
+                100 Token / {isEn ? 'Day' : 'Hari'}
+              </span>
+            </div>
+
+            {/* Isi Frame Pratinjau Dinamis */}
+            <div key={tabPratinjau} className="p-5 sm:p-7 lg:p-8 animate-auth-fade">
+              {tabPratinjau === 'simulasi' && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <div className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-orange-700 via-[#b43a0c] to-orange-900 p-5 sm:p-6 text-white space-y-4">
+                    <div className="flex items-center gap-3">
+                      <GambarSkeleton
+                        src={AVATAR_BINA_SVG}
+                        alt="Bina - Head of Talent Acquisition"
+                        wrapperClassName="w-11 h-11 rounded-full border-2 border-white/40 bg-white shrink-0"
+                        skeletonClassName="rounded-full"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-extrabold leading-tight">Bina · Head of Talent Acquisition</p>
+                        <p className="text-xs text-orange-100 mt-0.5">
+                          {isEn ? 'Adaptive CV-grounded interviewer' : 'Pewawancara adaptif berbasis CV Anda'}
+                        </p>
+                      </div>
+                    </div>
+                    <p className="text-xs sm:text-sm text-orange-50 leading-relaxed">
+                      {isEn
+                        ? 'Every question digs directly into your CV projects and experience, scored across 4 objective pillars.'
+                        : 'Setiap pertanyaan digali langsung dari pengalaman & proyek di CV Anda, lalu dinilai pada 4 pilar objektif.'}
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1 text-xs font-bold">
+                      <Link
+                        to="/daftar"
+                        className="px-3.5 py-2 rounded-lg bg-white text-orange-800 hover:bg-orange-50 transition-colors"
+                      >
+                        {isEn ? 'Try Now' : 'Coba Sekarang'}
+                      </Link>
+                      <span className="px-3 py-2 text-orange-100 font-medium">
+                        {isEn ? 'Auto-refund on short sessions' : 'Auto-refund sesi singkat'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-7 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {[
+                        {
+                          icon: MessageSquareText,
+                          judul: isEn ? 'Text STAR' : 'Teks STAR',
+                          biaya: '10T',
+                          desc: isEn ? 'Structured written probing' : 'Dialog tertulis mendalam',
+                        },
+                        {
+                          icon: Mic,
+                          judul: isEn ? 'Natural Voice' : 'Suara Alami',
+                          biaya: '20T',
+                          desc: isEn ? 'Two-way spoken conversation' : 'Percakapan suara dua arah',
+                        },
+                        {
+                          icon: Video,
+                          judul: isEn ? 'Video & Posture' : 'Video & Postur',
+                          biaya: '24T',
+                          desc: isEn ? 'Eye contact & MediaPipe' : 'Kontak mata & MediaPipe',
+                        },
+                      ].map((m) => {
+                        const Icon = m.icon;
+                        return (
+                          <div
+                            key={m.judul}
+                            className="p-3.5 rounded-xl border border-stone-200 bg-white space-y-1.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <Icon className="w-4 h-4 text-orange-700" />
+                              <span className="text-xs font-mono font-bold text-orange-700">{m.biaya}</span>
+                            </div>
+                            <p className="text-sm font-bold text-stone-900">{m.judul}</p>
+                            <p className="text-xs text-stone-600 leading-snug">{m.desc}</p>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row items-center gap-4 pt-3 border-t border-stone-100">
+                      <GambarSkeleton
+                        src={ILUSTRASI_SIMULASI_VIDEO}
+                        alt={isEn ? 'Video Simulation Preview' : 'Pratinjau Simulasi Video'}
+                        wrapperClassName="w-32 h-20 shrink-0 bg-white"
+                        skeletonClassName="rounded-lg"
+                        className="w-full h-full object-contain"
+                      />
+                      <p className="text-xs sm:text-sm text-stone-600 leading-relaxed text-center sm:text-left">
+                        {isEn
+                          ? 'Unlimited questions per session. Leaving at 0 answers refunds 100% of tokens; short sessions (1-8 answers) automatically refund 50%.'
+                          : 'Bebas batas pertanyaan per sesi. Keluar pada 0 jawaban mengembalikan 100% token, dan sesi singkat (1-8 jawaban) otomatis kembali 50%.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {tabPratinjau === 'cv' && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <div className="lg:col-span-5 flex justify-center">
+                    <GambarSkeleton
+                      src={ILUSTRASI_SIMULASI_CV_TERKUNCI}
+                      alt={isEn ? 'ATS CV Builder' : 'Penyusun CV ATS'}
+                      wrapperClassName="w-full max-w-[260px] h-44 bg-white"
+                      skeletonClassName="rounded-xl"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="lg:col-span-7 space-y-4">
+                    <div className="space-y-1">
+                      <h3 className="text-lg sm:text-xl font-bold text-stone-900">
+                        {isEn ? '6 ATS Templates & 1:1 Vector PDF Export' : '6 Template CV ATS & Ekspor PDF Vektor 1:1'}
+                      </h3>
+                      <p className="text-sm text-stone-600 leading-relaxed">
+                        {isEn
+                          ? 'Draft clean 1-column resumes with dynamic experience/project categories, live multi-page preview, and instant AI recruiter audit.'
+                          : 'Susun resume 1-kolom rapi dengan kategori pengalaman/proyek fleksibel, pratinjau multi-halaman presisi, dan audit kualitas rekruter AI.'}
+                      </p>
+                    </div>
+                    <ul className="space-y-2 text-sm text-stone-700">
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-orange-700 shrink-0 mt-0.5" />
+                        <span>{isEn ? '6-9 second skimming speed & CAR/XYZ impact verification' : 'Uji kecepatan skimming 6-9 detik & verifikasi formula dampak CAR/XYZ'}</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-orange-700 shrink-0 mt-0.5" />
+                        <span>{isEn ? 'Selectable vector PDF rendered natively via Headless Chrome' : 'PDF vektor asli yang teksnya terbaca mesin ATS 100% identik pratinjau'}</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {tabPratinjau === 'lowongan' && (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                  <div className="lg:col-span-5 flex justify-center">
+                    <GambarSkeleton
+                      src={ILUSTRASI_SIMULASI_HISTORI_KOSONG}
+                      alt={isEn ? 'Job Matching' : 'Pencocokan Lowongan'}
+                      wrapperClassName="w-full max-w-[260px] h-44 bg-white"
+                      skeletonClassName="rounded-xl"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="lg:col-span-7 space-y-4">
+                    <div className="space-y-1">
+                      <h3 className="text-lg sm:text-xl font-bold text-stone-900">
+                        {isEn ? 'Curated Job Matching from Your CV' : 'Rekomendasi Lowongan Sesuai CV & Target Peran'}
+                      </h3>
+                      <p className="text-sm text-stone-600 leading-relaxed">
+                        {isEn
+                          ? 'Job catalogs refresh automatically twice daily and highlight openings aligned with your skills, experience, and interview readiness.'
+                          : 'Katalog lowongan diperbarui otomatis dua kali sehari (03:00 & 10:00 WIB) dan diprioritaskan sesuai keahlian, pengalaman, serta target karier Anda.'}
+                      </p>
+                    </div>
+                    <ul className="space-y-2 text-sm text-stone-700">
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-orange-700 shrink-0 mt-0.5" />
+                        <span>{isEn ? 'Filter by work mode (Remote, Hybrid, Onsite) & save bookmarks' : 'Filter tipe kerja (Remote, Hybrid, Onsite) dan simpan lowongan favorit'}</span>
+                      </li>
+                      <li className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-orange-700 shrink-0 mt-0.5" />
+                        <span>{isEn ? 'Direct practice launch tailored to each target role' : 'Langsung mulai simulasi wawancara sesuai posisi lowongan yang diincar'}</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
           </div>
         </section>
 
-        {/* 3. TIGA PILIHAN MODE SIMULASI WAWANCARA DENGAN GAMBAR & PENJELASAN SINGKAT */}
-        <section id="simulator" className="space-y-8 scroll-mt-24">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100/80 text-orange-950 text-xs font-bold uppercase tracking-wider">
-              <span>{t.simulator.kicker}</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
+        {/* 3. TIGA PILIHAN MODE SIMULASI WAWANCARA (BAND WARM SAND TEGAS) */}
+        <section id="simulator" className="w-full bg-[#EFE8DF] border-y border-[#DFD4C7] scroll-mt-20">
+          <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-8">
+          <BagianReveal className="space-y-2 max-w-2xl">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 tracking-tight">
               {t.simulator.judul}
             </h2>
-            <p className="text-base text-stone-700 leading-relaxed max-w-[65ch]">
+            <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
               {t.simulator.subjudul}
             </p>
-          </div>
+          </BagianReveal>
 
-          {/* GRID 3 KARTU SIMULASI BESERTA GAMBAR DAN PENJELASAN SINGKAT */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
-            {t.simulator.daftarMode.map((mode) => (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            {t.simulator.daftarMode.map((mode, idx) => (
+              <BagianReveal key={mode.id} delayMs={idx * 90} className="flex">
               <div
-                key={mode.id}
-                className="bg-white rounded-3xl border border-stone-200/90 shadow-sm p-6 sm:p-7 flex flex-col justify-between space-y-6 hover:border-orange-300 hover:shadow-md transition-all duration-300 group"
+                className="w-full bg-white rounded-2xl border border-[#E5DDD5] shadow-[0_2px_10px_-4px_rgba(28,25,23,0.06)] p-6 flex flex-col justify-between space-y-5 hover:border-orange-300 transition-colors"
               >
-                <div className="space-y-5">
-                  {/* Gambar Ilustrasi Mode */}
-                  <div className="w-full bg-[#fcfaf7] rounded-2xl p-6 border border-stone-100 flex items-center justify-center min-h-[200px] overflow-hidden">
-                    <img
-                      src={mode.gambar}
+                <div className="space-y-4">
+                  <div className="w-full py-2 flex items-center justify-center">
+                    <GambarSkeleton
+                      src={gambarModeInline[mode.id] || mode.gambar}
                       alt={mode.nama}
-                      className="w-full max-h-[160px] object-contain transition-transform duration-500 group-hover:scale-105"
-                      loading="lazy"
+                      wrapperClassName="w-full h-[150px] bg-white"
+                      skeletonClassName="rounded-xl"
+                      className="w-full h-full object-contain"
                     />
                   </div>
 
-                  {/* Tag & Durasi */}
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-orange-800 bg-orange-50 px-2.5 py-1 rounded-lg border border-orange-100">
-                      {mode.tag}
-                    </span>
-                    <span className="font-semibold text-stone-500">
-                      {mode.durasi}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 text-xs border-y border-stone-100 py-2">
+                    <span className="font-bold text-orange-800">{mode.tag}</span>
+                    <span className="font-semibold text-stone-500">{mode.durasi}</span>
                   </div>
 
-                  {/* Judul & Penjelasan Singkat */}
-                  <div className="space-y-2">
-                    <h3 className="text-xl font-black text-stone-900 tracking-tight">
+                  <div className="space-y-1.5">
+                    <h3 className="text-lg sm:text-xl font-bold text-stone-900 tracking-tight">
                       {mode.nama}
                     </h3>
                     <p className="text-sm font-semibold text-stone-800 leading-snug">
                       {mode.ringkasan}
                     </p>
-                    <p className="text-xs text-stone-600 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
                       {mode.penjelasan}
                     </p>
                   </div>
 
-                  {/* Poin Fokus Fitur Utama */}
                   <div className="space-y-2 pt-2 border-t border-stone-100">
-                    <div className="text-xs font-bold text-stone-800 uppercase tracking-wider">
-                      {t.simulator.fokusLatihanLabel}
-                    </div>
                     {mode.fiturUtama.map((fitur, fIdx) => (
-                      <div key={fIdx} className="flex items-start gap-2 text-xs text-stone-700">
+                      <div key={fIdx} className="flex items-start gap-2 text-xs sm:text-sm text-stone-700">
                         <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                         <span>{fitur}</span>
                       </div>
@@ -323,188 +656,40 @@ export const CSMPublik: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Tombol Aksi Langsung */}
-                <div className="pt-4 border-t border-stone-100">
+                <div className="pt-2">
                   <Link
-                    to="/masuk"
-                    className="w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-stone-900 text-white hover:bg-orange-700 transition-colors flex items-center justify-center gap-2 min-h-[44px] group-hover:bg-orange-700 shadow-sm"
+                    to="/daftar"
+                    className="w-full py-2.5 px-4 rounded-xl font-bold text-sm bg-stone-900 text-white hover:bg-orange-700 transition-colors flex items-center justify-center gap-2 min-h-[44px]"
                   >
                     <span>{mode.ctaTeks}</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>
               </div>
+              </BagianReveal>
             ))}
           </div>
-        </section>
-
-        {/* 4. BANK SOAL STAR & PANDUAN REKRUTER DENGAN ILUSTRASI VEKTOR */}
-        <section id="bank-soal" className="space-y-8 scroll-mt-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-8 space-y-2">
-              <h2 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
-                {t.bankSoal.judul}
-              </h2>
-              <p className="text-base text-stone-700 leading-relaxed max-w-[65ch]">
-                {t.bankSoal.subjudul}
-              </p>
-            </div>
-            <div className="lg:col-span-4 flex justify-end">
-              <img
-                src="/illustrations/career-development.svg"
-                alt="Ilustrasi Pengembangan Karier & STAR"
-                className="w-full max-w-[200px] h-auto object-contain"
-                loading="lazy"
-              />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-3xl border border-stone-200 shadow-sm overflow-hidden divide-y divide-stone-200">
-            {/* FILTER KATEGORI */}
-            <div className="p-4 sm:p-6 bg-stone-50/70 flex flex-wrap gap-2">
-              {t.bankSoal.kategori.map((kat) => (
-                <button
-                  key={kat.id}
-                  type="button"
-                  onClick={() => setKategoriSoalAktif(kat.id)}
-                  className={`px-4 py-2 text-xs font-bold rounded-xl transition-all min-h-[40px] flex items-center gap-2 ${
-                    kategoriSoalAktif === kat.id
-                      ? 'bg-orange-700 text-white shadow-sm'
-                      : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
-                  }`}
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>{kat.nama}</span>
-                  <span className="text-xs font-semibold">({kat.jumlahSoal})</span>
-                </button>
-              ))}
-            </div>
-
-            {/* DAFTAR SOAL TERSTRUKTUR */}
-            <div className="divide-y divide-stone-200">
-              {t.bankSoal.daftarSoal.map((soal) => {
-                const terbuka = soalTerbuka === soal.id;
-                return (
-                  <div key={soal.id} className="p-6 transition-colors hover:bg-stone-50/50">
-                    <button
-                      type="button"
-                      onClick={() => setSoalTerbuka(terbuka ? null : soal.id)}
-                      className="w-full flex items-start justify-between gap-4 text-left focus:outline-none min-h-[44px]"
-                      aria-expanded={terbuka}
-                    >
-                      <div className="space-y-1">
-                        <span className="text-xs font-bold text-orange-800 uppercase tracking-wider">
-                          {soal.kategori}
-                        </span>
-                        <h3 className="text-base sm:text-lg font-bold text-stone-900">
-                          {soal.pertanyaan}
-                        </h3>
-                      </div>
-                      <div className="w-8 h-8 rounded-lg bg-stone-100 flex items-center justify-center shrink-0 mt-1">
-                        <ChevronDown
-                          className={`w-4 h-4 text-stone-700 transition-transform duration-200 ${
-                            terbuka ? 'rotate-180' : ''
-                          }`}
-                        />
-                      </div>
-                    </button>
-
-                    {terbuka && (
-                      <div className="mt-4 pt-4 border-t border-stone-200 grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-                        <div className="space-y-1.5">
-                          <div className="text-xs font-black text-orange-950 uppercase tracking-wider flex items-center gap-1.5">
-                            <ShieldCheck className="w-4 h-4 text-orange-800" />
-                            <span>Tujuan Asesmen Penguji</span>
-                          </div>
-                          <p className="text-stone-700 text-xs sm:text-sm leading-relaxed">
-                            {soal.tujuanPenguji}
-                          </p>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          <div className="text-xs font-black text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
-                            <Award className="w-4 h-4 text-emerald-700" />
-                            <span>Kunci Struktur Jawaban STAR</span>
-                          </div>
-                          <p className="text-stone-700 text-xs sm:text-sm leading-relaxed">
-                            {soal.kunciJawabanSTAR}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
           </div>
         </section>
 
-        {/* 5. TANYA JAWAB (FAQ ACCORDION) */}
-        <section id="faq" className="space-y-8 scroll-mt-24">
-          <div className="space-y-2 max-w-2xl">
-            <h2 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
-              {t.faq.judul}
-            </h2>
-            <p className="text-base text-stone-700 leading-relaxed max-w-[65ch]">
-              {t.faq.subjudul}
-            </p>
-          </div>
-
-          <div className="bg-white rounded-3xl border border-stone-200 shadow-sm divide-y divide-stone-200 overflow-hidden">
-            {t.faq.daftarFaq.map((item, idx) => {
-              const buka = faqTerbuka === idx;
-              return (
-                <div key={idx} className="p-6 transition-colors hover:bg-stone-50/50">
-                  <button
-                    type="button"
-                    onClick={() => setFaqTerbuka(buka ? null : idx)}
-                    className="w-full flex items-center justify-between gap-4 text-left focus:outline-none min-h-[44px]"
-                    aria-expanded={buka}
-                  >
-                    <span className="font-bold text-base text-stone-900">
-                      {item.tanya}
-                    </span>
-                    <div className="w-8 h-8 rounded-lg bg-stone-100 flex items-center justify-center shrink-0">
-                      <ChevronDown
-                        className={`w-4 h-4 text-stone-700 transition-transform duration-200 ${
-                          buka ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </div>
-                  </button>
-                  {buka && (
-                    <div className="mt-3 pr-8 text-sm text-stone-700 leading-relaxed border-t border-stone-100 pt-3">
-                      {item.jawab}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 6. ULASAN & PENGALAMAN PENGGUNA INTERAKTIF (USER REVIEWS & RATINGS) */}
-        <section id="ulasan" className="space-y-8 scroll-mt-24">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-2">
+        {/* 4. ULASAN & PENGALAMAN PENGGUNA (BAND PUTIH BERSIH + MARQUEE LOOPING) */}
+        <section id="ulasan" className="w-full bg-white scroll-mt-20">
+          <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-8">
+          <BagianReveal className="flex flex-col md:flex-row md:items-end justify-between gap-5">
             <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100/80 text-orange-950 text-xs font-bold uppercase tracking-wider">
-                <Star className="w-3.5 h-3.5 fill-orange-700 text-orange-700" />
-                <span>{t.ulasan.kicker}</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 tracking-tight">
                 {t.ulasan.judul}
               </h2>
-              <p className="text-base text-stone-700 leading-relaxed max-w-[65ch]">
+              <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
                 {t.ulasan.subjudul}
               </p>
             </div>
 
-            {/* Tombol Buka Form Tulis Ulasan & Ringkasan Rating */}
-            <div className="flex flex-wrap items-center gap-4 shrink-0">
-              <div className="flex items-center gap-3 p-3 bg-white rounded-2xl border border-stone-200 shadow-sm">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <div className="flex items-center gap-3 px-4 py-2.5 bg-white rounded-xl border border-[#E5DDD5]">
                 <div className="flex items-center gap-1 text-amber-500">
-                  <Star className="w-5 h-5 fill-amber-400 text-amber-500" />
-                  <span className="text-2xl font-black text-stone-900 leading-none">
+                  <Star className="w-4 h-4 fill-amber-400 text-amber-500" />
+                  <span className="text-xl font-black text-stone-900 font-mono leading-none">
                     {daftarUlasan.length > 0
                       ? (daftarUlasan.reduce((acc, curr) => acc + curr.rating, 0) / daftarUlasan.length).toFixed(1)
                       : '5.0'}
@@ -519,27 +704,24 @@ export const CSMPublik: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setFormUlasanBuka(!formUlasanBuka)}
-                className="px-5 py-3 bg-orange-700 text-white hover:bg-orange-800 rounded-xl font-bold text-sm transition-all shadow-sm shadow-orange-700/25 min-h-[44px] flex items-center gap-2"
+                className="px-4 py-2.5 bg-orange-700 text-white hover:bg-orange-800 rounded-xl font-bold text-sm transition-colors min-h-[44px] inline-flex items-center gap-2 cursor-pointer"
               >
                 <Plus className={`w-4 h-4 transition-transform duration-200 ${formUlasanBuka ? 'rotate-45' : ''}`} />
                 <span>{formUlasanBuka ? t.ulasan.tutupFormUlasan : t.ulasan.tombolTulisUlasan}</span>
               </button>
             </div>
-          </div>
+          </BagianReveal>
 
-          {/* FORMULIR TULIS ULASAN (COLLAPSIBLE DENGAN ANIMASI) */}
           {formUlasanBuka && (
-            <div className="bg-white rounded-3xl border-2 border-orange-200 p-6 sm:p-8 shadow-sm space-y-6 transition-all duration-300">
-              <div className="border-b border-stone-100 pb-4">
-                <h3 className="text-xl font-black text-stone-900">
-                  {t.ulasan.form.judul}
-                </h3>
-              </div>
+            <div className="bg-white rounded-2xl border border-orange-300 p-6 sm:p-8 shadow-xs space-y-5">
+              <h3 className="text-lg font-bold text-stone-900 border-b border-stone-100 pb-3">
+                {t.ulasan.form.judul}
+              </h3>
 
-              <form onSubmit={tanganiKirimUlasan} className="space-y-5">
+              <form onSubmit={tanganiKirimUlasan} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="ulasan-nama" className="block text-xs font-bold text-stone-700 mb-1.5 uppercase">
+                    <label htmlFor="ulasan-nama" className="block text-sm font-semibold text-stone-700 mb-1.5">
                       {t.ulasan.form.labelNama}
                     </label>
                     <input
@@ -549,12 +731,11 @@ export const CSMPublik: React.FC = () => {
                       value={namaPengulas}
                       onChange={(e) => setNamaPengulas(e.target.value)}
                       placeholder={t.ulasan.form.placeholderNama}
-                      className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-500 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600 focus:border-transparent min-h-[44px]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-400 text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px]"
                     />
                   </div>
-
                   <div>
-                    <label htmlFor="ulasan-peran" className="block text-xs font-bold text-stone-700 mb-1.5 uppercase">
+                    <label htmlFor="ulasan-peran" className="block text-sm font-semibold text-stone-700 mb-1.5">
                       {t.ulasan.form.labelPeran}
                     </label>
                     <input
@@ -563,18 +744,17 @@ export const CSMPublik: React.FC = () => {
                       value={peranPengulas}
                       onChange={(e) => setPeranPengulas(e.target.value)}
                       placeholder={t.ulasan.form.placeholderPeran}
-                      className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-500 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600 focus:border-transparent min-h-[44px]"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-400 text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px]"
                     />
                   </div>
                 </div>
 
-                {/* Rating Bintang Interaktif */}
                 <div>
-                  <span className="block text-xs font-bold text-stone-700 mb-2 uppercase">
+                  <span className="block text-sm font-semibold text-stone-700 mb-1.5">
                     {t.ulasan.form.labelRating}
                   </span>
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1.5" role="group" aria-label="Rating Bintang">
+                    <div className="flex items-center gap-1" role="group" aria-label="Rating Bintang">
                       {[1, 2, 3, 4, 5].map((bintang) => {
                         const aktif = bintang <= (hoverRating || ratingPengulas);
                         return (
@@ -584,29 +764,26 @@ export const CSMPublik: React.FC = () => {
                             onMouseEnter={() => setHoverRating(bintang)}
                             onMouseLeave={() => setHoverRating(0)}
                             onClick={() => setRatingPengulas(bintang)}
-                            className="p-1 rounded-lg hover:scale-125 active:scale-95 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                            className="p-1 rounded-lg hover:scale-110 transition-transform min-h-[40px] min-w-[40px] flex items-center justify-center cursor-pointer"
                             aria-label={`${bintang} Bintang`}
                           >
                             <Star
-                              className={`w-7 h-7 transition-colors ${
-                                aktif
-                                  ? 'fill-amber-400 text-amber-500'
-                                  : 'text-stone-300 fill-transparent'
+                              className={`w-6 h-6 transition-colors ${
+                                aktif ? 'fill-amber-400 text-amber-500' : 'text-stone-300 fill-transparent'
                               }`}
                             />
                           </button>
                         );
                       })}
                     </div>
-                    <span className="text-xs font-bold text-stone-700 ml-2 bg-stone-100 px-3 py-1 rounded-lg">
+                    <span className="text-xs sm:text-sm font-semibold text-stone-700">
                       {t.ulasan.form.ratingDesc[hoverRating || ratingPengulas]}
                     </span>
                   </div>
                 </div>
 
-                {/* Komentar Ulasan */}
                 <div>
-                  <label htmlFor="ulasan-komentar" className="block text-xs font-bold text-stone-700 mb-1.5 uppercase">
+                  <label htmlFor="ulasan-komentar" className="block text-sm font-semibold text-stone-700 mb-1.5">
                     {t.ulasan.form.labelKomentar}
                   </label>
                   <textarea
@@ -616,28 +793,21 @@ export const CSMPublik: React.FC = () => {
                     value={komentarPengulas}
                     onChange={(e) => setKomentarPengulas(e.target.value)}
                     placeholder={t.ulasan.form.placeholderKomentar}
-                    className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-500 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600 focus:border-transparent"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-400 text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-orange-600"
                   />
                 </div>
 
-                {ulasanSuksesKirim && (
-                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                    <span>{t.ulasan.form.suksesNotif}</span>
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-3 pt-2">
+                <div className="flex justify-end gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => setFormUlasanBuka(false)}
-                    className="px-4 py-2.5 text-stone-700 hover:text-stone-900 font-bold text-sm min-h-[44px]"
+                    className="px-4 py-2.5 text-stone-700 hover:text-stone-900 font-bold text-sm min-h-[44px] cursor-pointer"
                   >
                     {t.ulasan.tutupFormUlasan}
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 bg-orange-700 text-white font-bold text-sm rounded-xl hover:bg-orange-800 transition-all shadow-sm shadow-orange-700/25 min-h-[44px] flex items-center gap-2"
+                    className="px-5 py-2.5 bg-orange-700 text-white font-bold text-sm rounded-xl hover:bg-orange-800 transition-colors min-h-[44px] inline-flex items-center gap-2 cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
                     <span>{t.ulasan.form.tombolKirim}</span>
@@ -647,71 +817,112 @@ export const CSMPublik: React.FC = () => {
             </div>
           )}
 
-          {/* GRID KARTU ULASAN PENGGUNA */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {daftarUlasan.map((rev) => (
-              <div
-                key={rev.id}
-                className="bg-white rounded-3xl p-6 border border-stone-200/90 shadow-sm flex flex-col justify-between space-y-4 hover:border-orange-300 hover:shadow-md transition-all duration-300"
-              >
-                <div className="space-y-3">
-                  {/* Rating Bintang Emas */}
-                  <div className="flex items-center gap-1" aria-label={`Rating ${rev.rating} dari 5`}>
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        className={`w-4 h-4 ${
-                          s <= rev.rating
-                            ? 'fill-amber-400 text-amber-500'
-                            : 'text-stone-300 fill-transparent'
-                        }`}
-                      />
-                    ))}
-                  </div>
+          <BagianReveal>
+            <div className="relative overflow-hidden marquee-kontainer -mx-2 px-2 py-1">
+              <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-16 bg-gradient-to-r from-white to-transparent z-10" />
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-16 bg-gradient-to-l from-white to-transparent z-10" />
 
-                  {/* Kutipan Pengalaman */}
-                  <p className="text-sm text-stone-700 leading-relaxed italic">
-                    "{rev.komentar}"
-                  </p>
-                </div>
+              <div className="animate-marquee-ulasan gap-5">
+                {[...daftarUlasan, ...daftarUlasan].map((rev, idx) => (
+                  <div
+                    key={`${rev.id}-${idx}`}
+                    aria-hidden={idx >= daftarUlasan.length}
+                    className="w-[290px] sm:w-[340px] shrink-0 bg-white rounded-2xl p-6 border border-[#E5DDD5] shadow-[0_2px_10px_-4px_rgba(28,25,23,0.06)] flex flex-col justify-between space-y-4 hover:border-orange-300 transition-colors"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-1" aria-label={`Rating ${rev.rating} dari 5`}>
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <Star
+                            key={s}
+                            className={`w-4 h-4 ${
+                              s <= rev.rating ? 'fill-amber-400 text-amber-500' : 'text-stone-300 fill-transparent'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p className="text-sm text-stone-700 leading-relaxed">&ldquo;{rev.komentar}&rdquo;</p>
+                    </div>
 
-                {/* Profil Pengulas */}
-                <div className="pt-4 border-t border-stone-100 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-orange-100 text-orange-800 flex items-center justify-center font-black text-sm shrink-0">
-                    {rev.nama.charAt(0).toUpperCase()}
+                    <div className="pt-3 border-t border-stone-100 flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-stone-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                        {rev.nama.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-stone-900 truncate">{rev.nama}</h3>
+                        <p className="text-xs text-stone-500 truncate">{rev.peran}</p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <h3 className="text-xs font-black text-stone-900 truncate">
-                      {rev.nama}
-                    </h3>
-                    <p className="text-xs text-stone-500 truncate">
-                      {rev.peran}
-                    </p>
-                  </div>
-                </div>
+                ))}
               </div>
-            ))}
+            </div>
+          </BagianReveal>
           </div>
         </section>
 
-        {/* 7. FORMULIR BANTUAN & KONTAK DUKUNGAN */}
-        <section id="bantuan" className="space-y-8 scroll-mt-24">
-          <div className="space-y-2 max-w-2xl">
-            <h2 className="text-3xl sm:text-4xl font-black text-stone-900 tracking-tight">
+        {/* 5. TANYA JAWAB (FAQ ACCORDION - BAND WARM SAND) */}
+        <section id="faq" className="w-full bg-[#EFE8DF] border-y border-[#DFD4C7] scroll-mt-20">
+          <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-6">
+          <BagianReveal className="space-y-2 max-w-2xl">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 tracking-tight">
+              {t.faq.judul}
+            </h2>
+            <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
+              {t.faq.subjudul}
+            </p>
+          </BagianReveal>
+
+          <BagianReveal delayMs={80}>
+          <div className="bg-white rounded-2xl border border-[#E5DDD5] divide-y divide-stone-200 overflow-hidden">
+            {t.faq.daftarFaq.map((item, idx) => {
+              const buka = faqTerbuka === idx;
+              return (
+                <div key={idx} className="p-5 sm:p-6">
+                  <button
+                    type="button"
+                    onClick={() => setFaqTerbuka(buka ? null : idx)}
+                    className="w-full flex items-center justify-between gap-4 text-left focus-visible:outline-2 focus-visible:outline-orange-700 rounded-lg min-h-[44px] cursor-pointer"
+                    aria-expanded={buka}
+                  >
+                    <span className="font-bold text-sm sm:text-base text-stone-900">{item.tanya}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-stone-600 shrink-0 transition-transform duration-200 ${
+                        buka ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  {buka && (
+                    <div className="mt-3 pr-6 text-sm text-stone-600 leading-relaxed border-t border-stone-100 pt-3">
+                      {item.jawab}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          </BagianReveal>
+          </div>
+        </section>
+
+        {/* 6. FORMULIR BANTUAN & KONTAK (BAND PUTIH BERSIH) */}
+        <section id="bantuan" className="w-full bg-white scroll-mt-20">
+          <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-6">
+          <BagianReveal className="space-y-2 max-w-2xl">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-stone-900 tracking-tight">
               {t.kontak.judul}
             </h2>
-            <p className="text-base text-stone-700 leading-relaxed max-w-[65ch]">
+            <p className="text-sm sm:text-base text-stone-600 leading-relaxed">
               {t.kontak.subjudul}
             </p>
-          </div>
+          </BagianReveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Form Pengiriman */}
-            <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-3xl border border-stone-200 shadow-sm">
+          <BagianReveal delayMs={80}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 bg-white p-6 sm:p-8 rounded-2xl border border-[#E5DDD5]">
               <form onSubmit={tanganiKirimForm} className="space-y-4">
                 <div>
-                  <label htmlFor="kontak-nama" className="block text-xs font-bold text-stone-700 mb-1.5 uppercase">
-                    Nama Lengkap
+                  <label htmlFor="kontak-nama" className="block text-sm font-semibold text-stone-700 mb-1.5">
+                    {isEn ? 'Full Name' : 'Nama Lengkap'}
                   </label>
                   <input
                     id="kontak-nama"
@@ -720,13 +931,13 @@ export const CSMPublik: React.FC = () => {
                     value={formNama}
                     onChange={(e) => setFormNama(e.target.value)}
                     placeholder={t.kontak.placeholderNama}
-                    className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-500 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600 focus:border-transparent min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-400 text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px]"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="kontak-email" className="block text-xs font-bold text-stone-700 mb-1.5 uppercase">
-                    Email Aktif
+                  <label htmlFor="kontak-email" className="block text-sm font-semibold text-stone-700 mb-1.5">
+                    {isEn ? 'Active Email' : 'Email Aktif'}
                   </label>
                   <input
                     id="kontak-email"
@@ -735,13 +946,13 @@ export const CSMPublik: React.FC = () => {
                     value={formEmail}
                     onChange={(e) => setFormEmail(e.target.value)}
                     placeholder={t.kontak.placeholderEmail}
-                    className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-500 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600 focus:border-transparent min-h-[44px]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-400 text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px]"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="kontak-pesan" className="block text-xs font-bold text-stone-700 mb-1.5 uppercase">
-                    Pertanyaan atau Kendala
+                  <label htmlFor="kontak-pesan" className="block text-sm font-semibold text-stone-700 mb-1.5">
+                    {isEn ? 'Question or Issue' : 'Pertanyaan atau Kendala'}
                   </label>
                   <textarea
                     id="kontak-pesan"
@@ -750,20 +961,13 @@ export const CSMPublik: React.FC = () => {
                     value={formPesan}
                     onChange={(e) => setFormPesan(e.target.value)}
                     placeholder={t.kontak.placeholderPesan}
-                    className="w-full px-4 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-500 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600 focus:border-transparent"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-stone-900 placeholder:text-stone-400 text-base sm:text-[15px] focus:outline-none focus:ring-2 focus:ring-orange-600"
                   />
                 </div>
 
-                {pesanTerkirim && (
-                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-                    <span>{t.kontak.pesanTerkirim}</span>
-                  </div>
-                )}
-
                 <button
                   type="submit"
-                  className="w-full py-3 bg-orange-700 text-white font-bold text-sm rounded-xl hover:bg-orange-800 transition-all shadow-sm shadow-orange-700/25 min-h-[48px] flex items-center justify-center gap-2"
+                  className="w-full py-3 bg-orange-700 text-white font-bold text-sm rounded-xl hover:bg-orange-800 transition-colors min-h-[48px] inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Send className="w-4 h-4" />
                   <span>{t.kontak.tombolKirim}</span>
@@ -771,76 +975,74 @@ export const CSMPublik: React.FC = () => {
               </form>
             </div>
 
-            {/* Kartu SLA Informasi Layanan */}
             <div className="lg:col-span-5 space-y-4">
-              <div className="p-6 rounded-3xl bg-orange-50 border border-orange-200/80 space-y-3">
-                <div className="flex items-center gap-2 font-bold text-sm text-orange-950">
-                  <Mail className="w-4 h-4 text-orange-800" />
-                  <span>Dukungan Teknis MeIntervUAI</span>
+              <div className="p-6 rounded-2xl bg-white border border-[#E5DDD5] space-y-2.5">
+                <div className="flex items-center gap-2 font-bold text-sm text-stone-900">
+                  <Mail className="w-4 h-4 text-orange-700" />
+                  <span>{isEn ? 'MeIntervUAI Technical Support' : 'Dukungan Teknis MeIntervUAI'}</span>
                 </div>
-                <p className="text-xs text-stone-700 leading-relaxed">
-                  {t.kontak.slaResponse}
+                <p className="text-sm text-stone-600 leading-relaxed">{t.kontak.slaResponse}</p>
+                <p className="text-sm font-semibold text-orange-800 pt-1">
+                  Email: <span className="underline">support@meintervu.ai</span>
                 </p>
-                <div className="pt-2 text-xs font-bold text-orange-900">
-                  Email Langsung: <span className="underline">support@meintervu.ai</span>
-                </div>
               </div>
 
-              <div className="p-6 rounded-3xl bg-white border border-stone-200 space-y-3">
+              <div className="p-6 rounded-2xl bg-white border border-[#E5DDD5] space-y-2.5">
                 <div className="flex items-center gap-2 font-bold text-sm text-stone-900">
-                  <HelpCircle className="w-4 h-4 text-orange-800" />
-                  <span>Prioritas Penanganan Permintaan</span>
+                  <HelpCircle className="w-4 h-4 text-orange-700" />
+                  <span>{isEn ? 'Scheduled Support Queue' : 'Prioritas Penanganan Permintaan'}</span>
                 </div>
-                <p className="text-xs text-stone-600 leading-relaxed">
-                  Pertanyaan seputar kalibrasi pertanyaan wawancara dan persiapan simulasi diproses secara terjadwal oleh tim kami.
+                <p className="text-sm text-stone-600 leading-relaxed">
+                  {isEn
+                    ? 'Questions regarding interview calibration, CV ATS templates, and account access are handled in order by our team.'
+                    : 'Pertanyaan seputar simulasi wawancara, template CV ATS, dan akses akun diproses secara terjadwal oleh tim kami.'}
                 </p>
               </div>
             </div>
           </div>
+          </BagianReveal>
+          </div>
         </section>
       </main>
 
-      {/* 7. FOOTER MANDIRI (STANDALONE BESPOKE FOOTER) */}
-      <footer className="mt-20 bg-[#fffbf7] border-t border-orange-200/90 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto space-y-10">
+      {/* 7. FOOTER HITAM ARANG HANGAT (#1C1917) */}
+      <footer className="bg-[#1C1917] text-stone-200 border-t border-stone-800 py-10 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1440px] w-full mx-auto space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-            {/* Kolom Brand & Status Sistem */}
-            <div className="md:col-span-5 space-y-4">
-              <div className="flex items-center gap-3">
+            <div className="md:col-span-5 space-y-3">
+              <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-orange-700 text-white flex items-center justify-center font-black text-sm">
                   MI
                 </div>
-                <span className="tracking-tight text-stone-900 font-extrabold text-base">
-                  MeIntervU<span className="text-orange-800">AI</span>
+                <span className="tracking-tight text-white font-extrabold text-base">
+                  MeIntervU<span className="text-orange-400">AI</span>
                 </span>
               </div>
-              <p className="text-xs text-stone-600 leading-relaxed max-w-[45ch]">
+              <p className="text-sm text-stone-400 leading-relaxed max-w-[46ch]">
                 {t.footer.deskripsi}
               </p>
-              <div className="flex items-center gap-3 pt-1">
-                <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-50 border border-emerald-200 rounded-full text-xs font-bold text-emerald-900">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="flex items-center gap-3 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 text-emerald-400">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{t.footer.statusSistem}</span>
-                </div>
-                <span className="text-xs font-bold text-stone-500">
-                  {t.footer.latency}
                 </span>
+                <span className="text-stone-600">·</span>
+                <span className="text-stone-400">{t.footer.latency}</span>
               </div>
             </div>
 
-            {/* Kolom Tautan Terkategori */}
             <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-6">
-              {t.footer.kolomTautan.map((kolom, idx) => (
-                <div key={idx} className="space-y-3">
-                  <h3 className="text-xs font-black text-stone-900 uppercase tracking-wider">
+              {tautanFooterBersih.map((kolom, idx) => (
+                <div key={idx} className="space-y-2.5">
+                  <h3 className="text-xs font-bold text-white uppercase tracking-wider">
                     {kolom.judul}
                   </h3>
-                  <ul className="space-y-2 text-xs">
+                  <ul className="space-y-2 text-sm">
                     {kolom.tautan.map((taut, tIdx) => (
                       <li key={tIdx}>
                         <a
                           href={taut.href}
-                          className="text-stone-600 hover:text-orange-800 transition-colors"
+                          className="text-stone-400 hover:text-white transition-colors"
                         >
                           {taut.label}
                         </a>
@@ -852,18 +1054,15 @@ export const CSMPublik: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-8 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500">
+          <div className="pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-400">
             <p>{t.footer.hakCipta}</p>
-            <div className="flex items-center gap-4">
-              <span className="font-semibold text-stone-600">Kode Bahasa: {bahasa.toUpperCase()}</span>
-              <span>•</span>
-              <a href="#simulator" className="hover:text-orange-800 transition-colors">
-                Kembali ke Atas ↑
-              </a>
-            </div>
+            <a href="#atas" className="font-semibold text-stone-300 hover:text-white transition-colors">
+              {isEn ? 'Back to Top' : 'Kembali ke Atas'}
+            </a>
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 };

@@ -19,6 +19,8 @@ export interface EvaluasiI18nDict {
     statusCukup: string;
     statusPerluLatihan: string;
     statusTidakLolos: string;
+    statusBelumAdaJawaban: string;
+    tagBelumDinilai: string;
     tagPersentil: (persen: number, bidang: string) => string;
     pilarMetrikJudul: string;
     pilarCar: string;
@@ -63,6 +65,8 @@ export interface EvaluasiI18nDict {
     labelHasil: string;
     tutupSemua: string;
     bukaSemua: string;
+    kosongPertanyaanJudul: string;
+    kosongPertanyaanDesc: string;
   };
   footerMobile: {
     latihUlangCta: string;
@@ -89,14 +93,16 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       statusCukup: 'Cukup - Perlu Penajaman Bukti Nyata',
       statusPerluLatihan: 'Perlu Latihan - Struktur CAR Lemah',
       statusTidakLolos: 'Tidak Memenuhi Standar - Jawaban Tidak Berbobot',
+      statusBelumAdaJawaban: 'Belum Ada Jawaban - Sesi Berakhir Lebih Awal',
+      tagBelumDinilai: 'Belum cukup jawaban untuk peringkat kandidat',
       tagPersentil: (persen, bidang) => `Top ${persen}% Kandidat ${bidang}`,
       pilarMetrikJudul: '4 Pilar Evaluasi Kompetensi',
       pilarCar: 'Metode CAR & Struktur',
       pilarCarDesc: 'Kejelasan Context, Action, dan Result yang terukur',
       pilarKomunikasi: 'Artikulasi & Kejelasan',
-      pilarKomunikasiDesc: 'Pacing bicara, intonasi mantap, dan ketegasan respon',
-      pilarTeknis: 'Penguasaan Teknis Finansial',
-      pilarTeknisDesc: 'Kesesuaian standar PSAK/IFRS, audit trail, dan rekonsiliasi',
+      pilarKomunikasiDesc: 'Alur penyampaian lugas, struktur teratur, dan ketegasan respon',
+      pilarTeknis: 'Penguasaan Teknis & Bidang',
+      pilarTeknisDesc: 'Relevansi keahlian teknis, metodologi kerja, dan pemecahan masalah posisi target',
       pilarMediaPipe: 'Bahasa Tubuh & Postur MediaPipe',
       pilarMediaPipeDesc: 'Stabilitas kontak mata, posisi bahu tegak, dan kontrol gestur',
       pilarArtikulasiVokal: 'Artikulasi & Pacing Vokal',
@@ -133,6 +139,8 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       labelHasil: 'Hasil: Metrik terukur & akurasi',
       tutupSemua: 'Tutup Semua',
       bukaSemua: 'Buka Semua',
+      kosongPertanyaanJudul: 'Belum Ada Jawaban untuk Dievaluasi',
+      kosongPertanyaanDesc: 'Anda mengakhiri sesi sebelum menjawab pertanyaan Bina. Sesi kosong ini tidak disimpan ke Histori Simulasi. Mulai ulang sesi untuk mendapatkan penilaian menyeluruh.',
     },
     footerMobile: {
       latihUlangCta: 'Latih Ulang',
@@ -157,14 +165,16 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       statusCukup: 'Fair - Needs Concrete Proof',
       statusPerluLatihan: 'Needs Practice - Weak CAR Structure',
       statusTidakLolos: 'Below Standard - Insufficient Substance',
+      statusBelumAdaJawaban: 'No Answers Yet - Session Ended Early',
+      tagBelumDinilai: 'Not enough responses for candidate ranking',
       tagPersentil: (persen, bidang) => `Top ${persen}% ${bidang} Candidates`,
       pilarMetrikJudul: '4 Core Competency Pillars',
       pilarCar: 'CAR Method & Structure',
       pilarCarDesc: 'Clarity of Context, Action, and measurable Results',
       pilarKomunikasi: 'Articulation & Delivery',
-      pilarKomunikasiDesc: 'Speaking pacing, confident pitch, and structured tone',
+      pilarKomunikasiDesc: 'Clear delivery flow, organized structure, and confident tone',
       pilarTeknis: 'Technical Domain Mastery',
-      pilarTeknisDesc: 'Alignment with IFRS/GAAP standards, audit trail, and reconciliation',
+      pilarTeknisDesc: 'Relevance of technical expertise, methodology, and problem solving for the target role',
       pilarMediaPipe: 'MediaPipe Body Language & Posture',
       pilarMediaPipeDesc: 'Eye contact stability, shoulder alignment, and gesture control',
       pilarArtikulasiVokal: 'Vocal Articulation & Pacing',
@@ -201,6 +211,8 @@ export const kamusEvaluasi: Record<'id' | 'en', EvaluasiI18nDict> = {
       labelHasil: 'Result: Measurable impact',
       tutupSemua: 'Collapse All',
       bukaSemua: 'Expand All',
+      kosongPertanyaanJudul: 'No Responses Recorded for Evaluation',
+      kosongPertanyaanDesc: 'You ended the session before answering Bina. This empty session is not saved to your Simulation History. Start a new session to receive a full readiness evaluation.',
     },
     footerMobile: {
       latihUlangCta: 'Retrain Session',

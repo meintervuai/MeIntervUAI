@@ -12,6 +12,7 @@ from app.services.lowongan_scheduler_service import (
     ambil_status_sinkronisasi,
     sinkronkan_katalog_lowongan,
 )
+from app.services.job_detail_service import ambil_detail_lowongan_lengkap
 
 router = APIRouter(prefix="/api/lowongan", tags=["Lowongan Kerja"])
 
@@ -22,6 +23,40 @@ class PermintaanBookmark(BaseModel):
     pengguna_id: str
     lowongan_id: str
     lowongan_data: Optional[Dict[str, Any]] = None
+
+
+class PermintaanDetailLowongan(BaseModel):
+    url_asli: Optional[str] = ""
+    sumber: Optional[str] = ""
+    judul: Optional[str] = ""
+    perusahaan: Optional[str] = ""
+    lokasi: Optional[str] = ""
+    tipe_kerja: Optional[str] = ""
+    pendidikan_min: Optional[str] = ""
+    pengalaman_min_tahun: Optional[int] = 0
+    kata_kunci: Optional[List[str]] = None
+    bahasa: Optional[str] = "id"
+
+
+@router.post("/detail")
+async def ambil_detail_lowongan(payload: PermintaanDetailLowongan):
+    """
+    Mengambil deskripsi pekerjaan & kebutuhan/kualifikasi asli secara on-demand dari portal resmi
+    (ber-cache 6 jam + allowlist domain anti-SSRF + fallback metadata katalog dwibahasa).
+    """
+    return await asyncio.to_thread(
+        ambil_detail_lowongan_lengkap,
+        url_asli=payload.url_asli or "",
+        sumber=payload.sumber or "",
+        judul=payload.judul or "",
+        perusahaan=payload.perusahaan or "",
+        lokasi=payload.lokasi or "",
+        tipe_kerja=payload.tipe_kerja or "",
+        pendidikan_min=payload.pendidikan_min or "",
+        pengalaman_min_tahun=int(payload.pengalaman_min_tahun or 0),
+        kata_kunci=payload.kata_kunci or [],
+        bahasa=payload.bahasa or "id",
+    )
 
 @router.get("/cari")
 async def cari_lowongan(

@@ -2,6 +2,7 @@
 // Mematuhi antislop-copywriting & antislop-human: Tanpa ikon/badge AI slop, dilengkapi ilustrasi SVG resmi dan animasi transisi halus.
 import React, { useState } from 'react';
 import { DialogModal } from '../../components/ui/DialogModal';
+import { GambarSkeleton } from '../../components/ui/GambarSkeleton';
 import { Tombol } from '../../components/ui/Tombol';
 import { api } from '../../services/api';
 import { useBahasa } from '../../i18n';
@@ -90,11 +91,13 @@ export const DataAwal: React.FC<PropertiDataAwal> = ({
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center pt-1 animate-in fade-in zoom-in-95 duration-300">
         {/* Kolom Visual Kiri: Ilustrasi Karir & Konteks Humanis */}
         <div className="md:col-span-5 flex flex-col items-center justify-center p-4 bg-orange-50/60 rounded-2xl border border-orange-200/80 text-center space-y-3">
-          <div className="w-full max-w-[180px] py-2">
-            <img
+          <div className="w-full max-w-[180px] aspect-[4/3] py-2">
+            <GambarSkeleton
               src="/illustrations/career-development.svg"
               alt="Pengembangan Karir"
-              className="w-full h-auto object-contain filter drop-shadow-sm transition-transform duration-500 hover:scale-105"
+              wrapperClassName="w-full h-full rounded-xl"
+              skeletonClassName="rounded-xl"
+              className="w-full h-full object-contain filter drop-shadow-sm transition-transform duration-500 hover:scale-105"
             />
           </div>
           <div className="space-y-1">

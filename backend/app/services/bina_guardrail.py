@@ -56,7 +56,7 @@ _ALASAN_PER_MODE: Dict[str, Dict[str, str]] = {
 
 
 def deteksi_pertanyaan_klarifikasi_kandidat(teks: str) -> bool:
-    """Mendeteksi apakah kandidat sedang bertanya balik / meminta klarifikasi konsep."""
+    """Mendeteksi apakah kandidat sedang bertanya balik / meminta klarifikasi konsep (ID / EN)."""
     t = (teks or "").strip().lower()
     pola_tanya = [
         r"boleh(\s+saya)?\s+tanya", r"bisa(\s+tolong)?\s+dijelaskan",
@@ -69,12 +69,16 @@ def deteksi_pertanyaan_klarifikasi_kandidat(teks: str) -> bool:
         r"(ulang|ulangi|diulang|tulang)(\s+\w+){0,3}\s*pertanyaan",
         r"pertanyaan(nya| anda)?(\s+tadi|\s+itu)?\s+apa",
         r"minta\s+(kembali\s+)?pertanyaan", r"bisa\s+diulangi",
+        r"(could|can)\s+you\s+(please\s+)?(clarify|explain|repeat|rephrase)",
+        r"what\s+do\s+you\s+mean", r"what\s+does\s+.+\s+mean",
+        r"(didn't|did\s+not|don't|do\s+not)\s+(understand|catch|hear)",
+        r"say\s+that\s+again", r"come\s+again\??$", r"^pardon\??$",
     ]
     return any(re.search(p, t) for p in pola_tanya)
 
 
 def deteksi_minta_ulang_atau_bingung(teks: str) -> bool:
-    """Mendeteksi secara spesifik apakah kandidat meminta mengulang pertanyaan."""
+    """Mendeteksi secara spesifik apakah kandidat meminta mengulang pertanyaan (ID / EN)."""
     t = (teks or "").strip().lower()
     pola_ulang_bingung = [
         r"(ulang|ulangi|diulang|tulang)(\s+\w+){0,3}\s*pertanyaan",
@@ -83,17 +87,23 @@ def deteksi_minta_ulang_atau_bingung(teks: str) -> bool:
         r"kurang\s+jelas", r"belum\s+jelas", r"masih\s+bingung",
         r"(kurang|belum|tidak|gak)\s+paham",
         r"jelaskan\s+(kembali\s+)?pertanyaan",
+        r"(could|can)\s+you\s+(please\s+)?(repeat|rephrase)(\s+the\s+question|\s+that)?",
+        r"(repeat|rephrase)\s+(the\s+)?question",
+        r"(didn't|did\s+not)\s+(catch|hear|get)\s+(the\s+question|that)",
+        r"say\s+that\s+again", r"i('m|\s+am)\s+confused", r"^pardon\??$",
     ]
     return any(re.search(p, t) for p in pola_ulang_bingung)
 
 
 def hitung_oot_beruntun(riwayat_chat: List[Dict[str, Any]]) -> int:
-    """Menghitung berapa kali berturut-turut Bina menegur karena belum menjawab."""
+    """Menghitung berapa kali berturut-turut Bina menegur karena belum menjawab (ID / EN)."""
     frasa_oot = [
         "belum menjawab pertanyaan", "belum menyentuh substansi",
         "tidak menjawab pertanyaan", "simulasi wawancara profesional",
         "peringatan pertama", "peringatan kedua", "peringatan ketiga",
         "merusak kredibilitas", "tidak saya nilai",
+        "does not directly address", "does not answer my question",
+        "cannot evaluate it yet", "cannot score it", "final warning",
     ]
     hitungan = 0
     for msg in reversed(riwayat_chat or []):
@@ -106,6 +116,23 @@ def hitung_oot_beruntun(riwayat_chat: List[Dict[str, Any]]) -> int:
     return hitungan
 
 
+def apakah_pesan_meta_audio_bina(teks: str) -> bool:
+    """Mendeteksi pesan teknis Bina (minta ulang suara / cek mic) agar tidak menimpa pertanyaan inti."""
+    low = (teks or "").strip().lower()
+    if not low:
+        return False
+    frasa_audio_meta = (
+        "suara anda tadi belum tertangkap",
+        "suara anda belum terdengar jelas",
+        "suara anda sudah terdengar jelas",
+        "bisa tolong ulangi jawaban anda",
+        "your audio didn't come through",
+        "your audio comes through clearly",
+        "could you please repeat your answer",
+    )
+    return any(f in low for f in frasa_audio_meta)
+
+
 def cari_pertanyaan_wawancara_terakhir(riwayat_chat: List[Dict[str, Any]]) -> str:
     """Mencari pertanyaan wawancara substantif terakhir dari Bina."""
     frasa_meta = [
@@ -114,6 +141,7 @@ def cari_pertanyaan_wawancara_terakhir(riwayat_chat: List[Dict[str, Any]]) -> st
         "mengulangi pertanyaan saya", "belum menyentuh substansi pertanyaan",
         "merusak kredibilitas", "peringatan pertama", "peringatan kedua",
         "peringatan ketiga", "penilaian akhir", "tidak saya nilai",
+        "does not directly address", "cannot evaluate it yet", "final warning",
     ]
     for msg in reversed(riwayat_chat or []):
         if msg.get("pengirim") in ["pewawancara", "assistant"]:
@@ -121,28 +149,45 @@ def cari_pertanyaan_wawancara_terakhir(riwayat_chat: List[Dict[str, Any]]) -> st
             if not teks:
                 continue
             low = teks.lower()
-            if any(fm in low for fm in frasa_meta):
+            if apakah_pesan_meta_audio_bina(teks) or any(fm in low for fm in frasa_meta):
                 continue
             return teks
     return "Boleh ceritakan pengalaman kerja paling relevan dan motivasi Anda melamar posisi ini?"
 
 
 def analisis_sinyal_jawaban(jawaban_kandidat: str) -> Optional[str]:
-    """Shadow Signal Detector (0ms, 0 token tambahan) untuk branching taktis HR."""
+    """Shadow Signal Detector (0ms, 0 token tambahan) untuk branching taktis HR (ID / EN)."""
     j = (jawaban_kandidat or "").strip().lower()
     if not j:
         return None
-    if any(k in j for k in ["bukan ranah saya", "bukan di lana saya", "bukan bidang saya", "no comment"]):
+    if any(k in j for k in [
+        "bukan ranah saya", "bukan di lana saya", "bukan bidang saya", "no comment",
+        "not my job", "not my responsibility", "outside my scope",
+    ]):
         return "ELAK_RANAH"
-    if any(k in j for k in ["salah tim", "tim lain lambat", "rekan kerja", "atasan lama", "gara-gara tim", "bos saya dulu"]):
+    if any(k in j for k in [
+        "salah tim", "tim lain lambat", "rekan kerja", "atasan lama", "gara-gara tim", "bos saya dulu",
+        "my team's fault", "teammates were slow", "blamed my", "my old boss",
+    ]):
         return "BLAMING"
-    if any(k in j for k in ["bos toxic", "atasan toxic", "gaji kecil banget", "kantor lama jelek", "perusahaan lama buruk"]):
+    if any(k in j for k in [
+        "bos toxic", "atasan toxic", "gaji kecil banget", "kantor lama jelek", "perusahaan lama buruk",
+        "toxic boss", "toxic manager", "terrible company", "horrible workplace",
+    ]):
         return "RESIGN_EMOSI"
-    if any(k in j for k in ["perfeksionis", "tidak pernah gagal", "gak pernah gagal", "terlalu pekerja keras"]):
+    if any(k in j for k in [
+        "perfeksionis", "tidak pernah gagal", "gak pernah gagal", "terlalu pekerja keras",
+        "perfectionist", "never failed", "i work too hard", "too hardworking",
+    ]):
         return "KLISE_TEMPLATE"
-    if len(re.findall(r"\bkami\b", j)) >= 2 and len(re.findall(r"\bsaya\b", j)) == 0:
+    if (len(re.findall(r"\bkami\b", j)) >= 2 and len(re.findall(r"\bsaya\b", j)) == 0) or (
+        len(re.findall(r"\bwe\b", j)) >= 2 and len(re.findall(r"\bi\b", j)) == 0
+    ):
         return "DOMINAN_KAMI"
-    if any(k in j for k in ["gak tau", "tidak tahu", "bingung mau jawab", "au ah", "kurang tahu sih"]) and len(j.split()) <= 16:
+    if any(k in j for k in [
+        "gak tau", "tidak tahu", "bingung mau jawab", "au ah", "kurang tahu sih",
+        "i don't know", "not sure how to answer", "no idea",
+    ]) and len(j.split()) <= 16:
         return "PASIF_BUNTU"
     return None
 
@@ -350,12 +395,14 @@ def deteksi_jawaban_ngasal(
 
 
 def hitung_eskalasi_ngasal(riwayat_chat: List[Dict[str, Any]]) -> int:
-    """Menghitung berapa kali Bina sudah menegur keras di riwayat sesi ini."""
+    """Menghitung berapa kali Bina sudah menegur keras di riwayat sesi ini (ID / EN)."""
     penanda_marah = [
         "merusak kredibilitas", "peringatan pertama", "peringatan kedua",
         "peringatan ketiga", "penilaian akhir", "bendera merah",
         "tidak akan saya nilai", "tidak akan menilai jawaban", "tidak dapat saya nilai",
         "belum menjawab pertanyaan", "belum menyentuh substansi",
+        "final warning", "cannot evaluate it yet", "cannot score it",
+        "does not directly address", "does not answer my question",
     ]
     hitungan = 0
     for msg in (riwayat_chat or []):
@@ -448,6 +495,9 @@ def heuristik_relevansi_lokal(jawaban: str, pertanyaan_terakhir: str, target_rol
         "saya", "pernah", "bekerja", "proyek", "pengalaman", "bertanggung",
         "mengelola", "mengembangkan", "menganalisis", "memimpin", "membuat",
         "hasilnya", "meningkat", "perusahaan", "kantor", "magang", "kuliah",
+        "built", "developed", "designed", "managed", "led", "project", "intern",
+        "experience", "reduced", "improved", "team", "worked", "implemented",
+        "optimized", "created", "handled", "company", "role", "dashboard", "api",
     ]
     ada_penanda = any(p in j for p in penanda_pengalaman)
     if len(kata) >= 8:

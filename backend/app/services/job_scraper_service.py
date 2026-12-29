@@ -69,7 +69,7 @@ def fetch_linkedin_live(keyword="accounting", location="Indonesia", limit=12) ->
                 "tipe_kerja": "Hybrid" if "hybrid" in title.lower() else "Remote" if "remote" in title.lower() else "Onsite",
                 "sumber": "LinkedIn",
                 "logo_perusahaan": logo,
-                "gaji_tampil": "Kompetitif (Sesuai Kualifikasi)",
+                "gaji_tampil": "",
                 "url_asli": link,
                 "kategori": "General",
                 "kata_kunci": [k.lower() for k in kw_clean.split()] + ["linkedin", "verified", "live"],
@@ -105,10 +105,10 @@ def fetch_kalibrr_live(keyword="accounting", location="Indonesia", limit=8) -> L
             slug = item.get('slug') or "job"
             job_url = f"https://www.kalibrr.com/c/{comp_code}/jobs/{item.get('id')}/{slug}"
             
-            # Gaji
+            # Gaji (hanya diisi jika portal menyertakan nominal asli)
             base_sal = item.get('base_salary')
             max_sal = item.get('maximum_salary')
-            gaji_str = "Kompetitif (Kalibrr)"
+            gaji_str = ""
             if base_sal and max_sal:
                 gaji_str = f"Rp {int(base_sal):,} - Rp {int(max_sal):,} / bln".replace(',', '.')
             elif base_sal:
@@ -179,10 +179,10 @@ def fetch_indeed_live(keyword="accounting", location="Indonesia", limit=6) -> Li
                 loc = str(row.get('location') or loc_clean)
                 job_url = str(row.get('job_url') or f"https://id.indeed.com/jobs?q={urllib.parse.quote(kw_clean)}")
                 
-                # Cek gaji aman dari NaN
+                # Cek gaji aman dari NaN (kosong jika tidak dicantumkan)
                 min_amt = row.get('min_amount')
                 max_amt = row.get('max_amount')
-                gaji_str = "Kompetitif (Indeed)"
+                gaji_str = ""
                 try:
                     if min_amt is not None and not (isinstance(min_amt, float) and math.isnan(min_amt)):
                         if max_amt is not None and not (isinstance(max_amt, float) and math.isnan(max_amt)):
@@ -190,7 +190,7 @@ def fetch_indeed_live(keyword="accounting", location="Indonesia", limit=6) -> Li
                         else:
                             gaji_str = f"Mulai Rp {int(min_amt):,} / bln".replace(',', '.')
                 except Exception:
-                    gaji_str = "Kompetitif (Indeed)"
+                    gaji_str = ""
 
                 results.append({
                     "id": f"live_id_{i+1}_{int(time.time())}",
@@ -244,7 +244,7 @@ def _fetch_jobspy_portal(site_key: str, sumber_label: str, id_prefix: str, keywo
                 min_amt = row.get('min_amount')
                 max_amt = row.get('max_amount')
                 currency = str(row.get('currency') or "IDR")
-                gaji_str = f"Kompetitif ({sumber_label})"
+                gaji_str = ""
                 try:
                     if min_amt and str(min_amt) != 'nan':
                         if max_amt and str(max_amt) != 'nan':
@@ -252,7 +252,7 @@ def _fetch_jobspy_portal(site_key: str, sumber_label: str, id_prefix: str, keywo
                         else:
                             gaji_str = f"Mulai {currency} {int(float(min_amt)):,}"
                 except Exception:
-                    gaji_str = f"Kompetitif ({sumber_label})"
+                    gaji_str = ""
 
                 is_remote = bool(row.get('is_remote')) if str(row.get('is_remote')) != 'nan' else False
                 results.append({
@@ -307,7 +307,7 @@ def fetch_remotive_live(keyword="developer", limit=6) -> List[Dict[str, Any]]:
                 "tipe_kerja": "Remote",
                 "sumber": "Remotive",
                 "logo_perusahaan": item.get("company_logo") or "",
-                "gaji_tampil": item.get("salary") or "Kompetitif (Remote Global)",
+                "gaji_tampil": (item.get("salary") or "").strip(),
                 "url_asli": job_url,
                 "kategori": item.get("category") or "Remote",
                 "kata_kunci": [k.lower() for k in kw_clean.split()] + ["remotive", "remote", "live"],
@@ -352,7 +352,7 @@ def fetch_remoteok_live(keyword="developer", limit=6) -> List[Dict[str, Any]]:
                 "tipe_kerja": "Remote",
                 "sumber": "RemoteOK",
                 "logo_perusahaan": item.get("company_logo") or item.get("logo") or "",
-                "gaji_tampil": "Kompetitif (USD / Remote)",
+                "gaji_tampil": "",
                 "url_asli": job_url,
                 "kategori": "Remote Tech",
                 "kata_kunci": tags[:3] + ["remoteok", "remote"],
@@ -391,7 +391,7 @@ def fetch_himalayas_live(keyword="developer", limit=6) -> List[Dict[str, Any]]:
                 "tipe_kerja": "Remote",
                 "sumber": "Himalayas",
                 "logo_perusahaan": item.get("companyLogo") or "",
-                "gaji_tampil": "Kompetitif (Remote Global)",
+                "gaji_tampil": "",
                 "url_asli": job_url,
                 "kategori": "Remote",
                 "kata_kunci": [k.lower() for k in kw_clean.split()] + ["himalayas", "remote"],
@@ -429,7 +429,7 @@ def fetch_arbeitnow_live(keyword="developer", limit=6) -> List[Dict[str, Any]]:
                 "tipe_kerja": "Remote" if is_remote else "Onsite",
                 "sumber": "Arbeitnow",
                 "logo_perusahaan": "",
-                "gaji_tampil": "Kompetitif (Global ATS)",
+                "gaji_tampil": "",
                 "url_asli": job_url,
                 "kategori": "General",
                 "kata_kunci": [str(t).lower() for t in (item.get("tags") or [])[:3]] + ["arbeitnow", "live"],

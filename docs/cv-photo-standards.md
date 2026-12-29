@@ -49,3 +49,5 @@ Berdasarkan audit terhadap kode antarmuka dan pratinjau lembar kertas di MeInter
    - Gambar tidak mengganggu struktur teks vertikal (single-column text flow) sehingga saat diekspor ke PDF teksnya tetap terindeks secara selektif oleh parser ATS.
 4. **Fleksibilitas Pengguna Terarah**:
    - Pengguna tetap memegang kendali untuk mengunggah, mengganti, atau menghapus foto, sementara kepatuhan letak/posisi dijamin 100% oleh sistem agar dokumen tidak melanggar standar rekrutmen institusional.
+5. **Preservasi Proporsi Saat Ekspor PDF (`object-fit: cover` Native Chromium)**:
+   - Sebelum dikirim ke endpoint cetak PDF Headless Chrome (`POST /api/cv/ekspor-pdf`), `eksporPdfCV.ts` mengubah sumber gambar pasfoto menjadi data URL mandiri tanpa mengubah rasio asli sehingga mesin Chromium merender CSS `object-fit: cover` secara native 100% identik dengan pratinjau layar.

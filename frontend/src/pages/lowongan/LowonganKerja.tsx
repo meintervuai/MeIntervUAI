@@ -3,11 +3,14 @@
 // Multi-Device Responsive (320px - 1920px+), Skeleton Loading (FE-07 / UX-17), NotifikasiToast (FE-02 / UX-16), Anti-Slop (No pulsing dots, no em-dash).
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { GambarSkeleton } from '../../components/ui/GambarSkeleton';
+import { ModalDetailLowongan, formatGajiDwibahasa, formatTanggalLowonganDwibahasa } from './komponen/ModalDetailLowongan';
+import { KUNCI_KONTEKS_LOWONGAN_SIMULASI } from '../simulasi/komponen/types';
 import { 
   Search, 
   MapPin, 
   Briefcase, 
-  ExternalLink, 
   Bookmark, 
   BookmarkCheck, 
   FileText, 
@@ -46,7 +49,10 @@ export interface LowonganItem {
 }
 
 export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
-  const { t } = useBahasa();
+  const { t, bahasa } = useBahasa();
+  const isEn = bahasa === 'en';
+  const navigate = useNavigate();
+  const [lokerTerpilih, setLokerTerpilih] = useState<LowonganItem | null>(null);
   const PENGGUNA_ID = pengguna?.pengguna_id || 'guest';
   const CACHE_KEY = `intervu_lowongan_cache_${PENGGUNA_ID}`;
   const BOOKMARK_KEY = `intervu_lowongan_bookmarks_${PENGGUNA_ID}`;
@@ -198,29 +204,8 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
     return daftarTampil.slice(indeksAwal, indeksAwal + itemPerHalaman);
   }, [daftarTampil, indeksAwal, itemPerHalaman]);
 
-  // Warna Teks Portal Sumber (Indonesia & Global Terpercaya)
-  const dapatkanWarnaSumber = (sumber: string) => {
-    switch (sumber) {
-      case 'LinkedIn':
-        return 'text-sky-700';
-      case 'Indeed':
-        return 'text-indigo-700';
-      case 'Kalibrr':
-        return 'text-emerald-700';
-      case 'Glassdoor':
-        return 'text-teal-700';
-      case 'Remotive':
-      case 'RemoteOK':
-      case 'Himalayas':
-      case 'Arbeitnow':
-        return 'text-orange-700';
-      default:
-        return 'text-stone-700';
-    }
-  };
-
   return (
-    <div className="mx-auto font-sans safe-padding-x max-w-[1440px] px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-6 pb-28 md:pb-10">
+    <div className="mx-auto font-sans safe-padding-x max-w-[1440px] w-full px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-6 pb-28 md:pb-10">
       {/* Notifikasi Toast Mengambang Standar (FE-02 / UX-16) */}
       {notif && (
         <NotifikasiToast
@@ -242,7 +227,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                 value={kataKunci}
                 onChange={(e) => setKataKunci(e.target.value)}
                 placeholder={t.lowongan.pencarianPlaceholder}
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-300 text-xs sm:text-sm text-stone-900 bg-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] transition-all"
+                className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-stone-300 text-base sm:text-[15px] text-stone-900 bg-white placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-orange-600 min-h-[44px] transition-all"
               />
               {kataKunci && (
                 <button
@@ -275,8 +260,8 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
               </button>
 
               {menuTipeTerbuka && (
-                <div className="absolute right-0 mt-2 w-44 rounded-xl bg-white border border-stone-200 shadow-lg py-1.5 z-30">
-                  <div className="px-3 py-1 text-[11px] font-bold text-stone-400 uppercase tracking-wider">
+                <div className="absolute right-0 mt-2 w-48 rounded-xl bg-white border border-stone-200 shadow-lg py-1.5 z-30">
+                  <div className="px-3 py-1 text-xs font-bold text-stone-400 uppercase tracking-wider">
                     {t.lowongan.filterTipeKerja}
                   </div>
                   {[
@@ -294,7 +279,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                           setFilterTipeKerja(tipe.id);
                           setMenuTipeTerbuka(false);
                         }}
-                        className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between hover:bg-stone-50 transition-colors cursor-pointer ${
+                        className={`w-full px-3 py-2 text-left text-sm flex items-center justify-between hover:bg-stone-50 transition-colors cursor-pointer ${
                           aktif ? 'text-orange-700 font-bold' : 'text-stone-700 font-medium'
                         }`}
                       >
@@ -347,7 +332,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                   key={portal.id}
                   type="button"
                   onClick={() => setFilterSumber(portal.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors min-h-[36px] shrink-0 cursor-pointer ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors min-h-[38px] shrink-0 cursor-pointer ${
                     aktif
                       ? 'bg-stone-900 text-white border-stone-900'
                       : 'bg-white text-stone-700 border-stone-300 hover:border-stone-400'
@@ -404,7 +389,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                 setFilterTipeKerja('semua');
                 setHanyaBookmark(false);
               }}
-              className="px-5 py-2.5 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-xs font-bold transition-all min-h-[44px] cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 text-sm font-bold transition-all min-h-[44px] cursor-pointer"
             >
               Reset Filter Pencarian
             </button>
@@ -416,82 +401,90 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 animate-fadeIn">
             {daftarTampilHalaman.map((loker) => {
               const isBookmarked = bookmarkIds.includes(loker.id);
+              const gajiTampil = formatGajiDwibahasa(loker.gaji_tampil, isEn);
               return (
                 <div
                   key={loker.id}
-                  className="p-4 rounded-2xl bg-white border border-stone-200/90 hover:border-orange-400/80 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between h-full group"
+                  onClick={() => setLokerTerpilih(loker)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setLokerTerpilih(loker);
+                    }
+                  }}
+                  className="p-4 rounded-2xl bg-white border border-[#E5DDD5] hover:border-orange-700/60 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between h-full group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
                 >
                   {/* Bagian Atas: Badges, Logo, Judul & Perusahaan */}
-                  <div className="space-y-2.5">
-                    {/* Top Bar Card: Badge Sumber, Tipe Kerja & Tombol Bookmark */}
+                  <div className="space-y-3">
+                    {/* Top Bar Card: Sumber, Tipe Kerja & Tombol Bookmark */}
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`text-[10px] font-bold uppercase tracking-wider ${dapatkanWarnaSumber(loker.sumber)}`}>
+                        <span className="text-xs font-bold uppercase tracking-wider text-stone-700">
                           {loker.sumber}
                         </span>
-                        <span className="text-stone-300 text-[10px]" aria-hidden="true">•</span>
-                        <span className="text-[10px] font-semibold text-stone-600">
+                        <span className="text-stone-300 text-xs" aria-hidden="true">·</span>
+                        <span className="text-xs font-semibold text-stone-500">
                           {loker.tipe_kerja}
                         </span>
                         {cvJobIds.has(loker.id) && (
                           <span
-                            title="Sesuai CV Anda"
-                            className="inline-flex items-center gap-0.5 text-[10px] font-bold text-orange-700 ml-1"
+                            title={isEn ? 'Matches your CV' : 'Sesuai CV Anda'}
+                            className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-700 ml-1"
                           >
-                            <FileText className="w-3 h-3 shrink-0" />
+                            <FileText className="w-3.5 h-3.5 shrink-0" />
                             <span>CV</span>
                           </span>
                         )}
                         {simJobIds.has(loker.id) && (
                           <span
-                            title="Sesuai Hasil Simulasi"
-                            className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 ml-1"
+                            title={isEn ? 'Matches your simulation' : 'Sesuai Hasil Simulasi'}
+                            className="inline-flex items-center gap-0.5 text-xs font-bold text-orange-700 ml-1"
                           >
-                            <TrendingUp className="w-3 h-3 shrink-0" />
-                            <span>Simulasi</span>
+                            <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                            <span>{isEn ? 'Sim' : 'Simulasi'}</span>
                           </span>
                         )}
                       </div>
 
                       <button
                         type="button"
-                        onClick={() => tanganiToggleBookmark(loker)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          tanganiToggleBookmark(loker);
+                        }}
                         className={`p-1.5 rounded-lg border transition-all cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center shrink-0 ${
                           isBookmarked
-                            ? 'bg-white border-amber-400 text-amber-700'
+                            ? 'bg-white border-orange-700 text-orange-700'
                             : 'bg-white hover:bg-stone-50 border-stone-200/80 text-stone-400 hover:text-stone-700'
                         }`}
-                        title={isBookmarked ? 'Hapus bookmark' : 'Simpan lowongan'}
+                        title={isBookmarked ? (isEn ? 'Remove bookmark' : 'Hapus bookmark') : (isEn ? 'Save job' : 'Simpan lowongan')}
                       >
                         {isBookmarked ? (
-                          <BookmarkCheck className="w-3.5 h-3.5 fill-amber-600 text-amber-700" />
+                          <BookmarkCheck className="w-3.5 h-3.5 text-orange-700" />
                         ) : (
                           <Bookmark className="w-3.5 h-3.5" />
                         )}
                       </button>
                     </div>
 
-                    {/* Header Job: Logo + Judul */}
+                    {/* Header Job: Logo + Judul Utuh (Bebas Elipsis ...) */}
                     <div className="flex items-start gap-2.5 pt-0.5">
                       {loker.logo_perusahaan ? (
-                        <img
+                        <GambarSkeleton
                           src={loker.logo_perusahaan}
                           alt={loker.perusahaan}
                           referrerPolicy="no-referrer"
-                          className="w-10 h-10 rounded-xl object-cover border border-stone-200 shrink-0 bg-white"
                           loading="lazy"
-                          onError={(e) => {
-                            // Fallback jika CDN gambar memblokir hotlink
-                            const target = e.currentTarget;
-                            target.style.display = 'none';
-                            const parent = target.parentElement;
-                            if (parent && !parent.querySelector('.fallback-building-icon')) {
-                              const fallback = document.createElement('div');
-                              fallback.className = 'w-10 h-10 rounded-xl bg-white border border-stone-200 text-stone-600 flex items-center justify-center shrink-0 fallback-building-icon';
-                              fallback.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>`;
-                              parent.insertBefore(fallback, target);
-                            }
-                          }}
+                          wrapperClassName="w-10 h-10 rounded-xl border border-stone-200 shrink-0 bg-white"
+                          skeletonClassName="rounded-xl"
+                          className="w-full h-full object-cover"
+                          fallback={
+                            <div className="w-10 h-10 rounded-xl bg-white border border-stone-200 text-stone-600 flex items-center justify-center shrink-0">
+                              <Building2 className="w-5 h-5" />
+                            </div>
+                          }
                         />
                       ) : (
                         <div className="w-10 h-10 rounded-xl bg-white border border-stone-200 text-stone-600 flex items-center justify-center shrink-0">
@@ -500,50 +493,45 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                       )}
 
                       <div className="min-w-0 flex-1">
-                        <h3 className="text-xs sm:text-sm font-bold text-stone-900 tracking-tight leading-snug line-clamp-2 group-hover:text-orange-700 transition-colors" title={loker.judul}>
+                        <h3 className="text-sm sm:text-[15px] font-bold text-stone-900 tracking-tight leading-snug group-hover:text-orange-700 transition-colors break-words">
                           {loker.judul}
                         </h3>
-                        <p className="text-[11px] font-semibold text-stone-600 truncate mt-0.5" title={loker.perusahaan}>
+                        <p className="text-xs sm:text-sm font-semibold text-stone-600 mt-0.5 break-words">
                           {loker.perusahaan}
                         </p>
                       </div>
                     </div>
 
-                    {/* Metadata Lokasi & Gaji Bento */}
-                    <div className="space-y-1 pt-1 border-t border-stone-100 text-[11px]">
-                      <div className="flex items-center gap-1 text-stone-500 truncate" title={loker.lokasi}>
-                        <MapPin className="w-3 h-3 text-stone-400 shrink-0" />
-                        <span className="truncate">{loker.lokasi}</span>
+                    {/* Metadata Lokasi & Gaji (Utuh tanpa elipsis, dwibahasa) */}
+                    <div className="space-y-1.5 pt-2 border-t border-stone-100 text-xs sm:text-sm">
+                      <div className="flex items-start gap-1.5 text-stone-500">
+                        <MapPin className="w-3.5 h-3.5 text-stone-400 shrink-0 mt-0.5" />
+                        <span className="leading-snug">{loker.lokasi}</span>
                       </div>
 
-                      {loker.gaji_tampil && (
-                        <p className="font-extrabold text-emerald-700 truncate text-[11px]">
-                          {loker.gaji_tampil}
+                      {gajiTampil && (
+                        <p className="font-bold text-stone-800 leading-snug">
+                          {gajiTampil}
                         </p>
                       )}
                     </div>
 
-                    {/* Deskripsi Singkat 2 Baris */}
-                    <p className="text-[11px] text-stone-600 leading-relaxed line-clamp-2 pt-0.5" title={loker.deskripsi_singkat}>
-                      {loker.deskripsi_singkat}
-                    </p>
-
                     {/* Skor Kecocokan AI jika ada */}
                     {loker.skor_kecocokan && (
-                      <div className="flex items-center gap-1.5 py-1 text-[11px] text-orange-700 font-semibold">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-                        <span className="truncate">
-                          Match {loker.skor_kecocokan}%: {loker.alasan_rekomendasi}
+                      <div className="flex items-start gap-1.5 text-xs text-orange-700 font-semibold leading-snug">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-orange-700 shrink-0 mt-0.5" />
+                        <span>
+                          {isEn ? 'Match' : 'Cocok'} {loker.skor_kecocokan}%: {loker.alasan_rekomendasi}
                         </span>
                       </div>
                     )}
 
                     {/* Tag Keahlian Ringkas */}
-                    <div className="flex items-center gap-2 flex-wrap pt-0.5">
+                    <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap pt-0.5">
                       {loker.kata_kunci.slice(0, 3).map((tag, idx) => (
                         <span
                           key={idx}
-                          className="text-[10px] font-medium text-stone-500 truncate max-w-[120px]"
+                          className="text-xs font-medium text-stone-500"
                         >
                           #{tag}
                         </span>
@@ -551,29 +539,50 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                     </div>
                   </div>
 
-                  {/* Bagian Bawah Card: Waktu Tayang & Tombol Akses Sumber Portal */}
-                  <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-2 mt-3">
-                    <span className="text-[10px] text-stone-400">
-                      {loker.tanggal_tayang}
+                  {/* Bagian Bawah Card: Waktu Tayang & Tombol Lihat Detail */}
+                  <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-2 mt-4">
+                    <span className="text-xs text-stone-400">
+                      {formatTanggalLowonganDwibahasa(loker.tanggal_tayang, isEn)}
                     </span>
 
-                    <a
-                      href={loker.url_asli}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white font-extrabold text-[11px] transition-all min-h-[38px] shadow-2xs hover:shadow-xs cursor-pointer shrink-0"
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setLokerTerpilih(loker);
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-orange-700 hover:bg-orange-800 text-white font-bold text-xs sm:text-sm transition-all min-h-[38px] shadow-2xs cursor-pointer shrink-0"
                     >
-                      <span>{t.lowongan.lihatDiSumber}</span>
-                      <ExternalLink className="w-3 h-3" />
-                    </a>
+                      <span>{t.lowongan.lihatDetail}</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               );
             })}
           </div>
 
+          {/* Modal / Bottom Sheet Detail Lowongan (Opsi B) */}
+          <ModalDetailLowongan
+            loker={lokerTerpilih}
+            isBookmarked={Boolean(lokerTerpilih && bookmarkIds.includes(lokerTerpilih.id))}
+            cocokCv={Boolean(lokerTerpilih && cvJobIds.has(lokerTerpilih.id))}
+            cocokSimulasi={Boolean(lokerTerpilih && simJobIds.has(lokerTerpilih.id))}
+            onTutup={() => setLokerTerpilih(null)}
+            onToggleBookmark={tanganiToggleBookmark}
+            onLatihWawancara={(konteks) => {
+              try {
+                sessionStorage.setItem(KUNCI_KONTEKS_LOWONGAN_SIMULASI, JSON.stringify(konteks));
+              } catch {
+                // Abaikan bila storage terbatas
+              }
+              setLokerTerpilih(null);
+              navigate(`/simulasi?role=${encodeURIComponent(konteks.judul)}&dari_lowongan=1`);
+            }}
+          />
+
           {/* Bar Kontrol Pagination & Pilihan Jumlah Tampil (25, 50, 100) */}
-          <div className="pt-4 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="pt-4 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm">
             <div className="flex items-center flex-wrap justify-center sm:justify-start gap-3 order-2 sm:order-1">
               <p className="text-stone-500 font-medium">
                 {t.lowongan.menampilkanHalaman
@@ -591,7 +600,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                     key={jumlah}
                     type="button"
                     onClick={() => setItemPerHalaman(jumlah)}
-                    className={`px-2.5 py-1 rounded-lg border text-xs font-bold transition-colors min-h-[32px] cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg border text-xs sm:text-sm font-bold transition-colors min-h-[34px] cursor-pointer ${
                       itemPerHalaman === jumlah
                         ? 'bg-stone-900 text-white border-stone-900'
                         : 'bg-white text-stone-600 border-stone-200 hover:border-stone-400'
@@ -651,7 +660,7 @@ export const LowonganKerja: React.FC<{ pengguna: any }> = ({ pengguna }) => {
                           setHalamanAktif(nomor);
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
-                        className={`w-9 h-9 rounded-xl font-extrabold text-xs transition-all flex items-center justify-center border cursor-pointer ${
+                        className={`w-9 h-9 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center border cursor-pointer ${
                           isAktif
                             ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
                             : 'bg-white text-stone-600 hover:text-orange-700 hover:border-orange-300 border-stone-200 shadow-2xs'

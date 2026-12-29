@@ -8,6 +8,8 @@ import React from 'react';
 import { Target, MessageSquare, Briefcase, Eye, ShieldCheck, Quote, Volume2 } from 'lucide-react';
 import { ScoreRingGauge } from './ScoreRingGauge';
 import { EvaluasiI18nDict } from './evaluasiI18n';
+import { GambarSkeleton } from '../../../../components/ui/GambarSkeleton';
+import { AVATAR_BINA_SVG } from '../../../../assets/ilustrasi';
 
 interface BentoSummaryGridProps {
   skorKeseluruhan: number;
@@ -118,11 +120,11 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-stone-100 mb-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#EA580C] shrink-0" />
-            <h3 className="text-xs sm:text-sm font-bold text-stone-900 tracking-tight">
+            <h3 className="text-sm sm:text-base font-bold text-stone-900 tracking-tight">
               {dict.bento.pilarMetrikJudul}
             </h3>
           </div>
-          <span className="text-[11px] font-semibold text-stone-600">
+          <span className="text-xs font-semibold text-stone-600">
             {dict.bento.standarBadge}
           </span>
         </div>
@@ -133,7 +135,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
             const tampilkanSkor = pilar.id !== 'mediapipe' || bahasaTubuhTerukur;
             return (
               <div key={pilar.id} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-xs sm:text-sm">
                   <div className="flex items-center gap-1.5 font-bold text-stone-800">
                     <Icon className="w-3.5 h-3.5 text-stone-500 shrink-0" />
                     <span>{pilar.nama}</span>
@@ -151,7 +153,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
                   />
                 </div>
 
-                <p className="text-[10.5px] text-stone-600 leading-tight">
+                <p className="text-xs text-stone-600 leading-snug">
                   {pilar.desc}
                 </p>
               </div>
@@ -159,7 +161,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
           })}
         </div>
 
-        <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-600">
+        <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs sm:text-sm text-stone-600">
           <span>{dict.bento.rataRataPilarLabel(jumlahPilarTerukur)}</span>
           <span className="font-extrabold text-stone-900 font-mono">
             {Math.round((metodeCar + komunikasi + penguasaanTeknis + (bahasaTubuhTerukur ? bahasaTubuh : 0)) / jumlahPilarTerukur)}%
@@ -172,21 +174,19 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
         {/* Header Kartu Bina */}
         <div className="flex items-center gap-3 pb-3 border-b border-stone-100">
           <div className="relative w-11 h-11 rounded-full border border-stone-200 overflow-hidden bg-white shrink-0">
-            <img
-              src="/illustrations/bina-male-avatar.svg"
+            <GambarSkeleton
+              src={AVATAR_BINA_SVG}
               alt="Bina Avatar"
+              wrapperClassName="w-full h-full rounded-full"
+              skeletonClassName="rounded-full"
               className="w-full h-full object-cover"
-              onError={(e) => {
-                // Fallback avatar jika gambar svg tidak termuat
-                (e.currentTarget as HTMLElement).style.display = 'none';
-              }}
             />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs sm:text-sm font-black text-stone-900 truncate">
+            <h3 className="text-sm sm:text-base font-black text-stone-900 truncate">
               {dict.bento.binaExecutiveJudul}
             </h3>
-            <span className="block text-[11px] font-semibold text-stone-500 mt-0.5">
+            <span className="block text-xs font-semibold text-stone-500 mt-0.5">
               {dict.bento.binaRoleBadge}
             </span>
           </div>
@@ -195,7 +195,7 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
         {/* Sharp Evaluation Quote */}
         <div className="my-4 border-l-2 border-orange-500 pl-3.5 py-1">
           <Quote className="w-4 h-4 text-stone-300 mb-1" />
-          <p className="text-xs sm:text-[13px] font-medium text-stone-800 leading-relaxed italic">
+          <p className="text-sm sm:text-[15px] font-medium text-stone-800 leading-relaxed italic">
             "{kutipanBina}"
           </p>
         </div>
@@ -203,21 +203,21 @@ export const BentoSummaryGrid: React.FC<BentoSummaryGridProps> = ({
         {/* Catatan Khusus Per Mode: Gestur MediaPipe (Video) atau Artikulasi Vokal (Suara) */}
         {isVideo ? (
           <div className="pt-2 border-t border-stone-100 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-stone-800">
               <Eye className="w-3.5 h-3.5 text-[#EA580C]" />
               <span>{dict.bento.gesturDominanJudul}</span>
             </div>
-            <p className="text-[11px] text-stone-600 leading-normal">
+            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
               {catatanPostur}
             </p>
           </div>
         ) : isSuara ? (
           <div className="pt-2 border-t border-stone-100 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold text-stone-800">
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-stone-800">
               <Volume2 className="w-3.5 h-3.5 text-[#EA580C]" />
               <span>{dict.bento.catatanArtikulasiJudul}</span>
             </div>
-            <p className="text-[11px] text-stone-600 leading-normal">
+            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
               {catatanPostur || dict.bento.catatanArtikulasiDefault}
             </p>
           </div>

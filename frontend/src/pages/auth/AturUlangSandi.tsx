@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../services/supabase';
 import { useBahasa } from '../../i18n';
+import { GambarSkeleton } from '../../components/ui/GambarSkeleton';
 import {
   Lock,
   Eye,
@@ -151,9 +152,11 @@ export const AturUlangSandi: React.FC = () => {
         {/* Hero Card di Mobile dengan Ilustrasi */}
         <div className="relative z-10 flex items-center gap-4 bg-orange-900/60 p-4 rounded-2xl border border-orange-600/50">
           <div className="w-20 h-20 shrink-0 bg-white/10 rounded-xl p-2 flex items-center justify-center">
-            <img
+            <GambarSkeleton
               src="/illustrations/forgot-password.svg"
               alt="Keamanan Akun"
+              wrapperClassName="w-full h-full rounded-lg"
+              skeletonClassName="rounded-lg bg-orange-800/60"
               className="w-full h-full object-contain filter drop-shadow-sm"
             />
           </div>
@@ -185,10 +188,12 @@ export const AturUlangSandi: React.FC = () => {
 
         <div className="relative z-10 my-auto py-4 space-y-6 max-w-md">
           <div className="bg-orange-900/60 p-6 rounded-2xl border border-orange-600/50 shadow-sm transition-transform hover:scale-[1.01] duration-300">
-            <img
+            <GambarSkeleton
               src="/illustrations/forgot-password.svg"
               alt="Keamanan Akun MeIntervUAI"
-              className="w-full max-h-52 object-contain filter drop-shadow-md"
+              wrapperClassName="w-full h-52 rounded-xl"
+              skeletonClassName="rounded-xl bg-orange-800/60"
+              className="w-full h-full object-contain filter drop-shadow-md"
             />
           </div>
 

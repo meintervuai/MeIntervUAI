@@ -11,9 +11,9 @@ MeIntervUAI dirancang untuk membantu para pencari kerja (job seekers) dan profes
 ### Fitur Utama:
 1. **Simulasi Wawancara Kerja AI Adaptif (Engine Karakter Bina)**: Latihan tanya-jawab wawancara adaptif berbasis data CV konkret, 6 tahapan dialog progresif, metodologi STAR/CAR, probing mendalam tanpa klise bot AI, dan aturan tegas 1 pertanyaan per giliran.
 2. **3 Format Mode Wawancara Interaktif**:
-   - *Teks Interaktif* (10 Token): Tanya jawab cepat berbasis teks dengan verifikasi substansi jawaban.
-   - *Suara / Audio AI* (15 Token): Interaksi vokal bilingual real-time berbasis Fish Audio Cloud API & Edge-TTS neural Brian.
-   - *Video & Telemetri Bahasa Tubuh MediaPipe* (25 Token): Simulasi tatap muka split-view 58%:42% desktop dan mobile-first, avatar eksekutif Bina, webcam PiP dengan overlay skeleton MediaPipe real-time (18 FPS), 4 telemetri (Kontak Mata %, Postur, Artikulasi Bibir, Gestur Tangan), serta Inline AI Vision Alert Card.
+   - *Teks Interaktif* (10 Token / sesi, bebas batas pertanyaan): Tanya jawab cepat berbasis teks dengan verifikasi substansi jawaban.
+   - *Suara / Audio AI* (20 Token / sesi, bebas batas pertanyaan): Interaksi vokal bilingual real-time berbasis Gemini 3.8 Flash TTS & Groq Whisper.
+   - *Video & Postur MediaPipe* (24 Token / sesi, bebas batas pertanyaan): Simulasi tatap muka split-view desktop dan mobile-first, webcam dengan overlay skeleton MediaPipe real-time (18 FPS), 4 telemetri (Kontak Mata %, Postur, Artikulasi Bibir, Gestur Tangan), serta Inline AI Vision Alert Card. Semua mode mendukung pengembalian token otomatis (0 jawaban kembali 100%, sesi singkat 1-8 jawaban kembali 50%).
 3. **Laporan Evaluasi Simulasi Wawancara (Post-Interview Scorecard)**: Scorecard komprehensif pasca-sesi dengan Bento Grid 3 Kolom (Circular Ring Gauge 84/100, 4 Pilar Metrik CAR/Komunikasi/Teknis/MediaPipe, Ringkasan Eksekutif Bina), Accordion Per Pertanyaan dengan komparasi Kekuatan vs Catatan Kritis bertanda waktu, rekomendasi jawaban ideal STAR/CAR, serta ekspor PDF terformat rapi.
 4. **Pembuat CV ATS (ATS CV Builder)**: Pembuatan resume profesional yang terstandarisasi dan ramah sistem ATS (*Applicant Tracking System*) dengan 6 pilihan template formal.
 5. **Sistem Token & Buku Besar Transaksi**: Transaksi saldo aman dengan audit mutasi atomik di `transaksi_token` dan pencegahan pemotongan saldo prematur (*zero orphan deduction*).

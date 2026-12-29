@@ -83,12 +83,12 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
       >
         <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
           {/* Nomor Urut Bersih */}
-          <span className="text-xs font-extrabold text-stone-500 font-mono shrink-0 mt-0.5 sm:mt-0">
+          <span className="text-xs sm:text-sm font-extrabold text-stone-500 font-mono shrink-0 mt-0.5 sm:mt-0">
             #{item.nomorUrut}
           </span>
 
           <div className="min-w-0 flex-1">
-            <h4 className="text-xs sm:text-sm font-bold text-[#18181B] leading-snug tracking-tight text-left">
+            <h4 className="text-sm sm:text-base font-bold text-[#18181B] leading-snug tracking-tight text-left">
               {item.pertanyaan}
             </h4>
           </div>
@@ -99,25 +99,17 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
           {/* Kontak Mata MediaPipe (Hanya ditampilkan pada Mode Video dan bila benar-benar terukur) */}
           {isVideo && item.kontakMataPersen !== null && (
             <div
-              className="hidden sm:inline-flex items-center gap-1 text-[#EA580C] text-xs font-bold"
+              className="hidden sm:inline-flex items-center gap-1 text-stone-600 text-xs sm:text-sm font-bold"
               title={`${dict.accordion.kontakMataLabel}: ${item.kontakMataPersen}%`}
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="w-3.5 h-3.5 text-stone-500" />
               <span>{item.kontakMataPersen}%</span>
             </div>
           )}
 
-          {/* Skor Jawaban (Bersih tanpa box berwarna) */}
-          <div
-            className={`inline-flex items-center gap-1 text-xs font-black ${
-              item.skor >= 75
-                ? 'text-[#16A34A]'
-                : item.skor >= 50
-                ? 'text-amber-700'
-                : 'text-rose-700'
-            }`}
-          >
-            <Award className="w-3.5 h-3.5" />
+          {/* Skor Jawaban (Monokromatik bersih + aksen oranye tunggal) */}
+          <div className="inline-flex items-center gap-1 text-xs sm:text-sm font-black font-mono text-stone-900">
+            <Award className="w-3.5 h-3.5 text-orange-700" />
             <span>{item.skor}/100</span>
           </div>
 
@@ -139,11 +131,11 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
           <div className="bg-white rounded-xl p-4 border border-[#E5E7EB] shadow-2xs space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-stone-100">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-extrabold text-stone-800 uppercase tracking-wider">
+                <span className="text-xs sm:text-sm font-extrabold text-stone-800 uppercase tracking-wider">
                   {dict.accordion.transkripJawaban}
                 </span>
                 {isVideo && item.kontakMataPersen !== null && (
-                  <span className="inline-block sm:hidden text-[10px] font-bold text-[#EA580C]">
+                  <span className="inline-block sm:hidden text-xs font-bold text-[#EA580C]">
                     {dict.accordion.kontakMataLabel}: {item.kontakMataPersen}%
                   </span>
                 )}
@@ -155,7 +147,7 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                   <button
                     type="button"
                     onClick={togglePlayAudio}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors min-h-[36px] cursor-pointer shadow-2xs ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors min-h-[36px] cursor-pointer shadow-2xs ${
                       isPlayingAudio
                         ? 'bg-orange-600 text-white hover:bg-orange-700'
                         : 'bg-stone-100 text-stone-700 hover:bg-stone-200 border border-stone-200'
@@ -173,7 +165,7 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
                       </>
                     )}
                   </button>
-                  <div className="flex items-center gap-1 text-[11px] font-mono text-stone-500">
+                  <div className="flex items-center gap-1 text-xs font-mono text-stone-500">
                     <Volume2 className="w-3.5 h-3.5 text-stone-400" />
                     <span>{formatDetik(item.durasiAudioDetik)}</span>
                   </div>
@@ -204,26 +196,26 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
               </div>
             )}
 
-            {/* Teks Kutipan Jawaban */}
-            <p className="text-xs sm:text-sm text-stone-700 leading-relaxed italic border-l-2 border-stone-300 pl-3 py-0.5 font-sans">
-              "{item.jawabanKandidat}"
+            {/* Teks Kutipan Jawaban (tanpa garis warna sisi kiri) */}
+            <p className="text-sm sm:text-[15px] text-stone-700 leading-relaxed italic font-sans">
+              &ldquo;{item.jawabanKandidat}&rdquo;
             </p>
           </div>
 
-          {/* Grid 2 Kolom Evaluasi Komparatif (Putih bersih tanpa kotak berwarna) */}
+          {/* Grid 2 Kolom Evaluasi Komparatif (Monokromatik Stone + Aksen Oranye Tunggal) */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
             {/* Kekuatan & Bukti CAR */}
             <div className="bg-white rounded-xl p-4 border border-stone-200 shadow-2xs space-y-2.5">
               <div className="flex items-center gap-2 pb-1.5 border-b border-stone-100">
-                <CheckCircle2 className="w-4 h-4 text-[#16A34A] shrink-0" />
-                <h5 className="text-xs font-extrabold text-stone-900 tracking-tight">
+                <CheckCircle2 className="w-4 h-4 text-orange-700 shrink-0" />
+                <h5 className="text-sm font-extrabold text-stone-900 tracking-tight">
                   {dict.accordion.kotakKekuatanJudul}
                 </h5>
               </div>
-              <ul className="space-y-2 text-xs text-stone-700">
-                {item.kekuatanCAR.map((poin, idx) => (
+              <ul className="space-y-2 text-xs sm:text-sm text-stone-700">
+                {(item.kekuatanCAR ?? []).map((poin, idx) => (
                   <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                    <Check className="w-3.5 h-3.5 text-[#16A34A] shrink-0 mt-0.5" />
+                    <Check className="w-3.5 h-3.5 text-stone-500 shrink-0 mt-1" />
                     <span>{poin}</span>
                   </li>
                 ))}
@@ -233,15 +225,15 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
             {/* Area Peningkatan & Catatan Kritis */}
             <div className="bg-white rounded-xl p-4 border border-stone-200 shadow-2xs space-y-2.5">
               <div className="flex items-center gap-2 pb-1.5 border-b border-stone-100">
-                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
-                <h5 className="text-xs font-extrabold text-stone-900 tracking-tight">
+                <AlertCircle className="w-4 h-4 text-stone-600 shrink-0" />
+                <h5 className="text-sm font-extrabold text-stone-900 tracking-tight">
                   {dict.accordion.kotakPeningkatanJudul}
                 </h5>
               </div>
-              <ul className="space-y-2 text-xs text-stone-700">
-                {item.areaPeningkatan.map((poin, idx) => (
+              <ul className="space-y-2 text-xs sm:text-sm text-stone-700">
+                {(item.areaPeningkatan ?? []).map((poin, idx) => (
                   <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                    <span className="text-amber-700 font-bold shrink-0">-</span>
+                    <span className="text-stone-400 font-bold shrink-0">-</span>
                     <span>{poin}</span>
                   </li>
                 ))}
@@ -250,22 +242,22 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
               {/* Koreksi Postur Real-Time MediaPipe (Hanya ditampilkan pada Mode Video) */}
               {isVideo && item.koreksiPosturMediaPipe && item.koreksiPosturMediaPipe.length > 0 && (
                 <div className="pt-2 border-t border-stone-100 space-y-1.5">
-                  <span className="text-[11px] font-bold text-stone-800 uppercase tracking-wide flex items-center gap-1.5">
-                    <Eye className="w-3 h-3 text-amber-700" />
+                  <span className="text-xs font-bold text-stone-800 uppercase tracking-wide flex items-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5 text-stone-500" />
                     <span>{dict.accordion.koreksiPosturJudul}</span>
                   </span>
                   <div className="space-y-1">
                     {item.koreksiPosturMediaPipe.map((kor, kIdx) => (
                       <div
                         key={kIdx}
-                        className="flex items-start gap-2 py-1 border-b border-stone-100 last:border-0 text-[11px] text-stone-700 font-medium"
+                        className="flex items-start gap-2 py-1 border-b border-stone-100 last:border-0 text-xs text-stone-700 font-medium"
                       >
-                        <span className="text-amber-800 font-mono font-bold text-[10px] shrink-0">
+                        <span className="text-orange-800 font-mono font-bold text-xs shrink-0">
                           [{kor.timestamp}]
                         </span>
-                        <span className="flex-1 leading-tight">{kor.deskripsi}</span>
+                        <span className="flex-1 leading-snug">{kor.deskripsi}</span>
                         {kor.derajatDeviasi && (
-                          <span className="text-stone-500 text-[10px] font-semibold shrink-0">
+                          <span className="text-stone-500 text-xs font-semibold shrink-0">
                             {kor.derajatDeviasi}
                           </span>
                         )}
@@ -277,31 +269,31 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
             </div>
           </div>
 
-          {/* Rekomendasi Jawaban Ideal dari Bina (STAR/CAR polish) */}
+          {/* Rekomendasi Jawaban Ideal dari Bina (Bersih tanpa border-l warna) */}
           <div className="bg-white rounded-xl p-4 sm:p-5 border border-stone-200 shadow-2xs space-y-3">
             <div className="flex items-center gap-2 pb-2 border-b border-stone-100">
-              <Award className="w-4 h-4 text-[#EA580C] shrink-0" />
-              <h5 className="text-xs sm:text-sm font-extrabold text-[#18181B] tracking-tight">
+              <Award className="w-4 h-4 text-orange-700 shrink-0" />
+              <h5 className="text-sm sm:text-base font-extrabold text-stone-900 tracking-tight">
                 {dict.accordion.rekomendasiBinaJudul}
               </h5>
             </div>
 
-            <p className="text-xs sm:text-[13px] text-stone-800 leading-relaxed font-sans border-l-2 border-orange-500 pl-3.5 py-0.5">
+            <p className="text-sm sm:text-[15px] text-stone-800 leading-relaxed font-sans">
               {item.rekomendasiJawabanBina}
             </p>
 
-            {item.poinKunciBina.length > 0 && (
+            {Array.isArray(item.poinKunciBina) && item.poinKunciBina.length > 0 && (
               <div className="space-y-1 pt-1">
-                <span className="text-[11px] font-extrabold text-stone-600 uppercase tracking-wider">
+                <span className="text-xs font-extrabold text-stone-500 uppercase tracking-wider">
                   {dict.accordion.poinKunciJudul}:
                 </span>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1">
-                  {item.poinKunciBina.map((pk, pkIdx) => (
+                  {(item.poinKunciBina ?? []).map((pk, pkIdx) => (
                     <span
                       key={pkIdx}
-                      className="inline-flex items-center gap-1 text-stone-700 text-[11px] font-medium"
+                      className="inline-flex items-center gap-1 text-stone-700 text-xs sm:text-sm font-medium"
                     >
-                      <Check className="w-3 h-3 text-[#EA580C]" />
+                      <Check className="w-3.5 h-3.5 text-orange-700" />
                       <span>{pk}</span>
                     </span>
                   ))}
@@ -310,38 +302,38 @@ export const QuestionAccordionItem: React.FC<QuestionAccordionItemProps> = ({
             )}
           </div>
 
-          {/* Contoh Jawaban Ideal Konkret (Benchmark STAR/CAR) */}
+          {/* Contoh Jawaban Ideal Konkret (Monokromatik bersih tanpa border-l warna) */}
           {item.contohJawabanKonkret && (
             <div className="bg-white rounded-xl p-4 sm:p-5 border border-stone-200 shadow-2xs space-y-2.5">
               <div className="flex items-center justify-between pb-2 border-b border-stone-100">
                 <div className="flex items-center gap-2">
-                  <span className="text-emerald-700 font-black text-xs tracking-wider shrink-0">
+                  <span className="text-orange-700 font-black text-xs sm:text-sm tracking-wider shrink-0">
                     CAR
                   </span>
-                  <h5 className="text-xs sm:text-sm font-extrabold text-stone-900 tracking-tight">
+                  <h5 className="text-sm sm:text-base font-extrabold text-stone-900 tracking-tight">
                     {dict.accordion.contohJawabanJudul}
                   </h5>
                 </div>
-                <span className="text-[11px] font-bold text-emerald-700 hidden sm:inline-block">
+                <span className="text-xs font-semibold text-stone-500 hidden sm:inline-block">
                   {dict.accordion.standarEksekutifBadge}
                 </span>
               </div>
 
-              <p className="text-xs sm:text-[13px] text-stone-800 leading-relaxed font-sans border-l-2 border-emerald-600 pl-3.5 py-0.5 italic">
-                "{item.contohJawabanKonkret}"
+              <p className="text-sm sm:text-[15px] text-stone-800 leading-relaxed font-sans italic">
+                &ldquo;{item.contohJawabanKonkret}&rdquo;
               </p>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-stone-600">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-semibold text-stone-600">
                 <span className="inline-flex items-center gap-1">
-                  <Check className="w-3 h-3 text-emerald-600" />
+                  <Check className="w-3 h-3 text-stone-500" />
                   {dict.accordion.labelKonteks}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Check className="w-3 h-3 text-emerald-600" />
+                  <Check className="w-3 h-3 text-stone-500" />
                   {dict.accordion.labelAksi}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Check className="w-3 h-3 text-emerald-600" />
+                  <Check className="w-3 h-3 text-stone-500" />
                   {dict.accordion.labelHasil}
                 </span>
               </div>

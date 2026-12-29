@@ -15,6 +15,10 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
+export const OAUTH_GOOGLE_PENDING_KEY = 'intervu_oauth_google_pending';
+
+let prosesKeluarAktif: Promise<void> | null = null;
+
 export const authSupabase = {
   // Pendaftaran Asli Sesuai DB-05 (<prefix><YYYYMMDD><4digit>)
   async daftar(email: string, kataSandi: string, namaPengguna: string) {
@@ -107,6 +111,12 @@ export const authSupabase = {
 
   // Login Google OAuth Asli (Redirect Nyata ke Google Auth dengan pemilih akun)
   async masukGoogle() {
+    try {
+      localStorage.setItem(OAUTH_GOOGLE_PENDING_KEY, String(Date.now()));
+    } catch {
+      // Abaikan error storage
+    }
+
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -152,23 +162,41 @@ export const authSupabase = {
     return data;
   },
 
-  // Keluar Sesi Asli (jamin sesi lokal ikut terhapus meski request global gagal)
+  // Keluar Sesi Asli (idempoten dengan mutex: jalankan signOut lokal DULU agar sesi in-memory & auto-refresh mati tuntas)
   async keluar() {
-    try {
-      await supabase.auth.signOut({ scope: 'local' });
-    } catch {
-      // Abaikan error lokal
+    if (prosesKeluarAktif) {
+      return prosesKeluarAktif;
     }
+
+    prosesKeluarAktif = (async () => {
+      try {
+        localStorage.removeItem(OAUTH_GOOGLE_PENDING_KEY);
+      } catch {
+        // Abaikan error storage
+      }
+
+      try {
+        await supabase.auth.signOut({ scope: 'local' });
+      } catch {
+        // Abaikan error lokal (misal token sudah ter-revoke di server)
+      }
+
+      try {
+        Object.keys(localStorage).forEach((k) => {
+          if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
+            localStorage.removeItem(k);
+          }
+        });
+      } catch {
+        // Abaikan error storage
+      }
+    })();
+
     try {
-      Object.keys(localStorage).forEach((k) => {
-        if (k.startsWith('sb-') && k.endsWith('-auth-token')) {
-          localStorage.removeItem(k);
-        }
-      });
-    } catch {
-      // Abaikan error storage
+      await prosesKeluarAktif;
+    } finally {
+      prosesKeluarAktif = null;
     }
-    await supabase.auth.signOut({ scope: 'global' }).catch(() => {});
   },
 
   // Ambil Sesi Aktif

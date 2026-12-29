@@ -25,6 +25,7 @@ export interface TelemetriSampel {
   tangan: 'normal' | 'menyentuh_wajah' | 'menghalangi_kamera' | 'gestur_tidak_sopan' | 'gestur_berlebihan';
   ekspresi: EkspresiWajah; // ekspresi dominan pada detik sampel itu
   gerakanTanganBesar: boolean; // tangan bergerak besar/terus-menerus pada detik itu
+  waktuDetik?: number; // detik relatif sejak sesi dimulai untuk timestamp koreksi postur nyata
 }
 
 // Ringkasan keseriusan kandidat selama menjawab satu soal, dihitung dari
@@ -57,6 +58,11 @@ export type KontakMataPerSoal = {
   kontakMataPersen: number | null;
   jumlahSampel: number;
   keseriusan?: RingkasanKeseriusanPerSoal | null;
+  koreksiPosturNyata?: {
+    timestamp: string;
+    deskripsi: string;
+    derajatDeviasi?: string;
+  }[];
 }[];
 
 export interface EvaluasiPertanyaanItem {

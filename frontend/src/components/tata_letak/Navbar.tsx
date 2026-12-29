@@ -3,7 +3,7 @@
 // 1. Desktop (md:flex): Topbar navigasi tradisional dengan logo, links, token, dan bahasa.
 // 2. Mobile (md:hidden): 
 //    - Compact Top Header (Logo, Token pill, Switcher bahasa)
-//    - Persistent Bottom App Navigation Bar (Home, CV, Job, Simulasi, Akun) di thumb zone dengan safe-area padding.
+//    - Persistent Bottom App Navigation Bar (Home, CV, Simulasi, Job, Akun) di thumb zone dengan safe-area padding.
 
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -37,8 +37,8 @@ export const Navbar: React.FC<PropertiNavbar> = ({ pengguna, onKeluar }) => {
   const menuNavigasi = [
     { label: t.nav.beranda, path: '/', icon: Home },
     { label: t.nav.cv, path: '/cv', icon: FileText },
-    { label: t.nav.lowongan, path: '/job', icon: Briefcase },
     { label: t.nav.simulasi, path: '/simulasi', icon: Video },
+    { label: t.nav.lowongan, path: '/job', icon: Briefcase },
     { label: t.nav.pengaturan, path: '/pengaturan', icon: Settings },
   ];
 
@@ -89,7 +89,7 @@ export const Navbar: React.FC<PropertiNavbar> = ({ pengguna, onKeluar }) => {
                     <Link
                       key={item.path}
                       to={item.path}
-                      className={`px-3 sm:px-3.5 py-2 rounded-lg text-xs sm:text-sm transition-colors flex items-center gap-2 min-h-[44px] relative whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-orange-700 ${
+                      className={`px-3 sm:px-3.5 py-2 rounded-lg text-sm lg:text-[15px] transition-colors flex items-center gap-2 min-h-[44px] relative whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-orange-700 ${
                         aktif
                           ? 'text-orange-800 font-bold'
                           : 'text-stone-600 hover:text-stone-900 font-semibold'
@@ -118,7 +118,7 @@ export const Navbar: React.FC<PropertiNavbar> = ({ pengguna, onKeluar }) => {
                   <button
                     type="button"
                     onClick={onKeluar}
-                    className="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-rose-700 hover:text-rose-900 rounded-lg transition-colors min-h-[44px] focus-visible:outline-2 focus-visible:outline-rose-700"
+                    className="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-rose-700 hover:text-rose-900 rounded-lg transition-colors min-h-[44px] focus-visible:outline-2 focus-visible:outline-rose-700"
                     title={t.nav.keluar}
                   >
                     <LogOut className="w-4 h-4" />

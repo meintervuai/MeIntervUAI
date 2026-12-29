@@ -104,11 +104,21 @@ def _skor_dimensi_mode(
         label = "Artikulasi dan Kejelasan Vokal" if mode_norm == "suara" else "Komunikasi Tertulis"
         return {"skor": 0, "label": label, "dinilai": False}
 
-    total_kata = sum(len(p.split()) for p in pesan_kandidat)
-    jumlah_jawaban = max(1, len(pesan_kandidat))
+    pesan_valid = [
+        p for p in pesan_kandidat
+        if "(suara kandidat terekam)" not in p.lower()
+        and "(suara tidak tertangkap" not in p.lower()
+        and "menganalisis audio ucapan" not in p.lower()
+    ]
+    if not pesan_valid:
+        label = "Artikulasi dan Kejelasan Vokal" if mode_norm == "suara" else "Komunikasi Tertulis"
+        return {"skor": 0, "label": label, "dinilai": False}
+
+    total_kata = sum(len(p.split()) for p in pesan_valid)
+    jumlah_jawaban = max(1, len(pesan_valid))
     rata_kata = total_kata / jumlah_jawaban
     jumlah_ngasal = sum(
-        1 for p in pesan_kandidat
+        1 for p in pesan_valid
         if deteksi_jawaban_ngasal(p, pertanyaan_terakhir="", target_role="", mode=mode_norm)
     )
 
@@ -272,12 +282,12 @@ def evaluasi_skor_wawancara_4pilar(
     gagal_total = semua_ngasal or jumlah_peringatan >= 3
     if gagal_total:
         skor_total = 0
-        skor_car = min(skor_car, 20)
-        skor_keaslian = min(skor_keaslian, 20)
-        skor_validitas = min(skor_validitas, 20)
-        skor_kepemimpinan = min(skor_kepemimpinan, 20)
+        skor_car = 0
+        skor_keaslian = 0
+        skor_validitas = 0
+        skor_kepemimpinan = 0
         if skor_dimensi_final is not None:
-            skor_dimensi_final = min(skor_dimensi_final, 10)
+            skor_dimensi_final = 0
 
     if mode_norm == "teks":
         kutipan = f"Evaluasi kompetensi {target_role} pada mode teks dinilai dari substansi dan kejelasan jawaban tertulis Anda, berdasarkan 4 pilar evaluasi Bina di MeIntervUAI."

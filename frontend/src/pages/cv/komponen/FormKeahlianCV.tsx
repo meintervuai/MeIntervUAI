@@ -174,7 +174,7 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
     <div className="space-y-4 animate-fadeIn">
       <Kartu className="p-4 sm:p-6 space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-stone-200">
-          <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+          <h3 className="text-base sm:text-lg font-bold text-stone-900 flex items-center gap-1.5">
             <Wrench className="w-4 h-4 text-orange-700 shrink-0" />
             <span>{t.cvBuilder.bagianKeahlian}</span>
           </h3>
@@ -190,10 +190,10 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
                 className="p-3.5 sm:p-4 rounded-xl border border-stone-200 bg-white space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <label className="block text-xs font-semibold text-stone-700">
+                  <label className="block text-xs sm:text-sm font-semibold text-stone-700">
                     {grup.label}
                   </label>
-                  <span className="text-[11px] font-mono text-stone-500">
+                  <span className="text-xs font-mono text-stone-500">
                     {daftar.length} items
                   </span>
                 </div>
@@ -212,13 +212,13 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
                       }
                     }}
                     placeholder={grup.placeholder}
-                    className="flex-1 px-3.5 py-2.5 text-sm text-stone-900 rounded-xl border border-stone-300 min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
+                    className="flex-1 px-3.5 py-2.5 text-base sm:text-[15px] text-stone-900 rounded-xl border border-stone-300 min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600 bg-white"
                   />
                   <Tombol
                     varian="sekunder"
                     ukuran="sm"
                     onClick={() => tambahItemKategori(grup.id)}
-                    className="text-xs font-bold min-h-[42px] px-3.5 rounded-xl border-stone-300 flex items-center gap-1 shrink-0"
+                    className="text-xs sm:text-sm font-bold min-h-[44px] px-3.5 rounded-xl border-stone-300 flex items-center gap-1 shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{t.cvBuilder.tambahKeahlian}</span>
@@ -228,7 +228,7 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
                 {/* Tag Pills Terdaftar (Klik untuk edit, X untuk konfirmasi hapus) */}
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {daftar.length === 0 ? (
-                    <span className="text-xs text-stone-400 italic">
+                    <span className="text-xs sm:text-sm text-stone-400 italic">
                       {t.cvBuilder.keahlianKosong}
                     </span>
                   ) : (
@@ -253,7 +253,7 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
                                   setItemSedangEdit(null);
                                 }
                               }}
-                              className="flex-1 sm:w-72 px-2.5 py-1 text-xs sm:text-sm text-stone-900 bg-white border border-orange-600 rounded-lg focus:outline-none"
+                              className="flex-1 sm:w-72 px-2.5 py-1 text-base sm:text-[15px] text-stone-900 bg-white border border-orange-600 rounded-lg focus:outline-none"
                             />
                             <button
                               type="button"
@@ -277,7 +277,7 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
                       return (
                         <span
                           key={idx}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white text-stone-800 text-xs font-medium border border-stone-200 hover:border-stone-400 transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white text-stone-800 text-xs sm:text-sm font-medium border border-stone-200 hover:border-stone-400 transition-colors"
                         >
                           <button
                             type="button"
@@ -307,7 +307,7 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
         </div>
 
         {/* Tips selalu di bagian bawah */}
-        <p className="text-xs text-stone-500 pt-2 border-t border-stone-100 leading-relaxed">
+        <p className="text-xs sm:text-sm text-stone-500 pt-2 border-t border-stone-100 leading-relaxed">
           {teksTip}
         </p>
       </Kartu>
@@ -332,7 +332,7 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
               <button
                 type="button"
                 onClick={() => setItemAkanDihapus(null)}
-                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold min-h-[40px] cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-sm font-bold min-h-[40px] cursor-pointer"
               >
                 Tidak
               </button>
@@ -342,7 +342,7 @@ export const FormKeahlianCV: React.FC<PropertiFormKeahlianCV> = ({
                   hapusItemKategori(itemAkanDihapus.grupId, itemAkanDihapus.nilai);
                   setItemAkanDihapus(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold min-h-[40px] cursor-pointer"
               >
                 Ya, Hapus
               </button>

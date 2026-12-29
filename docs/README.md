@@ -72,9 +72,9 @@ d:\MeIntervUAI\
   - [Strategi Rekayasa Kognitif & Efisiensi Token LLM](research/strategi-kognisi-dan-efisiensi-token-bina.md)
 
 ## Format Mode Simulasi Wawancara Aktif
-1. **Mode Teks Interaktif (10 Token)**: Tanya jawab cepat berbasis teks dengan verifikasi substansi jawaban dan umpan balik adaptif.
-2. **Mode Suara / Audio AI (15 Token)**: Tanya jawab vokal interaktif berlatar dark charcoal visualizer konsentris dengan sintesis Fish Audio / Edge-TTS Brian Multilingual.
-3. **Mode Video & Postur MediaPipe (25 Token)**: Simulasi tatap muka split-view (58% : 42%) dengan feed kamera real-time kandidat berukuran penuh sebagai panggung utama beserta kanvas overlay kerangka MediaPipe (18 FPS), panel transkrip ucapan Bina di sisi kanan, 4 telemetri bahasa tubuh (Kontak Mata %, Postur, Artikulasi Bibir, Gestur Tangan), serta Inline Vision Alert Card.
+1. **Mode Teks Interaktif (10 Token / sesi)**: Tanya jawab cepat berbasis teks bebas batas pertanyaan dengan verifikasi substansi jawaban dan umpan balik adaptif.
+2. **Mode Suara / Audio AI (20 Token / sesi)**: Tanya jawab vokal interaktif berlatar dark charcoal visualizer konsentris dengan sintesis Gemini 3.8 Flash TTS & Groq Whisper (bebas batas pertanyaan).
+3. **Mode Video & Postur MediaPipe (24 Token / sesi)**: Simulasi tatap muka dengan feed kamera real-time kandidat berukuran penuh sebagai panggung utama beserta kanvas overlay kerangka MediaPipe (18 FPS), panel transkrip ucapan Bina di sisi kanan, 4 telemetri bahasa tubuh (Kontak Mata %, Postur, Artikulasi Bibir, Gestur Tangan), serta Inline Vision Alert Card. Ketiga mode mendukung auto-refund (0 jawaban kembali 100%, 1-8 jawaban kembali 50%).
 4. **Laporan Evaluasi Simulasi Wawancara (Scorecard Purna Wawancara)**: Akses instan pasca-sesi menyajikan Bento Grid 3 Kolom (Circular Gauge 84/100, 4 Pilar Metrik, Ringkasan Eksekutif Bina) dan Accordion Per Pertanyaan dengan komparasi Kekuatan vs Catatan Kritis bertanda waktu, rekomendasi STAR/CAR ideal, serta unduh PDF terformat bersih.
 
 

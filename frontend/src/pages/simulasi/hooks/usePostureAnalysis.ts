@@ -227,8 +227,16 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
 
   // EMA & Persistence State Refs
   const smoothedEyeContactRef = useRef<number>(92);
+  const sudahInisialisasiMataRef = useRef<boolean>(false);
   const onSampelTelemetriRef = useRef(onSampelTelemetri);
   const terakhirEmitSampelRef = useRef<number>(0);
+
+  // Reset jeda emit saat kandidat baru mulai bicara agar sampel pertama langsung terekam
+  useEffect(() => {
+    if (sedangBicara) {
+      terakhirEmitSampelRef.current = 0;
+    }
+  }, [sedangBicara]);
   // Jendela 1 detik untuk ekspresi dominan dan gerakan tangan: dihitung
   // per frame, dirangkum saat sampel telemetri dikirim, lalu direset.
   const hitunganEkspresiRef = useRef<Record<EkspresiWajah, number>>({
@@ -389,9 +397,14 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
     hentikanStreamAktif();
 
     const ambilStream = async (deviceId?: string): Promise<MediaStream> => {
+      const isPortrait =
+        typeof window !== 'undefined' && window.innerHeight > window.innerWidth;
+      const dimensiIdeal = isPortrait
+        ? { width: { ideal: 720 }, height: { ideal: 1280 } }
+        : { width: { ideal: 1280 }, height: { ideal: 720 } };
       const videoConstraint: MediaTrackConstraints | boolean = deviceId
-        ? { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
-        : { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' };
+        ? { deviceId: { exact: deviceId }, ...dimensiIdeal }
+        : { ...dimensiIdeal, facingMode: 'user' };
       try {
         return await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false });
       } catch {
@@ -826,9 +839,14 @@ export const usePostureAnalysis = ({ sedangBicara, onTriggerAlert, onSampelTelem
             // Smoothing Kontak Mata via EMA (Alpha = 0.25) HANYA saat wajah terdeteksi & tidak sedang berkedip
             if (faceDetected) {
               if (!sedangBerkedip) {
-                smoothedEyeContactRef.current = Math.round(
-                  0.75 * smoothedEyeContactRef.current + 0.25 * rawEyeScore
-                );
+                if (!sudahInisialisasiMataRef.current) {
+                  smoothedEyeContactRef.current = rawEyeScore;
+                  sudahInisialisasiMataRef.current = true;
+                } else {
+                  smoothedEyeContactRef.current = Math.round(
+                    0.75 * smoothedEyeContactRef.current + 0.25 * rawEyeScore
+                  );
+                }
               }
             } else {
               // Reset ekspresi agar alert ekspresi lama tidak tersangkut saat wajah tidak terlihat.

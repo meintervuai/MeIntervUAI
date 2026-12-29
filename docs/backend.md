@@ -1,4 +1,4 @@
-# Standar Backend: MeIntervUAI (BE-01 s.d BE-06)
+# Standar Backend: MeIntervUAI (BE-01 s.d BE-10)
 
 Ruang lingkup: API, layanan, autentikasi, validasi input, keamanan, batas laju (rate limiting), engine adaptif Bina, modul audio, dan tarif transaksi token.
 
@@ -9,6 +9,7 @@ Setiap endpoint wajib memiliki batasan kuota konkret untuk mencegah banjir bot d
 - Endpoint Autentikasi (`/api/auth/*`): **5 percakapan/menit per IP**.
 - Endpoint Umum (`/api/profil`, `/api/csm`, `/api/pengaturan`): **60 request/menit per user** (atau 100/menit per IP tanpa login). Endpoint `/api/pengaturan/ulasan` menghasilkan `ulasan_id` terstruktur urut harian dari tabel `ulasan_aplikasi` dengan mekanisme retry anti-benturan kunci primer (`23505`).
 - Endpoint Berat AI (`/api/cv/analisis`, `/api/simulasi/*`): **10-20 request/menit per user** + verifikasi saldo token.
+- Endpoint Ekspor PDF CV (`POST /api/cv/ekspor-pdf`): **20 request/menit per user/IP**, dibatasi konkurensi maksimal 2 proses cetak sekaligus melalui `asyncio.Semaphore(2)`.
 - Saat kuota terlampaui: Mengembalikan kode status **HTTP 429 Too Many Requests** beserta header `Retry-After`.
 
 ### BE-02: Pencegahan Injeksi SQL, Sanitasi Input & Integritas ID Entitas
@@ -46,13 +47,16 @@ Pada modul simulasi wawancara adaptif (`/api/simulasi/mulai`, `/api/simulasi/jaw
 - **CV Grounding & Ekstraksi Dossier Terstruktur**:
   - Fungsi `ekstraksi_ringkasan_cv_untuk_bina` mengekstrak intisari data kandidat (kontak, ringkasan eksekutif, riwayat edukasi, pengalaman kerja, portofolio proyek, tech stack, metrik, keahlian, sertifikasi) dari `cv_pengguna.konten_json`.
   - Disuntikkan langsung ke dalam system prompt Bina sehingga seluruh pertanyaan merujuk data konkret di CV kandidat.
+- **Job Dossier Grounding & Detail Lowongan On-Demand (`job_detail_service.py` & `POST /api/lowongan/detail`)**:
+  - Endpoint `POST /api/lowongan/detail` menarik deskripsi dan kualifikasi asli secara *on-demand* dari portal allowlist HTTPS anti-SSRF (LinkedIn Guest Detail, Kalibrr, serta JSON-LD) dengan cache TTL 6 jam, sanitasi anti *prompt-injection*, dan fallback katalog aman.
+  - Endpoint simulasi (`/mulai`, `/jawab`, `/suara/proses`, `/evaluasi/hitung`) menerima `konteks_lowongan` opsional sehingga sapaan awal, system prompt Bina (`DOSSIER LOWONGAN & PERUSAHAAN TARGET`), dan evaluator melakukan *gap-based interviewing* menyilangkan CV kandidat dengan kebutuhan perusahaan target.
 - **Sapaan Awal Personal Berbasis CV**:
   - `bangun_sapaan_awal_bina` menyerap nama lengkap dan riwayat kerja/studi kandidat (misal: "rekam jejak Anda sebagai Tech Lead di Fintech Nusantara") saat membuka sesi simulasi di `/api/simulasi/mulai`.
 - **Arsitektur Modular Engine Bina (`backend/app/services/bina_*.py`)**:
   - `bina_service.py`: Fasad utama, ekstraksi dossier CV, progresi 6 fase, system prompt, post-processing anti-slop, dan re-export kompatibilitas.
   - `bina_guardrail.py`: Detektor ngasal deterministik (0 LLM call, berjalan SEBELUM `evaluasi_biner_relevansi_kerja` di `/api/simulasi/jawab` dan `/api/simulasi/suara/proses`), pengecualian klarifikasi/klien/singkatan CV/cek mic suara, dan respon tegas bereskalasi 1-3.
   - `bina_cv_verifier.py`: Verifikasi keaslian data CV deterministik (mendukung skala nilai 0-100 untuk SMA/SMK dan pengecualian overlap peran paruh waktu/freelance) serta analisis 4 pilar faktual.
-  - `bina_scoring.py`: Penilaian 4 pilar + dimensi mode (`teks` 85/15, `suara` 80/20, `video` 80/20), penalti peringatan & keseriusan video, rentang penuh 0-100 (pesan kosong / peringatan ke-3 -> 0), terpapar lewat `POST /api/simulasi/evaluasi/hitung`.
+  - `bina_scoring.py` & `bina_evaluator.py`: Penilaian 4 pilar + dimensi mode (`teks` 85/15, `suara` 80/20, `video` 80/20), penalti peringatan & keseriusan video, rentang penuh 0-100 (`0 jawaban` atau jawaban placeholder audio gagal rekam -> `0` tanpa fallback dummy), serta evaluasi semantik AI hybrid JSON (`evaluasi_wawancara_ai_hybrid` dengan Groq/Gemini fallback dan guardrail anti-inflasi untuk kelengkapan 1-2 soal & artikulasi vokal), terpapar non-blocking melalui `POST /api/simulasi/evaluasi/hitung`.
   - `bina_llm_client.py` & `bina_colab_client.py`: Klien HTTP terkelola (`httpx.Client`, validasi skema `http/https`) yang dieksekusi non-blocking melalui `asyncio.to_thread` di router async FastAPI.
 - **Arsitektur Multi-LLM Resilient (Zero Downtime / Anti Rate-Limit)**:
   - **Model Fine-Tuned Opsional**: `backend/app/services/bina_colab_client.py` memanggil model Bina di Google Colab hanya jika env `BINA_COLAB_URL` diisi; tanpa env itu client mengembalikan string kosong dan tidak pernah melempar error, sehingga rantai fallback di bawah tetap berjalan.
@@ -89,20 +93,28 @@ Pada modul persiapan wawancara (`/api/simulasi/kelayakan/{pengguna_id}`):
 ### BE-05: Modul Audio Interaktif & Multi-Language Voice Mode (Voice Mode Bina)
 Pada modul suara simulasi (`/api/simulasi/suara/proses`, `/api/simulasi/tts`, dan `backend/app/services/audio_service.py`):
 - **Pemisahan Modular Service Audio**: Logika Text-To-Speech dan Speech-To-Text diisolasi mandiri pada `backend/app/services/audio_service.py`.
-- **Text-To-Speech (TTS) Anti-Robot dengan Arahan Gaya Baca**:
-  - **Engine Utama**: Google Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts`) via Interactions API dengan anotasi `speech_metadata.style` layaknya mengarahkan aktor (siapa berbicara, tempo, jeda, emosi, dan pelafalan istilah asing seperti `MeIntervUAI` dan `CV`), menghasilkan audio WAV ekspresif.
-  - **Fallback Otomatis**: Microsoft Neural Multilingual `en-US-BrianMultilingualNeural` via `edge-tts` dengan normalisasi fonetik `KAMUS_FONETIK_INGGRIS_INDONESIA` jika Gemini TTS tidak tersedia atau limit.
-  - Format Output: Base64 Data URL (`data:audio/wav;base64,...` atau `data:audio/mp3;base64,...`) siap putar di browser.
-- **Speech-To-Text (STT) Zero-Latency & Resilient Whisper**:
-  - **Jalur Utama**: Browser Web Speech API (`live_transcript`) yang dikirim langsung saat kandidat menyelesaikan rekaman (zero-latency STT, ~0 ms).
-  - **Jalur Cadangan**: Groq API model `whisper-large-v3-turbo` (`language="id"` / ~300ms) untuk transkripsi audio biner raw.
+- **Text-To-Speech (TTS) Anti-Robot dengan Arahan Sutradara Kontekstual**:
+  - **Engine Utama**: Google Gemini 3.8 Flash TTS (`gemini-3.8-flash-tts`) via Interactions API dengan suara pria native Jakarta **`id-id-podcaster-1`** (dapat di-override via `BINA_GEMINI_VOICE` di `.env`) dan rotasi otomatis `GEMINI_API_KEY` / `GOOGLE_API_KEY_1` / `GOOGLE_API_KEY_2`.
+  - **Arahan Gaya Aktor Dinamis (`bangun_arahan_gaya_bina`)**: Menyusun `speech_metadata.style` sesuai konteks percakapan (`sapaan`, `probing`, `klarifikasi`, `tegas_peringatan`, `cek_mic`) lengkap dengan kutipan kalimat penting aktual, pengaturan tempo/jeda (`<short pause>`), dan panduan pelafalan istilah asing yang muncul di naskah (`MeIntervUAI`, `CV`, `AI`, `CAR`, `SAP`, dsb.) tanpa merusak ejaan transkrip verbatim.
+  - **Fallback Berantai Otomatis & Dwibahasa (ID / EN)**: `gemini-3.8-flash-tts` -> `gemini-3.8-flash-lite-tts` -> Microsoft Neural (`id-ID-ArdiNeural` dengan `KAMUS_FONETIK_INGGRIS_INDONESIA` untuk `bahasa="id"`, dan `en-US-AndrewMultilingualNeural` untuk `bahasa="en"`). Seluruh endpoint simulasi (`/mulai`, `/jawab`, `/suara/proses`, `/tts`) serta Groq Whisper STT (`language="id" | "en"`) mengikuti parameter `bahasa` aktif pengguna.
+  - **Analisis CV AI Hybrid & Terjemahan Evaluasi Dwibahasa**: `POST /api/cv/analisis` menerapkan skor zero-based (0/100 jika CV tanpa substansi nyata) yang diperkaya secara non-blocking melalui `services/cv_ai_analyzer.py` (1 panggilan JSON dwibahasa `id` & `en` dengan prioritas `gemini-3.1-flash-lite` -> `command-a-03-2025` -> `openai/gpt-oss-120b`) untuk kata kunci dinamis semua profesi, kelebihan/kekurangan spesifik CV, Before-After rewrite nyata tanpa angka karangan, dan pertanyaan jebakan. `POST /api/simulasi/evaluasi/hitung` menyuntikkan `ringkasan_cv` ke `bina_evaluator.py`, mengkalibrasi pilar ke-4 mode teks dari penilaian AI `skor_kepemimpinan`, serta `POST /api/simulasi/evaluasi/terjemah` menerjemahkan narasi riwayat lama secara on-demand.
+  - **Validasi 4 Syarat Inti CV & Guardrail Dwibahasa**: `GET /api/simulasi/kelayakan/{pengguna_id}` dan `POST /api/simulasi/mulai` sama-sama menegakkan 4 syarat minimal CV (kontak & target posisi, minimal 1 pendidikan, minimal 1 pengalaman kerja atau proyek, serta minimal 3 keahlian); `bina_guardrail.py` dan `bina_llm_client.py` mendukung penuh ID & EN.
+  - Format Output: Base64 Data URL (`data:audio/wav;base64,...` untuk Gemini 3.8 TTS atau `data:audio/mp3;base64,...` untuk cadangan Edge-TTS) siap putar di browser.
+- **Speech-To-Text (STT) Resilient Whisper & Anti-Halusinasi Hening**:
+  - **Jalur Utama**: Groq API model `whisper-large-v3-turbo` (`response_format="verbose_json"`, `language="id" | "en"`) dengan filter segmen hening `_apakah_segmen_whisper_hening` (`no_speech_prob >= 0.70`, atau `no_speech_prob >= 0.55` & `avg_logprob <= -1.0`) serta penolakan transkrip non-alfanumerik (`.` / `...`).
+  - **Jalur Cadangan & Filter Noise (`_apakah_transkrip_tidak_terdengar`)**: Fallback ke browser Web Speech API (`live_transcript`) bila Whisper gagal/hening; menolak teks kosong, tanda baca tunggal (`.`), serta halusinasi hening khas Whisper (`"Thank you."`, `"Thanks for watching."`, `"Terima kasih."`, dll.) saat `live_transcript` kosong. Apabila suara tidak tertangkap jelas, endpoint `/api/simulasi/suara/proses` langsung membalas permintaan ulang singkat dwibahasa tanpa memanggil LLM dan tanpa mengulang pertanyaan sebelumnya (konteks pertanyaan inti tetap terjaga lewat `cari_pertanyaan_wawancara_terakhir` & `apakah_pesan_meta_audio_bina`).
 
-### BE-06: Tarif Token Simulasi, Normalisasi Mode & Audit Buku Besar Mutasi
+### BE-06: Tarif Token Simulasi (Sesi Menengah + Auto-Refund Sesi Pendek), Normalisasi Mode & Audit Buku Besar Mutasi
 Pada modul simulasi wawancara (`backend/app/routers/simulasi.py`):
-- **Struktur Tarif Token Berdasarkan Format Wawancara**:
-  - **Mode Teks Interaktif**: 10 token per sesi.
-  - **Mode Suara / Audio AI**: 15 token per sesi.
-  - **Mode Video & Postur MediaPipe**: 25 token per sesi.
+- **Struktur Tarif Token Berdasarkan Format Wawancara (Bebas Tanpa Batas Pertanyaan)**:
+  - **Mode Teks Interaktif**: **10 token / sesi**.
+  - **Mode Suara / Audio AI**: **20 token / sesi** (menutup biaya Gemini 3.8 TTS).
+  - **Mode Video & Postur MediaPipe**: **24 token / sesi** (biaya API sama dengan Suara karena MediaPipe berjalan lokal di browser + nilai fitur bahasa tubuh).
+- **Pengembalian Token Otomatis (*Auto-Refund* Idempoten di `POST /api/simulasi/selesai`)**:
+  - **0 jawaban valid** (masuk lalu langsung keluar / salah mode): pengembalian **100%** (`+10T / +20T / +24T`, biaya bersih `0T`), audio sapaan awal di-cache di memori backend (`cache_audio_sapaan`) agar tidak memboroskan Gemini TTS.
+  - **Sesi pendek (1-8 jawaban valid, bukan gagal peringatan ngasal ke-3)**: pengembalian **50%** (`+5T / +10T / +12T`, sehingga biaya bersih `5T / 10T / 12T`).
+  - **Sesi menengah & panjang (>= 9 jawaban, bebas tanpa batas pertanyaan)**: tanpa potongan tambahan (biaya tetap `10T / 20T / 24T`).
+  - Setiap pengembalian memverifikasi kepemilikan `sesi_id` dan mode asli melalui memori sesi (`sesi_tercatat_memori`) dengan fallback audit buku besar `transaksi_token` (mencegah klaim `sesi_id` palsu dan *cross-mode refund spoofing*), lalu dicatat ke `saldo_token` dan `transaksi_token` (`jenis_transaksi = "refund_simulasi_{mode}"`) dengan pelindung idempotensi per `sesi_id` (`sesi_sudah_refund`) agar tidak pernah terjadi *double-refund*.
 - **Fungsi Normalisasi Mode (`normalisasi_mode_simulasi`)**:
   - Menerima parameter mode mentah dari frontend atau klien eksternal.
   - Melakukan pembersihan whitespace dan lowercase secara deterministik.
@@ -129,6 +141,18 @@ Pada layanan `backend/app/services/lowongan_scheduler_service.py` dan router `ba
 - **Jadwal Harian Tetap**: Background task FastAPI (`lifespan` di `app/main.py`) menjalankan sinkronisasi otomatis setiap hari pukul **03:00 WIB** dan **10:00 WIB** (`Asia/Jakarta`), disertai *initial backfill* otomatis saat startup bila katalog masih kosong.
 - **Pembacaan Instan**: Endpoint `/api/lowongan/cari` dan `/api/lowongan/rekomendasi/{pengguna_id}` membaca langsung dari tabel `lowongan_kerja` di Supabase atau fallback cache lokal `backend/data/lowongan_cache.json` tanpa memblokir request dengan *live scraping*.
 - **Kontrol Manual**: Endpoint `GET /api/lowongan/status-sinkronisasi` dan `POST /api/lowongan/sinkronkan` dilengkapi `asyncio.Lock` untuk mencegah eksekusi ganda secara bersamaan.
+
+### BE-09: Ekspor PDF CV Vektor 1:1 via Headless Chrome (`POST /api/cv/ekspor-pdf`)
+Pada layanan `backend/app/services/pdf_service.py` dan router `backend/app/routers/cv.py`:
+- **Rendering Mesin Browser Asli (1:1 WYSIWYG & Lolos ATS)**: Menggunakan Google Chrome / Chromium Headless (`--headless=new --no-pdf-header-footer --print-to-pdf`) melalui `asyncio.to_thread(subprocess.run)` tanpa `shell=True`, menghasilkan file PDF vektor asli (teks dapat diseleksi/dibaca parser ATS) yang identik pixel-for-pixel dengan Pratinjau Kertas di Chrome.
+- **Konfigurasi Portabel & Fallback**: Mendukung variabel lingkungan opsional `CHROME_BIN` di `.env` (auto-deteksi Chrome/Chromium/Edge jika kosong) dan mengembalikan HTTP `503` jika browser tidak tersedia agar frontend otomatis jatuh ke Native Browser Print Iframe.
+- **Keamanan & Siklus Hidup Sumber Daya**: Sanitasi ketat menghapus `<script>`, `<iframe>`, `<object>`, `<embed>`, event handler `on*`, dan `javascript:` URI; batas ukuran payload 8 MB HTML / 2 MB CSS; seluruh profil dan berkas sementara berjalan dalam `tempfile.TemporaryDirectory` yang terhapus otomatis setelah render.
+
+### BE-10: Isi Ulang Otomatis Kuota Gratis Harian 100 Token (00:01 WIB) & Provisioning Ulang Google OAuth
+Pada layanan `backend/app/services/token_scheduler_service.py` serta router `backend/app/routers/auth.py`, `profil.py`, dan `pengaturan.py`:
+- **Isi Ulang Harian Pukul `00:01 WIB` (`Asia/Jakarta`)**: Background task FastAPI (`loop_penjadwal_token_harian` di `app/main.py` lifespan) bersama lazy catch-up di `GET /api/profil/{pengguna_id}` dan `POST /api/auth/masuk` otomatis mengisi ulang saldo pengguna yang berada di bawah `100` token kembali menjadi tepat `100` token pada setiap siklus hari baru mulai `00:01 WIB`.
+- **Idempotensi & Perlindungan Saldo Bonus**: Setiap isi ulang dicatat ke `transaksi_token` dengan `jenis_transaksi = "bonus_harian"` dan penanda `[siklus:YYYY-MM-DD]` sehingga pemakaian token di hari yang sama atau restart server tidak pernah memicu isi ulang ganda. Akun dengan saldo `>= 100` token (misal bonus admin) dipertahankan utuh tanpa dipotong.
+- **Pembersihan Menyeluruh & Provisioning Ulang Google OAuth**: Endpoint `POST /api/pengaturan/hapus-akun` menghapus seluruh 7 tabel anak (`transaksi_token`, `saldo_token`, `sesi_wawancara`, `evaluasi_wawancara`, `cv_pengguna`, `ulasan_aplikasi`, `profil_pengguna`) sebelum `pengguna` dan membersihkan cache refill. Bila pengguna tersebut masuk kembali via Google OAuth (`POST /api/auth/masuk` dengan `token_google`), backend otomatis melakukan *Just-In-Time (JIT) provisioning* akun baru terverifikasi (`email_terverifikasi: true`, `saldo_token: 100`, `nama_pengguna` anti-bentrok). Cakupan uji: `backend/tests/test_kuota_dan_akun.py`.
 
 
 

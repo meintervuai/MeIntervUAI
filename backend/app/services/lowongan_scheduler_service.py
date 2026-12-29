@@ -146,6 +146,16 @@ def _tarik_dan_gabungkan_sinkron() -> List[Dict[str, Any]]:
     return gabungan
 
 
+def _bersihkan_gaji_tampil(nilai: Any) -> str:
+    """Mengembalikan nominal gaji asli saja; buang teks placeholder tanpa angka (misal 'Kompetitif (...)')."""
+    teks = str(nilai or "").strip()
+    if not teks:
+        return ""
+    if not any(ch.isdigit() for ch in teks):
+        return ""
+    return teks[:150]
+
+
 def _simpan_ke_supabase_jika_tersedia(items: List[Dict[str, Any]], waktu_iso: str) -> bool:
     if not items:
         return False
@@ -162,7 +172,7 @@ def _simpan_ke_supabase_jika_tersedia(items: List[Dict[str, Any]], waktu_iso: st
                     "tipe_kerja": (item.get("tipe_kerja") or "Onsite")[:30],
                     "sumber": (item.get("sumber") or "LinkedIn")[:50],
                     "logo_perusahaan": item.get("logo_perusahaan") or "",
-                    "gaji_tampil": (item.get("gaji_tampil") or "")[:150],
+                    "gaji_tampil": _bersihkan_gaji_tampil(item.get("gaji_tampil")),
                     "url_asli": item.get("url_asli") or "",
                     "kategori": (item.get("kategori") or "General")[:100],
                     "kata_kunci": item.get("kata_kunci") or [],
@@ -234,6 +244,7 @@ def ambil_katalog_lowongan_tersimpan(
             for row in res.data:
                 item = dict(row)
                 item["id"] = item.get("lowongan_id") or item.get("id")
+                item["gaji_tampil"] = _bersihkan_gaji_tampil(item.get("gaji_tampil"))
                 daftar.append(item)
     except Exception:
         pass
@@ -241,7 +252,11 @@ def ambil_katalog_lowongan_tersimpan(
     # 2. Fallback ke cache persisten lokal bila tabel Supabase belum dibuat/kosong
     if not daftar:
         cache = _baca_cache_lokal()
-        daftar = list(cache.get("items") or [])
+        daftar = []
+        for raw in (cache.get("items") or []):
+            item = dict(raw)
+            item["gaji_tampil"] = _bersihkan_gaji_tampil(item.get("gaji_tampil"))
+            daftar.append(item)
 
     # 3. Filtering di memori (cepat & akurat)
     if sumber and sumber.strip().lower() != "semua":

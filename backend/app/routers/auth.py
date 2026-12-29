@@ -6,6 +6,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, EmailStr
 from app.services.supabase_service import get_supabase_client, buat_id_terstruktur
+from app.services.token_scheduler_service import pastikan_kuota_harian_pengguna
 
 router = APIRouter(prefix="/api/auth", tags=["Autentikasi"])
 
@@ -125,22 +126,46 @@ async def masuk_pengguna(data: PermintaanMasuk):
         # Cek data pengguna di database
         kueri_pengguna = sb.table("pengguna").select("*").eq("email", email_pengguna).limit(1).execute()
         if not kueri_pengguna.data:
-            # Jika pengguna login google pertama kali
+            if not data.token_google:
+                return {
+                    "status": "galat",
+                    "pesan": "Akun tidak ditemukan. Silakan daftar terlebih dahulu."
+                }
+
+            # Provisioning akun baru untuk login Google OAuth (pengguna baru maupun daftar ulang setelah hapus akun)
             pengguna_id = buat_id_terstruktur("user", "pengguna", "pengguna_id")
-            nama_default = email_pengguna.split("@")[0]
-            sb.table("pengguna").insert({
+            auth_uid = getattr(hasil.user, "id", None) if hasil and getattr(hasil, "user", None) else None
+            meta = getattr(hasil.user, "user_metadata", {}) or {} if hasil and getattr(hasil, "user", None) else {}
+            nama_meta = (meta.get("full_name") or meta.get("name") or meta.get("nama_pengguna") or "").strip()
+            nama_dasar = (nama_meta or email_pengguna.split("@")[0]).strip()[:80] or "kandidat"
+
+            # Pastikan nama_pengguna tidak bentrok dengan constraint UNIQUE di tabel pengguna
+            nama_pengguna_final = nama_dasar
+            try:
+                cek_nama = sb.table("pengguna").select("pengguna_id").eq("nama_pengguna", nama_pengguna_final).limit(1).execute()
+                if cek_nama.data:
+                    nama_pengguna_final = f"{nama_dasar[:74]}_{pengguna_id[-4:]}"
+            except Exception:
+                pass
+
+            payload_pengguna = {
                 "pengguna_id": pengguna_id,
                 "email": email_pengguna,
-                "nama_pengguna": nama_default,
+                "nama_pengguna": nama_pengguna_final,
                 "peran": "kandidat",
                 "email_terverifikasi": True,
                 "login_terakhir": datetime.now(timezone.utc).isoformat()
-            }).execute()
+            }
+            if auth_uid:
+                payload_pengguna["auth_user_id"] = auth_uid
+
+            sb.table("pengguna").insert(payload_pengguna).execute()
 
             sb.table("profil_pengguna").insert({
                 "profil_id": buat_id_terstruktur("prof", "profil_pengguna", "profil_id"),
                 "pengguna_id": pengguna_id,
-                "nama_lengkap": nama_default
+                "nama_lengkap": nama_meta or nama_pengguna_final,
+                "preferensi_bahasa": "id"
             }).execute()
 
             sb.table("saldo_token").insert({
@@ -150,7 +175,26 @@ async def masuk_pengguna(data: PermintaanMasuk):
                 "total_terpakai": 0
             }).execute()
 
-            user_record = {"pengguna_id": pengguna_id, "email": email_pengguna, "nama_pengguna": nama_default, "peran": "kandidat"}
+            try:
+                sb.table("transaksi_token").insert({
+                    "transaksi_id": buat_id_terstruktur("tran", "transaksi_token", "transaksi_id"),
+                    "pengguna_id": pengguna_id,
+                    "jenis_transaksi": "bonus_daftar",
+                    "jumlah_token": 100,
+                    "saldo_sebelum": 0,
+                    "saldo_sesudah": 100,
+                    "keterangan": "Kuota awal akun Google OAuth (100 token gratis/hari)"
+                }).execute()
+            except Exception:
+                pass
+
+            user_record = {
+                "pengguna_id": pengguna_id,
+                "email": email_pengguna,
+                "nama_pengguna": nama_pengguna_final,
+                "peran": "kandidat",
+                "email_terverifikasi": True,
+            }
         else:
             user_record = kueri_pengguna.data[0]
 
@@ -200,9 +244,17 @@ async def masuk_pengguna(data: PermintaanMasuk):
                     "email": email_pengguna
                 }
 
-        # Ambil saldo token pengguna
-        saldo_data = sb.table("saldo_token").select("jumlah_saldo").eq("pengguna_id", user_record["pengguna_id"]).limit(1).execute()
-        saldo_terkini = saldo_data.data[0]["jumlah_saldo"] if saldo_data.data else 100
+        # Pastikan kuota gratis harian 100 token (00:01 WIB) sudah sinkron sebelum mengembalikan saldo
+        try:
+            saldo_refill = pastikan_kuota_harian_pengguna(user_record["pengguna_id"])
+        except Exception:
+            saldo_refill = None
+
+        if saldo_refill is not None:
+            saldo_terkini = saldo_refill
+        else:
+            saldo_data = sb.table("saldo_token").select("jumlah_saldo").eq("pengguna_id", user_record["pengguna_id"]).limit(1).execute()
+            saldo_terkini = saldo_data.data[0]["jumlah_saldo"] if saldo_data.data else 100
 
         return {
             "status": "sukses",
@@ -212,6 +264,7 @@ async def masuk_pengguna(data: PermintaanMasuk):
                 "email": user_record["email"],
                 "nama_pengguna": user_record["nama_pengguna"],
                 "peran": user_record.get("peran", "kandidat"),
+                "email_terverifikasi": True,
                 "saldo_token": saldo_terkini
             }
         }

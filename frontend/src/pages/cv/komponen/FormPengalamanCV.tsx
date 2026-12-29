@@ -5,7 +5,19 @@ import { Tombol } from '../../../components/ui/Tombol';
 import { useBahasa } from '../../../i18n';
 import { Briefcase, Trash2, Plus } from 'lucide-react';
 
+export type KategoriPengalaman = 'kerja' | 'magang' | 'freelance' | 'organisasi' | 'kepanitiaan' | 'kustom';
+
+export const URUTAN_KATEGORI_PENGALAMAN: Exclude<KategoriPengalaman, 'kustom'>[] = [
+  'kerja',
+  'magang',
+  'freelance',
+  'organisasi',
+  'kepanitiaan',
+];
+
 export interface ItemPengalaman {
+  kategori?: KategoriPengalaman;
+  kategoriKustom?: string;
   perusahaan: string;
   posisi: string;
   periode: string;
@@ -23,33 +35,70 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
 }) => {
   const { t } = useBahasa();
   const [indeksAkanDihapus, setIndeksAkanDihapus] = useState<number | null>(null);
+  const [indeksDraftBaru, setIndeksDraftBaru] = useState<number | null>(null);
+
+  const apakahPengalamanLengkap = (exp: ItemPengalaman): boolean => {
+    const kategoriValid = exp.kategori !== 'kustom' || Boolean(exp.kategoriKustom?.trim());
+    return Boolean(
+      kategoriValid && exp.perusahaan.trim() && exp.posisi.trim() && exp.periode.trim() && exp.deskripsi.trim()
+    );
+  };
+
+  const adaItemBelumLengkap = daftarPengalaman.some((exp) => !apakahPengalamanLengkap(exp));
 
   const tambahPengalaman = () => {
+    if (adaItemBelumLengkap) return;
+    const indeksBaru = daftarPengalaman.length;
     setDaftarPengalaman([
-      { perusahaan: '', posisi: '', periode: '', deskripsi: '' },
       ...daftarPengalaman,
+      { kategori: 'kerja', perusahaan: '', posisi: '', periode: '', deskripsi: '' },
     ]);
+    setIndeksDraftBaru(indeksBaru);
   };
 
   const hapusPengalaman = (idx: number) => {
     setDaftarPengalaman(daftarPengalaman.filter((_, i) => i !== idx));
+    if (indeksDraftBaru === idx) {
+      setIndeksDraftBaru(null);
+    } else if (indeksDraftBaru !== null && idx < indeksDraftBaru) {
+      setIndeksDraftBaru(indeksDraftBaru - 1);
+    }
   };
 
   const updatePengalaman = (idx: number, field: keyof ItemPengalaman, val: string) => {
     const baru = [...daftarPengalaman];
-    baru[idx][field] = val;
+    baru[idx] = { ...baru[idx], [field]: val };
     setDaftarPengalaman(baru);
   };
 
+  // Item baru ditampilkan sementara di atas untuk kemudahan isi, tapi nomor & urutan data tetap di akhir
+  const daftarIndeksTampil = daftarPengalaman.map((_, i) => i);
+  if (indeksDraftBaru !== null && indeksDraftBaru >= 0 && indeksDraftBaru < daftarPengalaman.length) {
+    const pos = daftarIndeksTampil.indexOf(indeksDraftBaru);
+    if (pos > 0) {
+      daftarIndeksTampil.splice(pos, 1);
+      daftarIndeksTampil.unshift(indeksDraftBaru);
+    }
+  }
+
+  const opsiKategori: { id: KategoriPengalaman; label: string }[] = [
+    { id: 'kerja', label: t.cvBuilder.katPengalamanKerja },
+    { id: 'magang', label: t.cvBuilder.katPengalamanMagang },
+    { id: 'freelance', label: t.cvBuilder.katPengalamanFreelance },
+    { id: 'organisasi', label: t.cvBuilder.katPengalamanOrganisasi },
+    { id: 'kepanitiaan', label: t.cvBuilder.katPengalamanKepanitiaan },
+    { id: 'kustom', label: t.cvBuilder.katLainnyaKustom },
+  ];
+
   const inputCls =
-    'w-full px-3.5 py-2.5 text-sm text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[42px] focus:outline-none focus:ring-2 focus:ring-orange-600';
-  const labelCls = 'block text-xs font-semibold text-stone-700 mb-1.5';
+    'w-full px-3.5 py-2.5 text-base sm:text-[15px] text-stone-900 bg-white border border-stone-300 rounded-xl min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-600';
+  const labelCls = 'block text-xs sm:text-sm font-semibold text-stone-700 mb-1.5';
 
   return (
     <div className="space-y-4 animate-fadeIn">
       <Kartu className="p-4 sm:p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-stone-200 pb-2">
-          <h3 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+          <h3 className="text-base sm:text-lg font-bold text-stone-900 flex items-center gap-1.5">
             <Briefcase className="w-4 h-4 text-orange-700" />
             <span>{t.cvBuilder.bagianPengalaman}</span>
           </h3>
@@ -57,7 +106,9 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
             varian="sekunder"
             ukuran="sm"
             onClick={tambahPengalaman}
-            className="text-xs font-bold text-orange-900 border-orange-200 hover:bg-orange-50 min-h-[38px] px-3 rounded-lg"
+            disabled={adaItemBelumLengkap}
+            title={adaItemBelumLengkap ? t.cvBuilder.lengkapiItemSebelumTambah : undefined}
+            className="text-xs sm:text-sm font-bold text-orange-900 border-orange-200 hover:bg-orange-50 min-h-[40px] px-3.5 rounded-lg disabled:opacity-45 disabled:cursor-not-allowed"
           >
             <Plus className="w-3.5 h-3.5 mr-1 text-orange-700" />
             <span>{t.cvBuilder.tambahPengalaman}</span>
@@ -65,14 +116,34 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
         </div>
 
         {daftarPengalaman.length === 0 ? (
-          <div className="text-center py-8 text-stone-500 text-xs">
+          <div className="text-center py-8 text-stone-500 text-xs sm:text-sm">
             {t.cvBuilder.pengalamanKosong}
           </div>
         ) : (
-          daftarPengalaman.map((exp, idx) => (
-            <div key={idx} className="p-3.5 sm:p-4 rounded-xl bg-white border border-stone-200 space-y-3">
+          daftarIndeksTampil.map((idx) => {
+            const exp = daftarPengalaman[idx];
+            const sedangDraft = idx === indeksDraftBaru;
+            return (
+            <div
+              key={idx}
+              onBlur={(e) => {
+                if (sedangDraft && !e.currentTarget.contains(e.relatedTarget as Node | null) && apakahPengalamanLengkap(exp)) {
+                  setIndeksDraftBaru(null);
+                }
+              }}
+              className={`p-3.5 sm:p-4 rounded-xl bg-white border space-y-3 ${
+                sedangDraft ? 'border-orange-300' : 'border-stone-200'
+              }`}
+            >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-stone-500 font-mono">#{idx + 1}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs sm:text-sm font-bold text-stone-500 font-mono">#{idx + 1}</span>
+                  {sedangDraft && (
+                    <span className="text-xs font-semibold text-orange-700">
+                      · {t.cvBuilder.sedangDiisiLabel}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => setIndeksAkanDihapus(idx)}
@@ -83,24 +154,48 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
+              <div className="space-y-2">
+                <label className={labelCls}>{t.cvBuilder.kategoriPengalamanLabel}</label>
+                <select
+                  value={exp.kategori || 'kerja'}
+                  onChange={(e) => updatePengalaman(idx, 'kategori', e.target.value)}
+                  className={inputCls}
+                >
+                  {opsiKategori.map((opsi) => (
+                    <option key={opsi.id} value={opsi.id}>
+                      {opsi.label}
+                    </option>
+                  ))}
+                </select>
+                {(exp.kategori || 'kerja') === 'kustom' && (
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={exp.kategoriKustom || ''}
+                    onChange={(e) => updatePengalaman(idx, 'kategoriKustom', e.target.value)}
+                    placeholder={t.cvBuilder.katKustomPengalamanPlaceholder}
+                    className={inputCls}
+                  />
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>{t.cvBuilder.namaPerusahaan}</label>
+                  <label className={labelCls}>{t.cvBuilder.instansiPengalamanLabel}</label>
                   <input
                     type="text"
                     value={exp.perusahaan}
                     onChange={(e) => updatePengalaman(idx, 'perusahaan', e.target.value)}
-                    placeholder="Contoh: PT Teknologi Bangsa"
+                    placeholder="Contoh: PT Teknologi Bangsa / BEM UI"
                     className={inputCls}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>{t.cvBuilder.posisiJabatan}</label>
+                  <label className={labelCls}>{t.cvBuilder.posisiPeranLabel}</label>
                   <input
                     type="text"
                     value={exp.posisi}
                     onChange={(e) => updatePengalaman(idx, 'posisi', e.target.value)}
-                    placeholder="Contoh: Frontend Engineer"
+                    placeholder="Contoh: Frontend Engineer / Ketua Divisi"
                     className={inputCls}
                   />
                 </div>
@@ -122,11 +217,15 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
                   value={exp.deskripsi}
                   onChange={(e) => updatePengalaman(idx, 'deskripsi', e.target.value)}
                   placeholder={t.cvBuilder.deskripsiPlaceholder}
-                  className="w-full px-3.5 py-2.5 text-sm text-stone-900 rounded-xl border border-stone-300 bg-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-600"
+                  className="w-full px-3.5 py-2.5 text-base sm:text-[15px] text-stone-900 rounded-xl border border-stone-300 bg-white leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-600"
                 />
+                <p className="mt-1.5 text-xs sm:text-sm text-stone-500">
+                  {t.cvBuilder.petunjukPoinDeskripsi}
+                </p>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </Kartu>
 
@@ -149,7 +248,7 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
               <button
                 type="button"
                 onClick={() => setIndeksAkanDihapus(null)}
-                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-bold min-h-[40px] cursor-pointer"
+                className="px-4 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-sm font-bold min-h-[40px] cursor-pointer"
               >
                 Tidak
               </button>
@@ -159,7 +258,7 @@ export const FormPengalamanCV: React.FC<PropertiFormPengalamanCV> = ({
                   hapusPengalaman(indeksAkanDihapus);
                   setIndeksAkanDihapus(null);
                 }}
-                className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold min-h-[40px] cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-sm font-bold min-h-[40px] cursor-pointer"
               >
                 Ya, Hapus
               </button>

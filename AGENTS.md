@@ -122,9 +122,9 @@ Setiap umpan balik aksi pengguna (sukses simpan, error API, info sistem):
    - Dilarang membuat tag `<div className="bg-emerald-50 border ...">` manual di tengah-tengah form atau header. Pola ini memicu dorongan tata letak mendadak (*layout push*) yang merusak ritme visual dan menggeser posisi inputan pengguna.
 2. **Wajib Menggunakan Komponen Standar Reusable `NotifikasiToast`**:
    - Seluruh halaman dan komponen wajib mengimpor dan memakai `NotifikasiToast` dari `src/components/ui/NotifikasiToast.tsx`.
-   - **Posisi Mengambang & Non-Intrusif (Ergonomi Multi-Device)**:
-     - **Desktop & Tablet (`≥ 768px`)**: Melayang di **Pojok Kanan Bawah (`md:bottom-6 md:right-6`)** seperti pola snackbar modern agar tidak menutupi tombol simpan, header, atau aksi di bagian atas.
-     - **Ponsel Mobile (`< 768px`)**: Melayang di **Bagian Atas (`top-16 inset-x-0 flex justify-center`)** di bawah header agar tidak bertabrakan dengan *Bottom App Navigation Bar* dan zona jangkauan jempol bawah.
+   - **Posisi Mengambang & Non-Intrusif (Pojok Kanan Bawah di Semua Layar)**:
+     - **Desktop & Tablet (`≥ 768px`)**: Melayang di **Pojok Kanan Bawah (`md:bottom-6 right-6`)** seperti pola snackbar modern agar tidak menutupi header atau tombol aksi atas.
+     - **Ponsel Mobile (`< 768px`)**: Melayang di **Pojok Kanan Bawah** (`bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.5rem))] right-3`) tepat di atas *Bottom Navigation Bar* / bar input chat agar tidak menutupi konten atas maupun tombol navigasi bawah.
      - Memiliki timer penutupan otomatis (*auto-dismiss* 4 detik) dan tombol tutup manual (`X`).
 
 ---

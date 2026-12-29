@@ -5,6 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 from app.services.supabase_service import get_supabase_client
+from app.services.token_scheduler_service import pastikan_kuota_harian_pengguna
 
 router = APIRouter(prefix="/api/profil", tags=["Profil & Onboarding"])
 
@@ -23,6 +24,11 @@ async def ambil_profil_pengguna(pengguna_id: str):
     """
     sb = get_supabase_client()
     try:
+        try:
+            pastikan_kuota_harian_pengguna(pengguna_id)
+        except Exception:
+            pass
+
         profil = sb.table("profil_pengguna").select("*").eq("pengguna_id", pengguna_id).limit(1).execute()
         saldo = sb.table("saldo_token").select("*").eq("pengguna_id", pengguna_id).limit(1).execute()
 

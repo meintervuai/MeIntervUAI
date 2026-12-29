@@ -90,3 +90,18 @@ def test_sinkronisasi_dan_cari_instan_dari_cache(tmp_path, monkeypatch):
     r_status = client.get("/api/lowongan/status-sinkronisasi")
     assert r_status.status_code == 200
     assert r_status.json()["total_katalog"] == 2
+    # Pastikan placeholder "Kompetitif" tanpa angka dibersihkan menjadi ""
+    assert body_cari["data"][0]["gaji_tampil"] == ""
+
+
+def test_bersihkan_gaji_tampil_hanya_nominal_asli():
+    """Memastikan placeholder tanpa angka dihapus sementara nominal gaji asli dipertahankan."""
+    assert sched._bersihkan_gaji_tampil("Kompetitif (Sesuai Kualifikasi)") == ""
+    assert sched._bersihkan_gaji_tampil("Kompetitif (Kalibrr)") == ""
+    assert sched._bersihkan_gaji_tampil("Competitive (Remote Global)") == ""
+    assert sched._bersihkan_gaji_tampil("") == ""
+    assert (
+        sched._bersihkan_gaji_tampil("Rp 10.000.000 - Rp 15.000.000 / bln")
+        == "Rp 10.000.000 - Rp 15.000.000 / bln"
+    )
+    assert sched._bersihkan_gaji_tampil("$70,000 - $90,000 / yr") == "$70,000 - $90,000 / yr"

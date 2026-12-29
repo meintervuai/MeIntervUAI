@@ -1,6 +1,6 @@
 // Komponen NotifikasiToast (FE-02, UX-03, UX-16):
 // Standar UI Toast/Snackbar Mengambang (Floating) Reusable
-// Mencegah Layout Shift, posisi adaptif (mobile: melayang di atas bottom navigation bar, desktop: top right),
+// Mencegah Layout Shift, posisi konsisten di pojok kanan bawah (mobile & desktop),
 // auto-dismiss dengan timer, dan mendukung aksi tutup manual.
 
 import React, { useEffect } from 'react';
@@ -53,10 +53,10 @@ export const NotifikasiToast: React.FC<PropertiToast> = ({
     <div
       role="status"
       aria-live="polite"
-      className="fixed z-50 pointer-events-none inset-x-0 top-16 md:top-auto md:bottom-6 md:right-6 md:left-auto flex justify-center md:justify-end px-4"
+      className="fixed z-[70] pointer-events-none bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.5rem))] md:bottom-6 right-3 sm:right-6 left-3 sm:left-auto flex justify-end"
     >
       <div
-        className={`pointer-events-auto flex items-center gap-3 py-3 px-4 rounded-xl border shadow-xl max-w-sm w-full sm:w-auto transition-all animate-bounce-subtle ${warnaBg}`}
+        className={`pointer-events-auto flex items-center gap-3 py-3 px-4 rounded-xl border shadow-xl max-w-[min(22rem,calc(100vw-1.5rem))] sm:max-w-sm w-auto transition-all animate-bounce-subtle ${warnaBg}`}
       >
         <Ikon className={`w-5 h-5 shrink-0 ${warnaIkon}`} />
         <span className="text-xs sm:text-sm font-medium leading-snug flex-1">

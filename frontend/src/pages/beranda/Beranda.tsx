@@ -1,25 +1,17 @@
-// Halaman Beranda & Studio Simulasi: Asymmetric Bento Grid (pages/beranda/Beranda.tsx)
-// Mematuhi FE-01..FE-07, UX-11 (320px-1920px), Zero Colored Text Box, Zero Em-Dash,
-// dan terintegrasi langsung dengan DataAwal, NotifikasiToast, serta AuditKualitasCVCard.
+// Halaman Beranda & Studio Karir: Opsi 1 Terracotta Career Hub (Desktop 7:5 Hero+Progres -> 6:6 Simulasi+Lowongan -> 12 Audit CV inline, Mobile 3-Tab).
+// Mematuhi FE-01..FE-07, UX-11 (320px-1920px), Zero Colored Text Box, Zero Em-Dash, dan 100% data nyata dari backend.
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DataAwal } from './DataAwal';
 import { AuditKualitasCVCard } from './AuditKualitasCVCard';
+import { HeroBinaBeranda } from './komponen/HeroBinaBeranda';
+import { PanelSimulasiBeranda, ModeSimulasiBeranda } from './komponen/PanelSimulasiBeranda';
+import { PanelWawancaraBeranda, ItemHistoriBeranda } from './komponen/PanelWawancaraBeranda';
+import { PanelLowonganBeranda, ItemLowonganRingkas } from './komponen/PanelLowonganBeranda';
 import { NotifikasiToast, TipeToast } from '../../components/ui/NotifikasiToast';
 import { api } from '../../services/api';
 import { useBahasa } from '../../i18n';
-import {
-  Video,
-  Mic,
-  MessageSquareText,
-  Search,
-  CheckCircle2,
-  Circle,
-  AlertCircle,
-  ArrowRight,
-  Lock,
-} from 'lucide-react';
 
 interface PropertiBeranda {
   pengguna: any;
@@ -29,26 +21,7 @@ interface PropertiBeranda {
 export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPengguna }) => {
   const { t } = useBahasa();
   const navigate = useNavigate();
-  const carouselRef = useRef<HTMLDivElement>(null);
-  const jedaSlideshowHinggaRef = useRef<number>(0);
-
-  useEffect(() => {
-    let slideIndex = 0;
-    const timer = setInterval(() => {
-      const el = carouselRef.current;
-      if (!el || window.innerWidth >= 1024) return;
-      if (Date.now() < jedaSlideshowHinggaRef.current) return;
-      const slides = el.children;
-      if (slides.length < 2) return;
-      slideIndex = (slideIndex + 1) % slides.length;
-      const targetSlide = slides[slideIndex] as HTMLElement;
-      el.scrollTo({
-        left: Math.max(0, targetSlide.offsetLeft - 16),
-        behavior: 'smooth',
-      });
-    }, 4500);
-    return () => clearInterval(timer);
-  }, []);
+  const penggunaId = pengguna?.pengguna_id || '';
 
   // State Onboarding Modal
   const [modalOnboarding, setModalOnboarding] = useState(false);
@@ -57,25 +30,40 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
   const [jenisKelamin, setJenisKelamin] = useState('pria');
   const [roleImpian, setRoleImpian] = useState('');
 
-  // Status CV & Hasil Audit
+  // Status CV, Histori Wawancara & Rekomendasi Lowongan (100% Real Data)
   const [cvTersedia, setCvTersedia] = useState(false);
   const [dataCvPengguna, setDataCvPengguna] = useState<any>(null);
   const [skorAts, setSkorAts] = useState<number | null>(null);
   const [rekomendasiAi, setRekomendasiAi] = useState<any>(null);
   const [sedangAnalisis, setSedangAnalisis] = useState(false);
 
-  // Mode Simulasi & Notifikasi
-  const [modeSimulasi, setModeSimulasi] = useState<'teks' | 'suara' | 'video'>('video');
+  const [daftarHistori, setDaftarHistori] = useState<ItemHistoriBeranda[]>([]);
+  const [sedangMemuatHistori, setSedangMemuatHistori] = useState(true);
+
+  const [daftarLowongan, setDaftarLowongan] = useState<ItemLowonganRingkas[]>([]);
+  const [sedangMemuatLowongan, setSedangMemuatLowongan] = useState(true);
+  const [galatLowongan, setGalatLowongan] = useState(false);
+
+  // Mode Simulasi, Tab Mobile & Notifikasi
+  const [modeSimulasi, setModeSimulasi] = useState<ModeSimulasiBeranda>('video');
+  const [tabMobileAktif, setTabMobileAktif] = useState<'wawancara' | 'audit' | 'lowongan'>('wawancara');
   const [sedangMemuatBeranda, setSedangMemuatBeranda] = useState(true);
   const [notif, setNotif] = useState<{ tipe: TipeToast; pesan: string } | null>(null);
 
-  const kunciCacheBeranda = pengguna?.pengguna_id ? `beranda_status_cache_${pengguna.pengguna_id}` : null;
+  const kunciCacheBeranda = penggunaId ? `beranda_status_cache_${penggunaId}` : null;
+  const kunciCacheHistori = penggunaId ? `intervu_histori_simulasi_${penggunaId}` : null;
+  const kunciCacheLowongan = penggunaId ? `beranda_lowongan_cache_${penggunaId}` : null;
 
-  // 1. Caching Instan (0 ms)
+  // 1. Hidrasi Instan dari Cache Lokal (0 ms Stale-While-Revalidate)
   useEffect(() => {
-    if (!kunciCacheBeranda) return;
+    if (!penggunaId) {
+      setSedangMemuatBeranda(false);
+      setSedangMemuatHistori(false);
+      setSedangMemuatLowongan(false);
+      return;
+    }
     try {
-      const cached = localStorage.getItem(kunciCacheBeranda);
+      const cached = kunciCacheBeranda ? localStorage.getItem(kunciCacheBeranda) : null;
       if (cached) {
         const d = JSON.parse(cached);
         if (d) {
@@ -90,16 +78,80 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
           setSedangMemuatBeranda(false);
         }
       }
+      const cachedHist = kunciCacheHistori ? localStorage.getItem(kunciCacheHistori) : null;
+      if (cachedHist) {
+        const parsedH = JSON.parse(cachedHist);
+        if (Array.isArray(parsedH)) {
+          setDaftarHistori(parsedH);
+          setSedangMemuatHistori(false);
+        }
+      }
+      const cachedJob = kunciCacheLowongan ? localStorage.getItem(kunciCacheLowongan) : null;
+      if (cachedJob) {
+        const parsedJ = JSON.parse(cachedJob);
+        if (Array.isArray(parsedJ)) {
+          setDaftarLowongan(parsedJ);
+          setSedangMemuatLowongan(false);
+        }
+      }
     } catch {}
-  }, [kunciCacheBeranda]);
+  }, [penggunaId, kunciCacheBeranda, kunciCacheHistori, kunciCacheLowongan]);
 
-  const muatDataStatus = () => {
-    if (!pengguna?.pengguna_id) return;
+  const muatLowongan = useCallback(async () => {
+    if (!penggunaId) return;
+    setGalatLowongan(false);
+    try {
+      const resRekom = await api.ambilRekomendasiLowongan(penggunaId);
+      const gabungan: ItemLowonganRingkas[] = [];
+      const seen = new Set<string>();
+      const pushUnik = (arr: any) => {
+        if (!Array.isArray(arr)) return;
+        for (const item of arr) {
+          if (item?.id && !seen.has(item.id)) {
+            seen.add(item.id);
+            gabungan.push({
+              id: item.id,
+              judul: item.judul,
+              perusahaan: item.perusahaan,
+              lokasi: item.lokasi,
+              tipe_kerja: item.tipe_kerja,
+              skor_kecocokan: item.skor_kecocokan,
+            });
+          }
+        }
+      };
+      pushUnik(resRekom?.rekomendasi_cv);
+      pushUnik(resRekom?.rekomendasi_simulasi);
+
+      if (gabungan.length === 0) {
+        const resCari = await api.cariLowongan();
+        pushUnik(resCari?.lowongan || resCari?.data);
+      }
+
+      const ringkas = gabungan.slice(0, 6);
+      setDaftarLowongan(ringkas);
+      if (kunciCacheLowongan) {
+        try {
+          localStorage.setItem(kunciCacheLowongan, JSON.stringify(ringkas));
+        } catch {}
+      }
+    } catch {
+      setGalatLowongan(true);
+    } finally {
+      setSedangMemuatLowongan(false);
+    }
+  }, [penggunaId, kunciCacheLowongan]);
+
+  // 2. Sinkronisasi Latar Belakang Paralel (Profil, CV, Histori, Lowongan)
+  useEffect(() => {
+    if (!penggunaId) return;
+
     Promise.all([
-      api.getProfil(pengguna.pengguna_id).catch(() => null),
-      api.ambilStatusCV(pengguna.pengguna_id).catch(() => null),
+      api.getProfil(penggunaId).catch(() => null),
+      api.ambilStatusCV(penggunaId).catch(() => null),
+      api.ambilHistoriSimulasi(penggunaId).catch(() => null),
     ])
-      .then(([resProfil, resCv]) => {
+      .then(([resProfil, resCv, resHistori]) => {
         const updateCache: Record<string, any> = {};
 
         if (resProfil && resProfil.status === 'sukses') {
@@ -144,6 +196,15 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
           }
         }
 
+        if (resHistori?.status === 'sukses' && Array.isArray(resHistori.histori)) {
+          setDaftarHistori(resHistori.histori);
+          if (kunciCacheHistori) {
+            try {
+              localStorage.setItem(kunciCacheHistori, JSON.stringify(resHistori.histori.slice(0, 15)));
+            } catch {}
+          }
+        }
+
         if (kunciCacheBeranda && Object.keys(updateCache).length > 0) {
           try {
             localStorage.setItem(kunciCacheBeranda, JSON.stringify(updateCache));
@@ -152,37 +213,24 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
       })
       .finally(() => {
         setSedangMemuatBeranda(false);
+        setSedangMemuatHistori(false);
       });
-  };
 
-  useEffect(() => {
-    muatDataStatus();
-  }, [pengguna?.pengguna_id, kunciCacheBeranda]);
-
-  const tanganiSelesaiDataAwal = (dataProfil: {
-    umur?: number;
-    jenis_kelamin: string;
-    status_pekerjaan: string;
-    role_impian?: string;
-  }) => {
-    if (dataProfil.umur) setUmur(dataProfil.umur);
-    setJenisKelamin(dataProfil.jenis_kelamin);
-    setStatusPekerjaan(dataProfil.status_pekerjaan);
-    if (dataProfil.role_impian) setRoleImpian(dataProfil.role_impian);
-    setModalOnboarding(false);
-  };
+    muatLowongan();
+  }, [penggunaId, kunciCacheBeranda, kunciCacheHistori, muatLowongan]);
 
   const tanganiJalankanAnalisisAts = async () => {
-    if (!pengguna?.pengguna_id) return;
+    if (!penggunaId) return;
     setSedangAnalisis(true);
     try {
-      const res = await api.analisisSkorCV({ pengguna_id: pengguna.pengguna_id });
+      const res = await api.analisisSkorCV({ pengguna_id: penggunaId });
       if (res.status === 'sukses') {
         setSkorAts(res.skor_ats);
         setRekomendasiAi(res.rekomendasi_ai);
         setCvTersedia(true);
-        if (res.sisa_saldo_token !== undefined && onPerbaruiPengguna) {
-          onPerbaruiPengguna({ ...pengguna, saldo_token: res.sisa_saldo_token });
+        const saldoBaru = res.saldo_token ?? res.sisa_saldo_token;
+        if (typeof saldoBaru === 'number' && onPerbaruiPengguna) {
+          onPerbaruiPengguna({ ...pengguna, saldo_token: saldoBaru });
         }
         setNotif({ tipe: 'sukses', pesan: 'Audit kualitas CV ATS selesai diperbarui.' });
       } else {
@@ -195,299 +243,236 @@ export const Beranda: React.FC<PropertiBeranda> = ({ pengguna, onPerbaruiPenggun
     }
   };
 
-  const biayaMode = {
-    teks: 10,
-    suara: 15,
-    video: 25,
-  };
+  // Deteksi sesi simulasi aktif yang sedang terkunci (< 4 jam)
+  const sesiSimulasiAktif = (() => {
+    try {
+      const kunci = `intervu_simulasi_sesi_aktif_${penggunaId || 'guest'}`;
+      const raw = localStorage.getItem(kunci);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        parsed?.sesiId &&
+        Array.isArray(parsed.daftarPesan) &&
+        parsed.daftarPesan.length > 0 &&
+        Date.now() - (parsed.waktuMulai || 0) < 4 * 60 * 60 * 1000
+      ) {
+        return parsed as { modeSimulasi: ModeSimulasiBeranda; targetRole?: string };
+      }
+    } catch {}
+    return null;
+  })();
 
-  const modeDeskripsiMap = {
-    teks: `${t.beranda.modeTeksJudul}: ${t.beranda.modeTeksDesc}`,
-    suara: `${t.beranda.modeSuaraJudul}: ${t.beranda.modeSuaraDesc}`,
-    video: `${t.beranda.modeVideoJudul}: ${t.beranda.modeVideoDesc}`,
+  const modeAktifTampil: ModeSimulasiBeranda = sesiSimulasiAktif?.modeSimulasi || modeSimulasi;
+  const sesiValidTerbaru = daftarHistori.find(
+    (s) => typeof s?.skor_keseluruhan === 'number' && s.skor_keseluruhan > 0
+  );
+  const skorWawancaraTerakhir = sesiValidTerbaru?.skor_keseluruhan ?? null;
+
+  const targetPeranTampil =
+    roleImpian.trim() ||
+    dataCvPengguna?.target_role?.trim() ||
+    rekomendasiAi?.target_role?.trim() ||
+    dataCvPengguna?.konten_json?.pengalaman_kerja?.[0]?.posisi?.trim() ||
+    t.beranda.posisiBelum;
+
+  const catatanBinaDinamis = !cvTersedia
+    ? t.beranda.catatanBinaBelumCv
+    : skorAts === null
+    ? t.beranda.catatanBinaBelumAudit
+    : sesiValidTerbaru?.kutipan_bina
+    ? sesiValidTerbaru.kutipan_bina
+    : skorWawancaraTerakhir === null
+    ? t.beranda.catatanBinaBelumSesi
+    : t.beranda.catatanBinaSudahSesi;
+
+  const salinTeks = (teks: string) => {
+    navigator.clipboard?.writeText(teks);
+    setNotif({ tipe: 'sukses', pesan: 'Kata kunci berhasil disalin ke clipboard.' });
   };
 
   if (sedangMemuatBeranda) {
     return (
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 md:pb-10 safe-padding-x font-sans animate-pulse">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
-          <div className="lg:col-span-7 h-56 rounded-3xl bg-stone-200" />
-          <div className="lg:col-span-5 h-56 rounded-3xl bg-stone-100 border border-stone-200" />
-          <div className="lg:col-span-5 h-44 rounded-3xl bg-stone-100 border border-stone-200" />
-          <div className="lg:col-span-7 h-44 rounded-3xl bg-stone-100 border border-stone-200" />
+      <div className="bg-[#F5F1EB] min-h-full">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-24 md:pb-6 safe-padding-x space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-7 h-56 rounded-2xl skeleton-shimmer" />
+            <div className="lg:col-span-5 h-56 rounded-2xl bg-white border border-[#E5DDD5] p-5 space-y-3">
+              <div className="h-4 w-40 rounded skeleton-shimmer" />
+              <div className="h-24 w-full rounded-xl skeleton-shimmer" />
+              <div className="grid grid-cols-2 gap-2">
+                <div className="h-6 rounded skeleton-shimmer" />
+                <div className="h-6 rounded skeleton-shimmer" />
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-6 h-60 rounded-2xl bg-white border border-[#E5DDD5] p-5 skeleton-shimmer" />
+            <div className="lg:col-span-6 h-60 rounded-2xl bg-white border border-[#E5DDD5] p-5 skeleton-shimmer" />
+          </div>
+          <div className="h-36 rounded-2xl bg-white border border-[#E5DDD5] p-5 skeleton-shimmer" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 md:pb-10 safe-padding-x font-sans">
-      {notif && (
-        <NotifikasiToast
-          tipe={notif.tipe}
-          pesan={notif.pesan}
-          onTutup={() => setNotif(null)}
+    <div className="bg-[#F5F1EB] min-h-full">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-24 md:pb-6 safe-padding-x space-y-4 font-sans">
+        {notif && (
+          <NotifikasiToast
+            tipe={notif.tipe}
+            pesan={notif.pesan}
+            onTutup={() => setNotif(null)}
+          />
+        )}
+
+        <DataAwal
+          terbuka={modalOnboarding}
+          pengguna={pengguna}
+          profilAwal={{ umur, jenis_kelamin: jenisKelamin, status_pekerjaan: statusPekerjaan, role_impian: roleImpian }}
+          onSelesai={(dataProfil) => {
+            if (dataProfil.umur) setUmur(dataProfil.umur);
+            setJenisKelamin(dataProfil.jenis_kelamin);
+            setStatusPekerjaan(dataProfil.status_pekerjaan);
+            if (dataProfil.role_impian) setRoleImpian(dataProfil.role_impian);
+            setModalOnboarding(false);
+          }}
         />
-      )}
 
-      {/* Dialog Profil Awal */}
-      <DataAwal
-        terbuka={modalOnboarding}
-        pengguna={pengguna}
-        profilAwal={{
-          umur,
-          jenis_kelamin: jenisKelamin,
-          status_pekerjaan: statusPekerjaan,
-          role_impian: roleImpian,
-        }}
-        onSelesai={tanganiSelesaiDataAwal}
-      />
-
-      {/* ASYMMETRIC BENTO GRID 12 KOLOM (Desktop) & 1 CAROUSEL 3-SLIDE (Mobile) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5">
-        {/* 1 CAROUSEL MOBILE (Slide 1: Selamat Datang, Slide 2: Target Karir, Slide 3: Alur Progres) -> lg:contents di Desktop */}
-        <div
-          ref={carouselRef}
-          onTouchStart={() => {
-            jedaSlideshowHinggaRef.current = Date.now() + 8000;
-          }}
-          onPointerDown={() => {
-            jedaSlideshowHinggaRef.current = Date.now() + 8000;
-          }}
-          className="flex lg:contents gap-3 overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 no-scrollbar"
-        >
-          {/* SLIDE 1: HERO CARD ORANYE (Desktop: Baris 1 Kiri, 7 Kolom) */}
-          <section className="min-w-[85%] sm:min-w-[75%] lg:min-w-0 lg:col-span-7 lg:order-1 snap-center rounded-2xl lg:rounded-3xl bg-gradient-to-br from-[#DF531E] to-[#C23F11] p-4 lg:p-8 text-white shadow-md shadow-orange-900/10 flex flex-col justify-between">
-            <div>
-              <div className="flex items-start justify-between gap-2 lg:gap-3 flex-wrap">
-                <div>
-                  <p className="text-[11px] lg:text-sm font-bold tracking-wider uppercase text-orange-100">
-                    {t.beranda.sambutan}
-                  </p>
-                  <h1 className="text-xl lg:text-4xl font-extrabold tracking-tight mt-0.5 leading-tight">
-                    {pengguna?.nama_pengguna || 'Kandidat'}
-                  </h1>
-                </div>
-
-                {/* Status CV Bersih tanpa pill berwarna */}
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-white shrink-0 pt-0.5">
-                  {cvTersedia ? (
-                    <>
-                      <CheckCircle2 className="w-4 h-4 text-orange-100 shrink-0" />
-                      <span>
-                        {skorAts !== null ? `${t.beranda.cvTerverifikasi} (${skorAts}/100)` : t.beranda.cvTerverifikasi}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <AlertCircle className="w-4 h-4 text-orange-100 shrink-0" />
-                      <span>{t.beranda.cvBelumLengkap}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-
-              <p className="text-xs lg:text-base text-orange-50 mt-2 lg:mt-4 max-w-lg leading-relaxed line-clamp-2 lg:line-clamp-none">
-                {cvTersedia
-                  ? 'CV ATS Anda sudah siap. Perbarui data atau jalankan audit AI kapan saja untuk menjaga skor tetap optimal.'
-                  : 'Lengkapi 5 bagian CV standar ATS terlebih dahulu untuk membuka seluruh mode simulasi wawancara.'}
-              </p>
-            </div>
-
-            <div className="mt-4 lg:mt-8">
-              <button
-                type="button"
-                onClick={() => navigate('/cv')}
-                className="w-full sm:w-auto px-5 py-2.5 lg:px-6 lg:py-3 rounded-xl bg-white hover:bg-orange-50 active:scale-[0.99] transition text-[#C84B1D] font-bold text-xs lg:text-sm shadow-sm min-h-[40px] lg:min-h-[44px] inline-flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{cvTersedia ? t.beranda.tombolPerbaruiCV : t.beranda.tombolBuatCV}</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </section>
-
-          {/* SLIDE 2: TARGET KARIR ANDA (Desktop: Baris 2 Kiri, 5 Kolom) */}
-          <section className="min-w-[85%] sm:min-w-[75%] lg:min-w-0 lg:col-span-5 lg:order-3 snap-center rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-4 lg:p-6 flex items-center justify-between gap-3 lg:gap-4">
-            <div className="space-y-2.5 lg:space-y-3.5 flex-1 min-w-0">
-              <div>
-                <h2 className="text-sm lg:text-lg font-bold text-stone-900">
-                  {t.beranda.targetKarirJudul}
-                </h2>
-                <p className="text-xs lg:text-sm text-stone-700 mt-1 lg:mt-1.5 leading-snug line-clamp-2">
-                  {t.beranda.posisiImpian}{' '}
-                  <span className="font-semibold text-stone-900">
-                    {roleImpian || t.beranda.posisiBelum}
-                  </span>
-                </p>
-              </div>
-
-              <div className="flex items-center flex-wrap gap-1.5 lg:gap-2">
-                <button
-                  type="button"
-                  onClick={() => navigate('/pengaturan')}
-                  className="px-3 py-1.5 lg:px-3.5 lg:py-2 rounded-lg bg-[#FAF8F5] border border-[#DDD4CA] hover:bg-white text-xs font-semibold text-stone-800 transition min-h-[38px] lg:min-h-[44px] cursor-pointer"
-                >
-                  {t.beranda.ubahProfil}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/job')}
-                  className="px-3 py-1.5 lg:px-3.5 lg:py-2 rounded-lg bg-[#FAF8F5] border border-[#DDD4CA] hover:bg-white text-xs font-semibold text-stone-800 transition min-h-[38px] lg:min-h-[44px] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Search className="w-3.5 h-3.5 shrink-0" />
-                  <span>{t.beranda.cariLowongan}</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Ilustrasi Karir SVG Resmi */}
-            <div className="w-16 h-16 lg:w-28 lg:h-28 shrink-0 flex items-center justify-center">
-              <img
-                src="/illustrations/interview.svg"
-                alt="Ilustrasi Target Karir"
-                className="w-full h-full object-contain"
-              />
-            </div>
-          </section>
-
-          {/* SLIDE 3: ALUR PROGRES KESIAPAN KARIR (Desktop: Baris 2 Kanan, 7 Kolom) */}
-          <section className="min-w-[85%] sm:min-w-[75%] lg:min-w-0 lg:col-span-7 lg:order-4 snap-center rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-4 lg:p-6 flex flex-col justify-between gap-3 lg:gap-4">
-            <h2 className="text-sm lg:text-lg font-bold text-stone-900">
-              {t.beranda.roadmapJudul}
-            </h2>
-
-            <div className="grid grid-cols-2 gap-x-3 lg:gap-x-8 gap-y-2.5 lg:gap-y-4">
-              {[
-                { step: '01', title: 'Penyusunan CV ATS', desc: '5 bagian profil resume', done: cvTersedia, active: !cvTersedia },
-                { step: '02', title: 'Evaluasi STAR AI', desc: 'Analisis relevansi keahlian', done: skorAts !== null, active: cvTersedia && skorAts === null },
-                { step: '03', title: 'Simulasi Wawancara', desc: '3 mode interaktif', done: false, active: cvTersedia },
-                { step: '04', title: 'Pencocokan Lowongan', desc: 'Lowongan yang relevan', done: false, active: false },
-              ].map((item) => (
-                <div key={item.step} className="flex items-start gap-2.5">
-                  <span className="pt-0.5 shrink-0">
-                    {item.done ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                    ) : (
-                      <Circle className={`w-5 h-5 ${item.active ? 'text-[#DC501B]' : 'text-stone-300'}`} />
-                    )}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs lg:text-sm font-semibold text-stone-900 leading-snug">
-                      {item.title}
-                    </p>
-                    <p className="text-xs text-stone-600 mt-0.5 leading-snug">
-                      {item.desc}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        {/* PELUNCUR SESI SIMULASI WAWANCARA (Mobile: bawah Carousel | Desktop: Baris 1 Kanan, 5 Kolom) */}
-        <section className="lg:col-span-5 lg:order-2 rounded-2xl lg:rounded-3xl bg-[#F4EFEA] border border-[#E5DDD5] p-5 lg:p-6 flex flex-col justify-between gap-4">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-base lg:text-xl font-bold leading-snug text-stone-900">
-              {t.beranda.peluncurJudul}
-            </h2>
-            <span className="text-xs font-mono font-bold text-[#C84B1D] shrink-0 pt-1">
-              {biayaMode[modeSimulasi]} {t.beranda.tokenPerSesi}
-            </span>
-          </div>
-
-          {/* Segmented Tabs Mode */}
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#FAF8F5] border border-[#E5DDD5]">
-            <button
-              type="button"
-              onClick={() => setModeSimulasi('teks')}
-              className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-lg text-xs font-semibold transition min-h-[54px] cursor-pointer ${
-                modeSimulasi === 'teks'
-                  ? 'bg-[#DC501B] text-white shadow-xs'
-                  : 'text-stone-700 hover:bg-white'
-              }`}
-            >
-              <span>Teks STAR</span>
-              <MessageSquareText className="w-4 h-4 shrink-0" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setModeSimulasi('suara')}
-              className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-lg text-xs font-semibold transition min-h-[54px] cursor-pointer ${
-                modeSimulasi === 'suara'
-                  ? 'bg-[#DC501B] text-white shadow-xs'
-                  : 'text-stone-700 hover:bg-white'
-              }`}
-            >
-              <span>Suara Alami</span>
-              <Mic className="w-4 h-4 shrink-0" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setModeSimulasi('video')}
-              className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-lg text-xs font-semibold transition min-h-[54px] cursor-pointer ${
-                modeSimulasi === 'video'
-                  ? 'bg-[#DC501B] text-white shadow-xs'
-                  : 'text-stone-700 hover:bg-white'
-              }`}
-            >
-              <span>Avatar 3D</span>
-              <Video className="w-4 h-4 shrink-0" />
-            </button>
-          </div>
-
-          <p className="text-xs lg:text-sm text-stone-700 leading-relaxed">
-            {modeDeskripsiMap[modeSimulasi]}
-          </p>
-
-          {cvTersedia ? (
-            <button
-              type="button"
-              onClick={() => navigate('/simulasi')}
-              className="w-full py-3 px-4 rounded-xl bg-[#DC501B] hover:bg-[#C24112] text-white font-bold text-sm min-h-[46px] inline-flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
-            >
-              <span>
-                Mulai Simulasi{' '}
-                {modeSimulasi === 'teks'
-                  ? 'Teks STAR'
-                  : modeSimulasi === 'suara'
-                  ? 'Suara Alami'
-                  : 'Avatar 3D'}{' '}
-                ({biayaMode[modeSimulasi]} Token)
-              </span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled
-              className="w-full py-3 px-4 rounded-xl bg-[#FAF8F5] border border-[#DDD4CA] text-stone-500 font-bold text-sm min-h-[46px] inline-flex items-center justify-center gap-2 cursor-not-allowed"
-            >
-              <Lock className="w-4 h-4" />
-              <span>{t.beranda.simulasiTerkunci}</span>
-            </button>
-          )}
-        </section>
-
-        {/* 4. BARIS 3: EXPANDABLE AUDIT KUALITAS CV ATS */}
-        {cvTersedia && (
-          <div className="lg:col-span-12 lg:order-5">
-            <AuditKualitasCVCard
-              dataCvPengguna={dataCvPengguna}
+        {/* BARIS 1: Desktop/Tablet = Hero Bina (7 col) + Progres Wawancara (5 col); Mobile = Hero Bina + Simulasi (Thumb-first) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="lg:col-span-7">
+            <HeroBinaBeranda
+              namaPengguna={pengguna?.nama_pengguna || 'Kandidat'}
+              targetPeranTampil={targetPeranTampil}
+              cvTersedia={cvTersedia}
               skorAts={skorAts}
-              rekomendasiAi={rekomendasiAi}
-              sedangAnalisis={sedangAnalisis}
-              onJalankanAnalisis={tanganiJalankanAnalisisAts}
-              onMulaiSimulasi={() => navigate('/simulasi')}
-              onSalinTeks={(teks) => {
-                navigator.clipboard?.writeText(teks);
-                setNotif({ tipe: 'sukses', pesan: 'Kata kunci berhasil disalin ke clipboard.' });
-              }}
+              skorWawancaraTerakhir={skorWawancaraTerakhir}
+              jumlahLowonganCocok={sedangMemuatLowongan ? null : daftarLowongan.length}
+              catatanBinaDinamis={catatanBinaDinamis}
+              onKeCv={() => navigate('/cv')}
+              onKeProfil={() => navigate('/pengaturan')}
+              onKeLowongan={() => navigate('/job')}
             />
           </div>
-        )}
+          <div className="hidden md:block lg:col-span-5">
+            <PanelWawancaraBeranda
+              daftarHistori={daftarHistori}
+              sedangMemuat={sedangMemuatHistori}
+              cvTersedia={cvTersedia}
+              onKeSimulasi={() => navigate('/simulasi')}
+            />
+          </div>
+          <div className="md:hidden">
+            <PanelSimulasiBeranda
+              modeAktif={modeAktifTampil}
+              onPilihMode={setModeSimulasi}
+              cvTersedia={cvTersedia}
+              sesiAktif={sesiSimulasiAktif}
+              onMulaiSimulasi={() => navigate(`/simulasi?mode=${modeAktifTampil}`)}
+              onLanjutkanSesi={() => navigate('/simulasi')}
+            />
+          </div>
+        </div>
+
+        {/* BARIS 2 DESKTOP & TABLET: 2 Panel Lega Sejajar (6:6 Simulasi Wawancara + Lowongan Cocok) */}
+        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="lg:col-span-6">
+            <PanelSimulasiBeranda
+              modeAktif={modeAktifTampil}
+              onPilihMode={setModeSimulasi}
+              cvTersedia={cvTersedia}
+              sesiAktif={sesiSimulasiAktif}
+              onMulaiSimulasi={() => navigate(`/simulasi?mode=${modeAktifTampil}`)}
+              onLanjutkanSesi={() => navigate('/simulasi')}
+            />
+          </div>
+          <div className="lg:col-span-6">
+            <PanelLowonganBeranda
+              daftarLowongan={daftarLowongan}
+              sedangMemuat={sedangMemuatLowongan}
+              galatMuat={galatLowongan}
+              onCobaLagi={muatLowongan}
+              onKeLowongan={() => navigate('/job')}
+            />
+          </div>
+        </div>
+
+        {/* BARIS 3 DESKTOP & TABLET: Audit Kualitas CV ATS Selebar Penuh + Detail 3 Tab Inline Collapsible */}
+        <div className="hidden md:block">
+          <AuditKualitasCVCard
+            dataCvPengguna={dataCvPengguna}
+            skorAts={skorAts}
+            rekomendasiAi={rekomendasiAi}
+            sedangAnalisis={sedangAnalisis}
+            onJalankanAnalisis={tanganiJalankanAnalisisAts}
+            onMulaiSimulasi={() => navigate('/simulasi')}
+            onSalinTeks={salinTeks}
+          />
+        </div>
+
+        {/* BARIS 2 MOBILE (< 768px): 1 Kartu Terpadu 3-Tab (Anti Boros Halaman) */}
+        <div className="md:hidden rounded-2xl bg-white border border-[#E5DDD5] shadow-[0_2px_10px_-4px_rgba(28,25,23,0.06)] overflow-hidden">
+          <div role="tablist" className="grid grid-cols-3 border-b border-stone-200 bg-white">
+            {([
+              { id: 'wawancara', label: t.beranda.tabMobileWawancara },
+              { id: 'audit', label: t.beranda.tabMobileAuditCv },
+              { id: 'lowongan', label: t.beranda.tabMobileLowongan },
+            ] as const).map((tab) => {
+              const aktif = tabMobileAktif === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={aktif}
+                  onClick={() => setTabMobileAktif(tab.id)}
+                  className={`py-3 px-2 text-xs min-h-[44px] border-b-2 transition cursor-pointer ${
+                    aktif
+                      ? 'font-bold text-orange-800 border-orange-700'
+                      : 'font-semibold text-stone-600 border-transparent'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="p-4">
+            {tabMobileAktif === 'wawancara' && (
+              <PanelWawancaraBeranda
+                tanpaKartuLuar
+                daftarHistori={daftarHistori}
+                sedangMemuat={sedangMemuatHistori}
+                cvTersedia={cvTersedia}
+                onKeSimulasi={() => navigate('/simulasi')}
+              />
+            )}
+            {tabMobileAktif === 'audit' && (
+              <AuditKualitasCVCard
+                tanpaKartuLuar
+                dataCvPengguna={dataCvPengguna}
+                skorAts={skorAts}
+                rekomendasiAi={rekomendasiAi}
+                sedangAnalisis={sedangAnalisis}
+                onJalankanAnalisis={tanganiJalankanAnalisisAts}
+                onMulaiSimulasi={() => navigate('/simulasi')}
+                onSalinTeks={salinTeks}
+              />
+            )}
+            {tabMobileAktif === 'lowongan' && (
+              <PanelLowonganBeranda
+                tanpaKartuLuar
+                daftarLowongan={daftarLowongan}
+                sedangMemuat={sedangMemuatLowongan}
+                galatMuat={galatLowongan}
+                onCobaLagi={muatLowongan}
+                onKeLowongan={() => navigate('/job')}
+              />
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

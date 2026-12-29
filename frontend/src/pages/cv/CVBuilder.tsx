@@ -3,7 +3,7 @@
 // UX-11 (320px - 1920px), UX-13, dan UX-16 (Anti Desktop-Shrink & Ergonomi Tab Horizontal).
 // Bebas data dummy hardcoded: data murni tersinkronisasi ke Supabase via backend FastAPI.
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Tombol } from '../../components/ui/Tombol';
 import { NotifikasiToast, TipeToast } from '../../components/ui/NotifikasiToast';
 import { api } from '../../services/api';
@@ -16,6 +16,7 @@ import { FormKeahlianCV } from './komponen/FormKeahlianCV';
 import { FormPengaturanCV } from './komponen/FormPengaturanCV';
 import { PratinjauKertasATS } from './komponen/PratinjauKertasATS';
 import { KonfigurasiVisualCV, DEFAULT_KONFIGURASI_VISUAL } from './tipePengaturanCV';
+import { eksporPdfCvPresisi } from './eksporPdfCV';
 import {
   Save,
   Download,
@@ -72,8 +73,80 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
   const [sedangMemuat, setSedangMemuat] = useState(true);
   const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
   const [sedangMengunduh, setSedangMengunduh] = useState(false);
-  const [adaPerubahanBelumDisimpan, setAdaPerubahanBelumDisimpan] = useState(false);
+  const [cooldownSimpanDetik, setCooldownSimpanDetik] = useState(0);
+  const [cooldownUnduhDetik, setCooldownUnduhDetik] = useState(0);
+  const [snapshotTersimpan, setSnapshotTersimpan] = useState<string>('');
   const [toastNotifikasi, setToastNotifikasi] = useState<{ tipe: TipeToast; pesan: string } | null>(null);
+
+  const buatSnapshotCv = (data: {
+    judul_cv: string;
+    target_role: string;
+    data_kontak: any;
+    ringkasan_eksekutif: string;
+    riwayat_edukasi: any[];
+    pengalaman_kerja: any[];
+    proyek_portofolio: any[];
+    keahlian: any[];
+    konfigurasi_visual: any;
+  }) => JSON.stringify(data);
+
+  const snapshotSaatIni = useMemo(
+    () =>
+      buatSnapshotCv({
+        judul_cv: judulCv,
+        target_role: targetRole,
+        data_kontak: {
+          nama_lengkap: namaLengkap,
+          email: emailKontak,
+          telepon: teleponKontak,
+          linkedin: linkedinKontak,
+          domisili: domisiliKontak,
+          tempat_tanggal_lahir: tempatTanggalLahir,
+          github: githubKontak,
+          portofolio: portofolioKontak,
+        },
+        ringkasan_eksekutif: ringkasan,
+        riwayat_edukasi: daftarEdukasi,
+        pengalaman_kerja: daftarPengalaman,
+        proyek_portofolio: daftarProyek,
+        keahlian: daftarKeahlian,
+        konfigurasi_visual: konfigurasiVisual,
+      }),
+    [
+      judulCv,
+      targetRole,
+      namaLengkap,
+      emailKontak,
+      teleponKontak,
+      linkedinKontak,
+      domisiliKontak,
+      tempatTanggalLahir,
+      githubKontak,
+      portofolioKontak,
+      ringkasan,
+      daftarEdukasi,
+      daftarPengalaman,
+      daftarProyek,
+      daftarKeahlian,
+      konfigurasiVisual,
+    ]
+  );
+
+  const adaPerubahanBelumDisimpan = Boolean(snapshotTersimpan) && snapshotSaatIni !== snapshotTersimpan;
+
+  // Kunci sinkron anti-spam (mencegah double-click sebelum re-render state React)
+  const kunciSimpanRef = useRef(false);
+  const kunciUnduhRef = useRef(false);
+
+  // Hitung mundur cooldown tombol Simpan & Unduh PDF
+  useEffect(() => {
+    if (cooldownSimpanDetik <= 0 && cooldownUnduhDetik <= 0) return;
+    const interval = window.setInterval(() => {
+      setCooldownSimpanDetik((prev) => (prev > 0 ? prev - 1 : 0));
+      setCooldownUnduhDetik((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [cooldownSimpanDetik > 0, cooldownUnduhDetik > 0]);
 
   // Kunci unik cache localStorage per akun pengguna
   const kunciCacheLokal = pengguna?.pengguna_id ? `cv_draft_cache_${pengguna.pengguna_id}` : null;
@@ -147,54 +220,114 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
         const waktuServer = serverCv?.diperbarui_pada ? new Date(serverCv.diperbarui_pada).getTime() : 0;
         const waktuLokal = drafLokal?.timestamp || 0;
 
-        // Jika lokal lebih baru, pertahankan draf lokal
+        // Jika lokal lebih baru, pertahankan draf lokal dan tandai berbeda dari snapshot server
         if (drafLokal && waktuLokal > waktuServer) {
-          setAdaPerubahanBelumDisimpan(true);
+          setSnapshotTersimpan('__draf_lokal_belum_disimpan__');
           return;
         }
 
         // Jika server ada dan lebih baru (atau belum ada data lokal), gunakan data server
         if (serverCv) {
-          setJudulCv(serverCv.judul_cv || '');
-          setTargetRole(serverCv.target_role || '');
+          const jCv = serverCv.judul_cv || '';
+          const tRole = serverCv.target_role || '';
+          setJudulCv(jCv);
+          setTargetRole(tRole);
           setSkorAts(serverCv.skor_ats || 0);
           setStatusTerverifikasi(serverCv.status_terverifikasi || false);
 
           const konten = serverCv.konten_json || {};
           const kontak = konten.data_kontak || {};
-          setNamaLengkap(kontak.nama_lengkap || pengguna.nama_pengguna || '');
-          setEmailKontak(kontak.email || pengguna.email || '');
-          setTeleponKontak(kontak.telepon || '');
-          setLinkedinKontak(kontak.linkedin || '');
-          setDomisiliKontak(kontak.domisili || '');
-          setTempatTanggalLahir(kontak.tempat_tanggal_lahir || '');
-          setGithubKontak(kontak.github || '');
-          setPortofolioKontak(kontak.portofolio || '');
-          setRingkasan(konten.ringkasan_eksekutif || '');
+          const nLengkap = kontak.nama_lengkap || pengguna.nama_pengguna || '';
+          const eKontak = kontak.email || pengguna.email || '';
+          const tKontak = kontak.telepon || '';
+          const lKontak = kontak.linkedin || '';
+          const dKontak = kontak.domisili || '';
+          const ttlKontak = kontak.tempat_tanggal_lahir || '';
+          const gKontak = kontak.github || '';
+          const pKontak = kontak.portofolio || '';
+          const ringkas = konten.ringkasan_eksekutif || '';
+          const eduList = Array.isArray(konten.riwayat_edukasi) ? konten.riwayat_edukasi : [];
+          const expList = Array.isArray(konten.pengalaman_kerja) ? konten.pengalaman_kerja : [];
+          const prjList = Array.isArray(konten.proyek_portofolio) ? konten.proyek_portofolio : [];
+          const sklList = Array.isArray(konten.keahlian) ? konten.keahlian : [];
+          const visMerged = konten.konfigurasi_visual
+            ? { ...konfigurasiVisual, ...konten.konfigurasi_visual }
+            : konfigurasiVisual;
 
-          setDaftarEdukasi(Array.isArray(konten.riwayat_edukasi) ? konten.riwayat_edukasi : []);
-          setDaftarPengalaman(Array.isArray(konten.pengalaman_kerja) ? konten.pengalaman_kerja : []);
-          setDaftarProyek(Array.isArray(konten.proyek_portofolio) ? konten.proyek_portofolio : []);
-          setDaftarKeahlian(Array.isArray(konten.keahlian) ? konten.keahlian : []);
-
+          setNamaLengkap(nLengkap);
+          setEmailKontak(eKontak);
+          setTeleponKontak(tKontak);
+          setLinkedinKontak(lKontak);
+          setDomisiliKontak(dKontak);
+          setTempatTanggalLahir(ttlKontak);
+          setGithubKontak(gKontak);
+          setPortofolioKontak(pKontak);
+          setRingkasan(ringkas);
+          setDaftarEdukasi(eduList);
+          setDaftarPengalaman(expList);
+          setDaftarProyek(prjList);
+          setDaftarKeahlian(sklList);
           if (konten.konfigurasi_visual) {
-            setKonfigurasiVisual((prev) => ({
-              ...prev,
-              ...konten.konfigurasi_visual,
-            }));
+            setKonfigurasiVisual(visMerged);
           }
+
           // Bersihkan cache draf lokal lama agar selalu selaras dengan database terbaru
           if (kunciCacheLokal) {
             try {
               localStorage.removeItem(kunciCacheLokal);
             } catch {}
           }
-          setAdaPerubahanBelumDisimpan(false);
+          setSnapshotTersimpan(
+            buatSnapshotCv({
+              judul_cv: jCv,
+              target_role: tRole,
+              data_kontak: {
+                nama_lengkap: nLengkap,
+                email: eKontak,
+                telepon: tKontak,
+                linkedin: lKontak,
+                domisili: dKontak,
+                tempat_tanggal_lahir: ttlKontak,
+                github: gKontak,
+                portofolio: pKontak,
+              },
+              ringkasan_eksekutif: ringkas,
+              riwayat_edukasi: eduList,
+              pengalaman_kerja: expList,
+              proyek_portofolio: prjList,
+              keahlian: sklList,
+              konfigurasi_visual: visMerged,
+            })
+          );
         } else if (!drafLokal) {
-          setNamaLengkap(pengguna.nama_pengguna || '');
-          setEmailKontak(pengguna.email || '');
-          setJudulCv(`CV ${pengguna.nama_pengguna || 'Profesional'}`);
-          setAdaPerubahanBelumDisimpan(false);
+          const nAwal = pengguna.nama_pengguna || '';
+          const eAwal = pengguna.email || '';
+          const jAwal = `CV ${pengguna.nama_pengguna || 'Profesional'}`;
+          setNamaLengkap(nAwal);
+          setEmailKontak(eAwal);
+          setJudulCv(jAwal);
+          setSnapshotTersimpan(
+            buatSnapshotCv({
+              judul_cv: jAwal,
+              target_role: '',
+              data_kontak: {
+                nama_lengkap: nAwal,
+                email: eAwal,
+                telepon: '',
+                linkedin: '',
+                domisili: '',
+                tempat_tanggal_lahir: '',
+                github: '',
+                portofolio: '',
+              },
+              ringkasan_eksekutif: '',
+              riwayat_edukasi: [],
+              pengalaman_kerja: [],
+              proyek_portofolio: [],
+              keahlian: [],
+              konfigurasi_visual: konfigurasiVisual,
+            })
+          );
         }
       })
       .catch((err) => {
@@ -207,11 +340,11 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
     return () => {
       mounted = false;
     };
-  }, [pengguna]);
+  }, [pengguna?.pengguna_id]);
 
-  // Caching Senyap: Simpan setiap perubahan ke localStorage secara instan tanpa mengganggu user
+  // Caching Senyap: Hanya simpan draf lokal bila memang ada perubahan nyata dibanding database
   useEffect(() => {
-    if (sedangMemuat || !kunciCacheLokal) return;
+    if (sedangMemuat || !kunciCacheLokal || !adaPerubahanBelumDisimpan) return;
 
     const dataDrafLokal = {
       timestamp: Date.now(),
@@ -239,42 +372,35 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
 
     try {
       localStorage.setItem(kunciCacheLokal, JSON.stringify(dataDrafLokal));
-      setAdaPerubahanBelumDisimpan(true);
     } catch (e) {
       console.warn('Gagal menyimpan cache draf lokal:', e);
     }
   }, [
     sedangMemuat,
     kunciCacheLokal,
-    judulCv,
-    targetRole,
-    namaLengkap,
-    emailKontak,
-    teleponKontak,
-    linkedinKontak,
-    domisiliKontak,
-    tempatTanggalLahir,
-    githubKontak,
-    portofolioKontak,
-    ringkasan,
-    daftarEdukasi,
-    daftarPengalaman,
-    daftarProyek,
-    daftarKeahlian,
-    konfigurasiVisual,
+    adaPerubahanBelumDisimpan,
+    snapshotSaatIni,
   ]);
 
-  // Handler Simpan Draf Resmi ke Supabase
+  // Handler Simpan Draf Resmi ke Supabase (dengan proteksi anti-spam)
   const tanganiSimpan = async () => {
-    if (!pengguna?.pengguna_id) return;
+    if (
+      !pengguna?.pengguna_id ||
+      kunciSimpanRef.current ||
+      !adaPerubahanBelumDisimpan ||
+      cooldownSimpanDetik > 0
+    ) {
+      return;
+    }
 
+    kunciSimpanRef.current = true;
     setSedangMenyimpan(true);
     setToastNotifikasi(null);
 
     const payload = {
       pengguna_id: pengguna.pengguna_id,
       judul_cv: judulCv.trim() || `CV ${namaLengkap || 'Profesional'}`,
-      target_role: targetRole.trim() || 'Software Engineer',
+      target_role: targetRole.trim(),
       konten_json: {
         data_kontak: {
           nama_lengkap: namaLengkap,
@@ -298,7 +424,18 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
     try {
       const res = await api.simpanDrafCV(payload);
       if (res.status === 'sukses') {
-        setAdaPerubahanBelumDisimpan(false);
+        setSnapshotTersimpan(snapshotSaatIni);
+        if (kunciCacheLokal) {
+          try {
+            localStorage.removeItem(kunciCacheLokal);
+          } catch {}
+        }
+        // Invalidasi cache kelayakan Simulasi & Beranda agar status kunci CV langsung sinkron
+        try {
+          localStorage.removeItem(`intervu_simulasi_kelayakan_${pengguna.pengguna_id}`);
+          localStorage.removeItem(`beranda_status_cache_${pengguna.pengguna_id}`);
+        } catch {}
+        setCooldownSimpanDetik(3);
         setToastNotifikasi({ tipe: 'sukses', pesan: t.cvBuilder.drafTersimpan });
       } else {
         setToastNotifikasi({ tipe: 'gagal', pesan: res.pesan || 'Gagal menyimpan draf CV.' });
@@ -306,89 +443,32 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
     } catch (err: any) {
       setToastNotifikasi({ tipe: 'gagal', pesan: `Terjadi kesalahan sistem: ${err.message || 'Koneksi terputus'}` });
     } finally {
+      kunciSimpanRef.current = false;
       setSedangMenyimpan(false);
     }
   };
 
   const tanganiUnduhPdf = async () => {
+    if (kunciUnduhRef.current || cooldownUnduhDetik > 0) return;
+
     const elemen = document.getElementById('lembar-cv-target');
     if (!elemen) {
       setToastNotifikasi({ tipe: 'gagal', pesan: t.cvBuilder.unduhPdfGagal });
       return;
     }
 
+    kunciUnduhRef.current = true;
     try {
       setSedangMengunduh(true);
 
-      const formatKertas = konfigurasiVisual.ukuranKertas === 'letter' ? 'letter' : 'a4';
-      const lebarMm = formatKertas === 'letter' ? 215.9 : 210;
-      const tinggiMm = formatKertas === 'letter' ? 279.4 : 297;
-      const lebarTarget = formatKertas === 'letter' ? '215.9mm' : '210mm';
-      const tinggiTarget = formatKertas === 'letter' ? '279.4mm' : '297mm';
+      await eksporPdfCvPresisi({
+        elemenCv: elemen,
+        konfigurasiVisual,
+        namaKandidat: namaLengkap || pengguna?.nama_lengkap || 'CV',
+        penggunaId: pengguna?.pengguna_id,
+      });
 
-      // Kloning elemen untuk rendering bersih tanpa transform/zoom preview
-      const clone = elemen.cloneNode(true) as HTMLElement;
-      clone.style.transform = 'none';
-      clone.style.margin = '0';
-      clone.style.boxShadow = 'none';
-      clone.style.border = 'none';
-      clone.style.borderRadius = '0';
-      clone.style.width = lebarTarget;
-      clone.style.minWidth = lebarTarget;
-      clone.style.maxWidth = lebarTarget;
-      clone.style.minHeight = tinggiTarget;
-      clone.style.boxSizing = 'border-box';
-
-      const wrapper = document.createElement('div');
-      wrapper.style.position = 'fixed';
-      wrapper.style.left = '-9999px';
-      wrapper.style.top = '0';
-      wrapper.style.width = lebarTarget;
-      wrapper.style.background = '#ffffff';
-      wrapper.style.padding = '0';
-      wrapper.style.margin = '0';
-      wrapper.appendChild(clone);
-      document.body.appendChild(wrapper);
-
-      const html2pdfModule = await import('html2pdf.js');
-      const html2pdfFn = html2pdfModule.default || html2pdfModule;
-
-      const namaFileBersih = (namaLengkap || pengguna?.nama_lengkap || 'CV')
-        .trim()
-        .replace(/[^a-zA-Z0-9_-]/g, '_');
-
-      const opsi = {
-        margin: 0,
-        filename: `CV_${namaFileBersih}.pdf`,
-        image: { type: 'jpeg' as const, quality: 0.98 },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          letterRendering: true,
-          scrollX: 0,
-          scrollY: 0,
-        },
-        jsPDF: {
-          unit: 'mm' as const,
-          format: [lebarMm, tinggiMm] as [number, number],
-          orientation: 'portrait' as const,
-          compress: true,
-        },
-        pagebreak: { mode: ['css', 'legacy'] as const },
-      };
-
-      // Buat PDF dan pangkas trailing page kosong akibat pembulatan sub-pixel
-      const worker = html2pdfFn().set(opsi).from(clone).toPdf();
-      const pdf = await worker.get('pdf');
-      const totalHalaman = pdf.internal.getNumberOfPages();
-      if (totalHalaman > 1) {
-        // Halaman kedua hanya berisi 0.37mm sub-pixel overflow: pangkas langsung
-        pdf.deletePage(totalHalaman);
-      }
-      await pdf.save(`CV_${namaFileBersih}.pdf`);
-
-      document.body.removeChild(wrapper);
+      setCooldownUnduhDetik(5);
       setToastNotifikasi({ tipe: 'sukses', pesan: t.cvBuilder.unduhPdfSukses });
     } catch (err: any) {
       setToastNotifikasi({
@@ -396,6 +476,7 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
         pesan: `${t.cvBuilder.unduhPdfGagal} (${err?.message || 'Error'})`,
       });
     } finally {
+      kunciUnduhRef.current = false;
       setSedangMengunduh(false);
     }
   };
@@ -411,7 +492,7 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
 
   if (sedangMemuat) {
     return (
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 pb-28 md:pb-10 safe-padding-x font-sans animate-pulse">
+      <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-5 pb-28 md:pb-10 safe-padding-x font-sans animate-pulse">
         {/* Skeleton Top Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200">
           <div className="flex items-center gap-3">
@@ -491,13 +572,16 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
     );
   }
 
+  const tombolUnduhTerkunci = sedangMengunduh || cooldownUnduhDetik > 0;
+  const tombolSimpanTerkunci = sedangMenyimpan || !adaPerubahanBelumDisimpan || cooldownSimpanDetik > 0;
+
   const renderTombolAksi = () => (
     <>
       <button
         type="button"
         onClick={tanganiUnduhPdf}
-        disabled={sedangMengunduh}
-        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-xs font-bold text-stone-700 hover:bg-stone-50 transition-colors min-h-[42px] disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+        disabled={tombolUnduhTerkunci}
+        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-xs sm:text-sm font-bold text-stone-700 hover:bg-stone-50 transition-colors min-h-[42px] disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
       >
         {sedangMengunduh ? (
           <>
@@ -507,20 +591,25 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
         ) : (
           <>
             <Download className="w-4 h-4 text-stone-600" />
-            <span className="hidden xs:inline sm:inline">{t.cvBuilder.cetakPdf}</span>
+            <span className="hidden xs:inline sm:inline">
+              {cooldownUnduhDetik > 0
+                ? `${t.cvBuilder.cetakPdf} (${cooldownUnduhDetik}s)`
+                : t.cvBuilder.cetakPdf}
+            </span>
           </>
         )}
       </button>
 
       <Tombol
-        varian="primer"
+        varian={adaPerubahanBelumDisimpan ? 'primer' : 'sekunder'}
         ukuran="md"
         onClick={tanganiSimpan}
-        disabled={sedangMenyimpan}
-        className={`font-bold text-xs min-h-[42px] px-4 shadow-sm transition-all duration-300 shrink-0 ${adaPerubahanBelumDisimpan
-            ? 'bg-orange-700 hover:bg-orange-800 text-white ring-2 ring-orange-500/20'
-            : 'bg-emerald-700 hover:bg-emerald-800 text-white'
-          }`}
+        disabled={tombolSimpanTerkunci}
+        className={`font-bold text-xs sm:text-sm min-h-[42px] px-4 transition-all duration-200 shrink-0 disabled:cursor-not-allowed ${
+          adaPerubahanBelumDisimpan
+            ? 'bg-orange-700 hover:bg-orange-800 text-white shadow-sm disabled:opacity-60'
+            : 'bg-stone-200 text-stone-500 shadow-none'
+        }`}
       >
         {sedangMenyimpan ? (
           <span className="flex items-center gap-1.5">
@@ -530,7 +619,11 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
         ) : adaPerubahanBelumDisimpan ? (
           <span className="flex items-center gap-1.5">
             <Save className="w-4 h-4 mr-0.5" />
-            <span>{t.cvBuilder.tombolSimpanDraf}</span>
+            <span>
+              {cooldownSimpanDetik > 0
+                ? `${t.cvBuilder.tombolSimpanDraf} (${cooldownSimpanDetik}s)`
+                : t.cvBuilder.tombolSimpanDraf}
+            </span>
           </span>
         ) : (
           <span className="flex items-center gap-1.5">
@@ -543,7 +636,7 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 md:pb-10 safe-padding-x print:p-0 print:m-0 font-sans">
+    <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-28 md:pb-10 safe-padding-x print:p-0 print:m-0 font-sans">
       {/* Top Header Bar (Khusus Mobile < lg) */}
       <div className="flex lg:hidden flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-5 border-b border-stone-200 print:hidden">
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -607,12 +700,12 @@ export const CVBuilder: React.FC<PropertiCVBuilder> = ({ pengguna }) => {
                 key={tab.id}
                 type="button"
                 onClick={() => setTabFormAktif(tab.id as TabEditor)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all min-h-[40px] shrink-0 ${aktif
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-bold whitespace-nowrap transition-all min-h-[42px] shrink-0 ${aktif
                     ? 'bg-white text-orange-950 shadow-sm border border-stone-200/60 font-extrabold'
                     : 'text-stone-600 hover:text-stone-900 hover:bg-white/60'
                   }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${aktif ? 'text-orange-700' : 'text-stone-500'}`} />
+                <Icon className={`w-4 h-4 ${aktif ? 'text-orange-700' : 'text-stone-500'}`} />
                 <span>{tab.label}</span>
               </button>
             );

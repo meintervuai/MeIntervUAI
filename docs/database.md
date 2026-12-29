@@ -42,7 +42,7 @@ Setiap mutasi saldo token wajib didampingi pencatatan buku besar atomik di tabel
   - `transaksi_id`: Format terstruktur `tranYYYYMMDD0000` (PK).
   - `saldo_id`: Kunci asing ke `saldo_token.saldo_id`.
   - `pengguna_id`: Kunci asing ke `pengguna.pengguna_id`.
-  - `jenis_transaksi`: Kategori mutasi (`penyesuaian_admin`, `simulasi_teks`, `simulasi_suara`, `simulasi_video`, `topup_midtrans`).
+  - `jenis_transaksi`: Kategori mutasi (`bonus_daftar`, `bonus_harian`, `penyesuaian_admin`, `simulasi_teks`, `simulasi_suara`, `simulasi_video`, `refund_simulasi_teks`, `refund_simulasi_suara`, `refund_simulasi_video`, `analisis_cv`, `topup_midtrans`).
   - `jumlah_token`: Nilai perubahan (+ untuk penambahan, - untuk pemotongan konsumsi sesi).
   - `saldo_sebelum` & `saldo_sesudah`: Snapshot saldo riil sebelum dan sesudah mutasi.
   - `keterangan`: Rincian alasan transaksi atau nomor sesi simulasi terkait.
@@ -60,8 +60,9 @@ Setiap mutasi saldo token wajib didampingi pencatatan buku besar atomik di tabel
     - `saldo_sebelum`: 800.
     - `saldo_sesudah`: 1000.
     - `keterangan`: `Penyesuaian saldo token admin menjadi 1000 token`.
-- **Katalog Tarif Pemotongan Mutasi Sesi Simulasi**:
+- **Katalog Tarif Pemotongan & Kuota Harian**:
+  - `bonus_harian`: Isi ulang gratis otomatis ke `100` token tiap pukul `00:01 WIB` (`[siklus:YYYY-MM-DD]`, idempoten 1x per hari siklus WIB bagi saldo `< 100`).
   - `simulasi_teks`: -10 token per inisialisasi sesi.
-  - `simulasi_suara`: -15 token per inisialisasi sesi (alias `audio` / `voice`).
-  - `simulasi_video`: -25 token per inisialisasi sesi (alias `vid`).
+  - `simulasi_suara`: -20 token per inisialisasi sesi (alias `audio` / `voice`).
+  - `simulasi_video`: -24 token per inisialisasi sesi (alias `vid`).
 

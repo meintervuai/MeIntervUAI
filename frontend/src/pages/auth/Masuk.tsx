@@ -119,13 +119,13 @@ export const Masuk: React.FC<PropsMasuk> = ({ onLoginSukses }) => {
 
   return (
     <BaseAuth>
-      <div className="w-full max-w-[380px] mx-auto my-auto space-y-4">
+      <div className="w-full max-w-[400px] mx-auto lg:my-auto space-y-4">
         {/* Form Header */}
         <div className="space-y-1 text-left">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">
             {t.auth.judulMasuk}
           </h1>
-          <p className="text-xs text-stone-600 leading-relaxed max-w-[48ch]">
+          <p className="text-sm text-stone-600 leading-relaxed max-w-[48ch]">
             {t.auth.subjudulMasuk}
           </p>
         </div>
@@ -177,11 +177,12 @@ export const Masuk: React.FC<PropsMasuk> = ({ onLoginSukses }) => {
           <span className="truncate">{t.auth.tombolGoogle}</span>
         </button>
 
-        <div className="relative flex items-center justify-center">
-          <div className="border-t border-stone-200 w-full"></div>
-          <span className="bg-[#fdfbf7] px-3 text-xs font-medium text-stone-600">
+        <div className="flex items-center gap-3">
+          <div className="flex-1 border-t border-stone-200" />
+          <span className="text-xs font-medium text-stone-500">
             {t.auth.pembatasAtau}
           </span>
+          <div className="flex-1 border-t border-stone-200" />
         </div>
 
         {/* Formulir Masuk */}
